@@ -7,11 +7,23 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 
+const ExperienceSchema = z.object({
+  company: z.string().optional(),
+  position: z.string().optional(),
+  employmentType: z.string().optional(),
+  location: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  isCurrent: z.boolean().optional(),
+  description: z.string().optional(),
+});
+
 const ProfileSchema = z.object({
   name: z.string().min(2).optional(),
   image: z.string().optional(),
   bio: z.string().optional(),
   graduatedYear: z.number().optional().nullable(),
+
   department: z
     .enum(["Computer Science", "Computer Technology", ""])
     .optional(),
@@ -32,6 +44,8 @@ const ProfileSchema = z.object({
       phone: z.string().optional(),
     })
     .optional(),
+
+  experiences: z.array(ExperienceSchema).optional(),
 
   socialLinks: z
     .object({
@@ -75,12 +89,80 @@ function cleanSocialLinks(socialLinks?: {
   };
 }
 
+function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
+  if (!Array.isArray(experiences)) return [];
+
+  return experiences
+    .map((item) => ({
+      company: item.company?.trim() || "",
+      position: item.position?.trim() || "",
+      employmentType: item.employmentType?.trim() || "",
+      location: item.location?.trim() || "",
+      startDate: item.startDate || "",
+      endDate: item.isCurrent ? "" : item.endDate || "",
+      isCurrent: Boolean(item.isCurrent),
+      description: item.description?.trim() || "",
+    }))
+    .filter((item) => {
+      return (
+        item.company ||
+        item.position ||
+        item.employmentType ||
+        item.location ||
+        item.startDate ||
+        item.endDate ||
+        item.description
+      );
+    });
+}
+
+function cleanProfileResponse(userObject: any) {
+  return {
+    ...userObject,
+
+    personalContact: {
+      phone: userObject.personalContact?.phone || "",
+      email: userObject.personalContact?.email || "",
+      address: userObject.personalContact?.address || "",
+    },
+
+    professionalContact: {
+      company: userObject.professionalContact?.company || "",
+      position: userObject.professionalContact?.position || "",
+      email: userObject.professionalContact?.email || "",
+      phone: userObject.professionalContact?.phone || "",
+    },
+
+    experiences: Array.isArray(userObject.experiences)
+      ? userObject.experiences.map((item: any) => ({
+          company: item.company || "",
+          position: item.position || "",
+          employmentType: item.employmentType || "",
+          location: item.location || "",
+          startDate: item.startDate || "",
+          endDate: item.isCurrent ? "" : item.endDate || "",
+          isCurrent: Boolean(item.isCurrent),
+          description: item.description || "",
+        }))
+      : [],
+
+    socialLinks: cleanSocialLinks(userObject.socialLinks),
+  };
+}
+
 export async function GET() {
   try {
     const session = await auth();
 
     if (!session?.user?.email) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        {
+          error: "Unauthorized",
+        },
+        {
+          status: 401,
+        }
+      );
     }
 
     await connectDB();
@@ -90,32 +172,27 @@ export async function GET() {
     }).select("-password");
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json(
+        {
+          error: "User not found",
+        },
+        {
+          status: 404,
+        }
+      );
     }
 
-    const userObject = user.toObject();
-
-    return NextResponse.json({
-      ...userObject,
-      personalContact: {
-        phone: userObject.personalContact?.phone || "",
-        email: userObject.personalContact?.email || "",
-        address: userObject.personalContact?.address || "",
-      },
-      professionalContact: {
-        company: userObject.professionalContact?.company || "",
-        position: userObject.professionalContact?.position || "",
-        email: userObject.professionalContact?.email || "",
-        phone: userObject.professionalContact?.phone || "",
-      },
-      socialLinks: cleanSocialLinks(userObject.socialLinks),
-    });
+    return NextResponse.json(cleanProfileResponse(user.toObject()));
   } catch (error) {
     console.error("Get profile error:", error);
 
     return NextResponse.json(
-      { error: "Failed to load profile" },
-      { status: 500 }
+      {
+        error: "Failed to load profile",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }
@@ -125,7 +202,14 @@ export async function PUT(req: Request) {
     const session = await auth();
 
     if (!session?.user?.email) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        {
+          error: "Unauthorized",
+        },
+        {
+          status: 401,
+        }
+      );
     }
 
     const body = await req.json();
@@ -136,22 +220,31 @@ export async function PUT(req: Request) {
         {
           error: parsed.error.issues[0]?.message || "Invalid profile data",
         },
-        { status: 400 }
+        {
+          status: 400,
+        }
       );
     }
 
     await connectDB();
 
     const data = parsed.data;
-
     const updateData: Record<string, any> = {};
 
-    if (data.name !== undefined) updateData.name = data.name;
-    if (data.image !== undefined) updateData.image = removeBase64Image(data.image);
-    if (data.bio !== undefined) updateData.bio = data.bio;
+    if (data.name !== undefined) {
+      updateData.name = data.name;
+    }
+
+    if (data.image !== undefined) {
+      updateData.image = removeBase64Image(data.image);
+    }
+
+    if (data.bio !== undefined) {
+      updateData.bio = data.bio;
+    }
 
     if (data.graduatedYear !== undefined) {
-      updateData.graduatedYear = data.graduatedYear || undefined;
+      updateData.graduatedYear = data.graduatedYear || null;
     }
 
     if (data.department !== undefined) {
@@ -175,6 +268,10 @@ export async function PUT(req: Request) {
       };
     }
 
+    if (data.experiences !== undefined) {
+      updateData.experiences = cleanExperiences(data.experiences);
+    }
+
     if (data.socialLinks !== undefined) {
       updateData.socialLinks = cleanSocialLinks(data.socialLinks);
     }
@@ -188,8 +285,12 @@ export async function PUT(req: Request) {
     }
 
     const user = await User.findOneAndUpdate(
-      { email: session.user.email },
-      { $set: updateData },
+      {
+        email: session.user.email,
+      },
+      {
+        $set: updateData,
+      },
       {
         new: true,
         runValidators: true,
@@ -197,32 +298,27 @@ export async function PUT(req: Request) {
     ).select("-password");
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json(
+        {
+          error: "User not found",
+        },
+        {
+          status: 404,
+        }
+      );
     }
 
-    const userObject = user.toObject();
-
-    return NextResponse.json({
-      ...userObject,
-      personalContact: {
-        phone: userObject.personalContact?.phone || "",
-        email: userObject.personalContact?.email || "",
-        address: userObject.personalContact?.address || "",
-      },
-      professionalContact: {
-        company: userObject.professionalContact?.company || "",
-        position: userObject.professionalContact?.position || "",
-        email: userObject.professionalContact?.email || "",
-        phone: userObject.professionalContact?.phone || "",
-      },
-      socialLinks: cleanSocialLinks(userObject.socialLinks),
-    });
+    return NextResponse.json(cleanProfileResponse(user.toObject()));
   } catch (error) {
     console.error("Update profile error:", error);
 
     return NextResponse.json(
-      { error: "Failed to update profile" },
-      { status: 500 }
+      {
+        error: "Failed to update profile",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }
