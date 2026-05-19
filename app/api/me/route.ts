@@ -1,0 +1,228 @@
+// file: app/api/me/route.ts
+
+import { NextResponse } from "next/server";
+import { z } from "zod";
+
+import { auth } from "@/auth";
+import { connectDB } from "@/lib/mongodb";
+import User from "@/models/User";
+
+const ProfileSchema = z.object({
+  name: z.string().min(2).optional(),
+  image: z.string().optional(),
+  bio: z.string().optional(),
+  graduatedYear: z.number().optional().nullable(),
+  department: z
+    .enum(["Computer Science", "Computer Technology", ""])
+    .optional(),
+
+  personalContact: z
+    .object({
+      phone: z.string().optional(),
+      email: z.string().optional(),
+      address: z.string().optional(),
+    })
+    .optional(),
+
+  professionalContact: z
+    .object({
+      company: z.string().optional(),
+      position: z.string().optional(),
+      email: z.string().optional(),
+      phone: z.string().optional(),
+    })
+    .optional(),
+
+  socialLinks: z
+    .object({
+      facebook: z.string().optional(),
+      telegram: z.string().optional(),
+      twitter: z.string().optional(),
+      line: z.string().optional(),
+      linkedin: z.string().optional(),
+      github: z.string().optional(),
+      website: z.string().optional(),
+    })
+    .optional(),
+
+  languagePreference: z.enum(["en", "mm"]).optional(),
+  themePreference: z.enum(["light", "dark"]).optional(),
+});
+
+function removeBase64Image(image?: string) {
+  if (!image) return "";
+  if (image.startsWith("data:")) return "";
+  return image;
+}
+
+function cleanSocialLinks(socialLinks?: {
+  facebook?: string;
+  telegram?: string;
+  twitter?: string;
+  line?: string;
+  linkedin?: string;
+  github?: string;
+  website?: string;
+}) {
+  return {
+    facebook: socialLinks?.facebook || "",
+    telegram: socialLinks?.telegram || "",
+    twitter: socialLinks?.twitter || "",
+    line: socialLinks?.line || "",
+    linkedin: socialLinks?.linkedin || "",
+    github: socialLinks?.github || "",
+    website: socialLinks?.website || "",
+  };
+}
+
+export async function GET() {
+  try {
+    const session = await auth();
+
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    await connectDB();
+
+    const user = await User.findOne({
+      email: session.user.email,
+    }).select("-password");
+
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const userObject = user.toObject();
+
+    return NextResponse.json({
+      ...userObject,
+      personalContact: {
+        phone: userObject.personalContact?.phone || "",
+        email: userObject.personalContact?.email || "",
+        address: userObject.personalContact?.address || "",
+      },
+      professionalContact: {
+        company: userObject.professionalContact?.company || "",
+        position: userObject.professionalContact?.position || "",
+        email: userObject.professionalContact?.email || "",
+        phone: userObject.professionalContact?.phone || "",
+      },
+      socialLinks: cleanSocialLinks(userObject.socialLinks),
+    });
+  } catch (error) {
+    console.error("Get profile error:", error);
+
+    return NextResponse.json(
+      { error: "Failed to load profile" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(req: Request) {
+  try {
+    const session = await auth();
+
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const parsed = ProfileSchema.safeParse(body);
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: parsed.error.issues[0]?.message || "Invalid profile data",
+        },
+        { status: 400 }
+      );
+    }
+
+    await connectDB();
+
+    const data = parsed.data;
+
+    const updateData: Record<string, any> = {};
+
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.image !== undefined) updateData.image = removeBase64Image(data.image);
+    if (data.bio !== undefined) updateData.bio = data.bio;
+
+    if (data.graduatedYear !== undefined) {
+      updateData.graduatedYear = data.graduatedYear || undefined;
+    }
+
+    if (data.department !== undefined) {
+      updateData.department = data.department || "";
+    }
+
+    if (data.personalContact !== undefined) {
+      updateData.personalContact = {
+        phone: data.personalContact.phone || "",
+        email: data.personalContact.email || "",
+        address: data.personalContact.address || "",
+      };
+    }
+
+    if (data.professionalContact !== undefined) {
+      updateData.professionalContact = {
+        company: data.professionalContact.company || "",
+        position: data.professionalContact.position || "",
+        email: data.professionalContact.email || "",
+        phone: data.professionalContact.phone || "",
+      };
+    }
+
+    if (data.socialLinks !== undefined) {
+      updateData.socialLinks = cleanSocialLinks(data.socialLinks);
+    }
+
+    if (data.languagePreference !== undefined) {
+      updateData.languagePreference = data.languagePreference;
+    }
+
+    if (data.themePreference !== undefined) {
+      updateData.themePreference = data.themePreference;
+    }
+
+    const user = await User.findOneAndUpdate(
+      { email: session.user.email },
+      { $set: updateData },
+      {
+        new: true,
+        runValidators: true,
+      }
+    ).select("-password");
+
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const userObject = user.toObject();
+
+    return NextResponse.json({
+      ...userObject,
+      personalContact: {
+        phone: userObject.personalContact?.phone || "",
+        email: userObject.personalContact?.email || "",
+        address: userObject.personalContact?.address || "",
+      },
+      professionalContact: {
+        company: userObject.professionalContact?.company || "",
+        position: userObject.professionalContact?.position || "",
+        email: userObject.professionalContact?.email || "",
+        phone: userObject.professionalContact?.phone || "",
+      },
+      socialLinks: cleanSocialLinks(userObject.socialLinks),
+    });
+  } catch (error) {
+    console.error("Update profile error:", error);
+
+    return NextResponse.json(
+      { error: "Failed to update profile" },
+      { status: 500 }
+    );
+  }
+}
