@@ -28,6 +28,20 @@ const ContactSchema = new Schema(
   { _id: false }
 );
 
+const ExperienceSchema = new Schema(
+  {
+    company: { type: String, default: "" },
+    position: { type: String, default: "" },
+    employmentType: { type: String, default: "" },
+    location: { type: String, default: "" },
+    startDate: { type: String, default: "" },
+    endDate: { type: String, default: "" },
+    isCurrent: { type: Boolean, default: false },
+    description: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
 const UserSchema = new Schema(
   {
     name: {
@@ -62,6 +76,7 @@ const UserSchema = new Schema(
 
     graduatedYear: {
       type: Number,
+      default: null,
     },
 
     department: {
@@ -87,6 +102,11 @@ const UserSchema = new Schema(
     professionalContact: {
       type: ContactSchema,
       default: () => ({}),
+    },
+
+    experiences: {
+      type: [ExperienceSchema],
+      default: [],
     },
 
     socialLinks: {
