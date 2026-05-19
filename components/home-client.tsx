@@ -38,8 +38,8 @@ const content = {
 
   mm: {
     badge: "ကျောင်းသားဟောင်းများကွန်ယက်",
-    title1: "သင့်",
-    title2: "ကျောင်းသားဟောင်းများနှင့် ပြန်လည်ချိတ်ဆက်ပါ။",
+    title1: " ကျောင်းသားဟောင်းများနှင့် ",
+    title2: " ပြန်လည်ချိတ်ဆက်ပါ။",
     description:
       "သူငယ်ချင်းများကို ရှာဖွေပါ၊ Professional Connection များတည်ဆောက်ပါ၊ Alumni Profile ကို စီမံခန့်ခွဲပါ၊ ခေတ်မီ Alumni Platform ဖြင့် အတူတကွ တိုးတက်ပါ။",
     dashboard: "Dashboard သို့ သွားမည်",
@@ -92,7 +92,7 @@ export default function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
             {t.badge}
           </motion.span>
 
-          <h1 className="mt-6 max-w-3xl text-4xl font-black tracking-tight text-slate-950 drop-shadow-sm md:text-5xl lg:text-6xl">
+          <h1 className="mt-6 max-w-5xl text-3xl font-black tracking-tight text-slate-950 drop-shadow-sm md:text-3xl lg:text-4xl">
             {t.title1}{" "}
             <span className="bg-gradient-to-r from-[#008B8B] via-[#00BFC4] to-[#005BBB] bg-clip-text font-black text-transparent">
               {t.title2}

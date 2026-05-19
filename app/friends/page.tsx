@@ -4,7 +4,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 
 import { useI18n } from "@/components/providers";
 
@@ -26,7 +25,6 @@ type FriendRequestItem = {
 
 const text = {
   en: {
-    findAlumni: "Find Alumni",
     incomingRequests: "Incoming Requests",
     sentRequests: "Sent Requests",
     noIncoming: "No incoming requests",
@@ -48,7 +46,6 @@ const text = {
   },
 
   mm: {
-    findAlumni: "ကျောင်းသားဟောင်း ရှာမည်",
     incomingRequests: "ဝင်လာသော တောင်းဆိုမှုများ",
     sentRequests: "ပို့ထားသော တောင်းဆိုမှုများ",
     noIncoming: "ဝင်လာသော တောင်းဆိုမှု မရှိပါ",
@@ -74,9 +71,9 @@ export default function FriendsPage() {
   const { lang } = useI18n();
   const t = text[lang];
 
-  const [incomingRequests, setIncomingRequests] = useState<
-    FriendRequestItem[]
-  >([]);
+  const [incomingRequests, setIncomingRequests] = useState<FriendRequestItem[]>(
+    []
+  );
   const [sentRequests, setSentRequests] = useState<FriendRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
@@ -130,9 +127,7 @@ export default function FriendsPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          requestId,
-        }),
+        body: JSON.stringify({ requestId }),
       });
 
       await loadRequests();
@@ -142,22 +137,17 @@ export default function FriendsPage() {
   }
 
   return (
-    <section className="relative min-h-screen overflow-hidden px-4 py-10">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-10 text-slate-950">
       <GradientBackground />
 
-      <div className="mx-auto max-w-7xl">
-        
+      <div className="relative z-10 mx-auto max-w-7xl">
         {loading ? (
-          <div className="glass-card p-10 text-center">
-            <p className="text-xl font-black">{t.loading}</p>
+          <div className="rounded-[2rem] border border-white/60 bg-white/80 p-10 text-center shadow-xl backdrop-blur-xl">
+            <p className="text-xl font-black text-[#008B8B]">{t.loading}</p>
           </div>
         ) : (
           <div className="grid gap-8 lg:grid-cols-2">
-            <RequestPanel
-              title={t.incomingRequests}
-              count={incomingRequests.length}
-              color="indigo"
-            >
+            <RequestPanel title={t.incomingRequests} count={incomingRequests.length}>
               {incomingRequests.length === 0 ? (
                 <EmptyState title={t.noIncoming} text={t.noIncomingText} />
               ) : (
@@ -177,11 +167,7 @@ export default function FriendsPage() {
               )}
             </RequestPanel>
 
-            <RequestPanel
-              title={t.sentRequests}
-              count={sentRequests.length}
-              color="pink"
-            >
+            <RequestPanel title={t.sentRequests} count={sentRequests.length}>
               {sentRequests.length === 0 ? (
                 <EmptyState title={t.noSent} text={t.noSentText} />
               ) : (
@@ -232,7 +218,7 @@ function RequestCard({
   const busy = accepting || rejecting || cancelling;
 
   return (
-    <div className="rounded-3xl border border-white/30 bg-white/75 p-5 shadow-lg backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl dark:border-white/10 dark:bg-slate-900/70">
+    <div className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl">
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-4">
           <Image
@@ -240,39 +226,33 @@ function RequestCard({
             alt={user?.name || t.unknownAlumni}
             width={72}
             height={72}
-            className="rounded-2xl border-4 border-white object-cover shadow-lg dark:border-slate-800"
+            className="h-[72px] w-[72px] rounded-2xl border-4 border-white object-cover shadow-xl"
           />
 
           <div>
-            <h3 className="text-lg font-black">
+            <h3 className="text-xl font-black text-slate-950">
               {user?.name || t.unknownAlumni}
             </h3>
 
-            <p className="text-sm text-slate-500">
+            <p className="break-all text-sm font-bold text-slate-500">
               {user?.email || t.noEmail}
             </p>
 
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {user?.department && (
-                <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
                   {user.department}
                 </span>
               )}
 
               {user?.graduatedYear && (
-                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">
                   {t.classOf} {user.graduatedYear}
                 </span>
               )}
 
-              {user?.batch && (
-                <span className="rounded-full bg-pink-100 px-3 py-1 text-xs font-bold text-pink-700 dark:bg-pink-900/40 dark:text-pink-300">
-                  {t.batch} {user.batch}
-                </span>
-              )}
-
               {type === "sent" && (
-                <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-bold text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300">
+                <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-black text-yellow-700">
                   {t.pending}
                 </span>
               )}
@@ -295,7 +275,7 @@ function RequestCard({
               type="button"
               onClick={onReject}
               disabled={busy}
-              className="rounded-2xl border border-red-200 bg-red-50 px-5 py-2.5 font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-60 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-300"
+              className="rounded-2xl border border-red-200 bg-red-50 px-5 py-2.5 font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-60"
             >
               {rejecting ? t.rejecting : t.reject}
             </button>
@@ -305,7 +285,7 @@ function RequestCard({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded-2xl border border-slate-300 bg-white/70 px-5 py-2.5 font-bold transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:bg-slate-800"
+            className="rounded-2xl border border-slate-300 bg-white/70 px-5 py-2.5 font-bold transition hover:bg-slate-100 disabled:opacity-60"
           >
             {cancelling ? t.cancelling : t.cancel}
           </button>
@@ -318,26 +298,18 @@ function RequestCard({
 function RequestPanel({
   title,
   count,
-  color,
   children,
 }: {
   title: string;
   count: number;
-  color: "indigo" | "pink";
   children: React.ReactNode;
 }) {
   return (
-    <div className="glass-card p-6">
+    <div className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-xl backdrop-blur-xl">
       <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-2xl font-black">{title}</h2>
+        <h2 className="text-2xl font-black text-slate-950">{title}</h2>
 
-        <span
-          className={
-            color === "indigo"
-              ? "rounded-full bg-indigo-100 px-3 py-1 text-sm font-bold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
-              : "rounded-full bg-pink-100 px-3 py-1 text-sm font-bold text-pink-700 dark:bg-pink-900/40 dark:text-pink-300"
-          }
-        >
+        <span className="rounded-full bg-[#94EFEE]/70 px-4 py-1 text-sm font-black text-[#008B8B]">
           {count}
         </span>
       </div>
@@ -347,17 +319,11 @@ function RequestPanel({
   );
 }
 
-function EmptyState({
-  title,
-  text,
-}: {
-  title: string;
-  text: string;
-}) {
+function EmptyState({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-3xl border border-dashed border-slate-300 bg-white/50 p-10 text-center backdrop-blur dark:border-slate-700 dark:bg-slate-900/40">
-      <p className="text-lg font-black">{title}</p>
-      <p className="mt-2 text-sm text-slate-500">{text}</p>
+    <div className="rounded-[2rem] border border-dashed border-[#25C9C8]/30 bg-[#F8FFFF] p-10 text-center">
+      <p className="text-lg font-black text-slate-950">{title}</p>
+      <p className="mt-2 text-sm font-bold text-slate-500">{text}</p>
     </div>
   );
 }
@@ -365,9 +331,11 @@ function EmptyState({
 function GradientBackground() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-100 via-white to-pink-100 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-950" />
-      <div className="absolute left-10 top-10 -z-10 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl" />
-      <div className="absolute bottom-10 right-10 -z-10 h-72 w-72 rounded-full bg-pink-400/20 blur-3xl" />
+      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
+      <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
+      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
+      <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-4 bg-[#25C9C8]" />
     </>
   );
 }

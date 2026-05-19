@@ -3,6 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import {
+  Users,
+  UserCheck,
+  UserPlus,
+  Send,
+  FolderOpen,
+  Activity,
+  ArrowRight,
+} from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
@@ -163,35 +172,31 @@ export default async function DashboardPage() {
       title: t.directory,
       description: t.directoryDescription,
       href: "/directory",
-      gradient: "from-indigo-500 to-purple-500",
     },
     {
       title: t.friendRequests,
       description: t.friendRequestsDescription,
       href: "/friends",
-      gradient: "from-pink-500 to-rose-500",
     },
     {
       title: t.connectionsPage,
       description: t.connectionsDescription,
       href: "/connections",
-      gradient: "from-emerald-500 to-teal-500",
     },
     {
       title: t.settings,
       description: t.settingsDescription,
       href: "/settings",
-      gradient: "from-orange-500 to-amber-500",
     },
   ];
 
   return (
-    <section className="relative min-h-screen overflow-hidden px-4 py-10">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-10 text-slate-950">
       <GradientBackground />
 
-      <div className="mx-auto max-w-7xl">
-        <div className="glass-card overflow-hidden">
-          <div className="h-44 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+      <div className="relative z-10 mx-auto max-w-7xl">
+        <div className="overflow-hidden rounded-[2rem] border border-white/60 bg-white/75 shadow-2xl backdrop-blur-xl">
+          <div className="h-44 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
           <div className="px-6 pb-8">
             <div className="-mt-16 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -201,32 +206,35 @@ export default async function DashboardPage() {
                   alt={currentUser.name || t.alumni}
                   width={120}
                   height={120}
-                  className="rounded-3xl border-4 border-white object-cover shadow-xl dark:border-slate-900"
+                  className="h-[120px] w-[120px] rounded-3xl border-4 border-white object-cover shadow-2xl"
                 />
 
                 <div>
-                  <span className="inline-flex rounded-full border border-indigo-200 bg-white/70 px-4 py-2 text-xs font-bold uppercase tracking-widest text-indigo-600 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/10 dark:text-indigo-200">
+                  <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-white/85 px-4 py-2 text-xs font-black uppercase tracking-widest text-[#008B8B] shadow-md backdrop-blur">
                     {t.dashboardBadge}
                   </span>
 
-                  <h1 className="mt-4 text-2xl font-black tracking-tight sm:text-5xl">
+                  <h1 className="mt-4 text-2xl font-black tracking-tight text-slate-950 sm:text-5xl">
                     {t.welcome}, {currentUser.name || t.alumni}
                   </h1>
 
-                  <p className="mt-3 max-w-2xl text-slate-600 dark:text-slate-300">
+                  <p className="mt-3 max-w-2xl text-base font-bold leading-7 text-slate-700">
                     {t.subtitle}
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <Link href={`/profile/${userId}`} className="gradient-btn">
+                <Link
+                  href={`/profile/${userId}`}
+                  className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 font-black text-white shadow-xl transition hover:-translate-y-1 hover:shadow-2xl"
+                >
                   {t.myProfile}
                 </Link>
 
                 <Link
                   href="/directory"
-                  className="rounded-2xl border border-slate-300 bg-white/70 px-5 py-2.5 font-bold transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:bg-slate-800"
+                  className="rounded-2xl border border-[#25C9C8]/50 bg-white/85 px-5 py-3 font-black text-[#008B8B] shadow-md transition hover:-translate-y-1 hover:bg-white hover:shadow-xl"
                 >
                   {t.exploreAlumni}
                 </Link>
@@ -237,24 +245,28 @@ export default async function DashboardPage() {
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
+            icon={Users}
             title={t.totalAlumni}
             value={String(totalAlumni)}
             subtitle={t.totalAlumniSubtitle}
           />
 
           <StatCard
+            icon={UserCheck}
             title={t.connections}
             value={String(connectionsCount)}
             subtitle={t.connectionsSubtitle}
           />
 
           <StatCard
+            icon={UserPlus}
             title={t.incomingRequests}
             value={String(pendingRequestsCount)}
             subtitle={t.incomingRequestsSubtitle}
           />
 
           <StatCard
+            icon={Send}
             title={t.sentRequests}
             value={String(sentRequestsCount)}
             subtitle={t.sentRequestsSubtitle}
@@ -266,30 +278,29 @@ export default async function DashboardPage() {
             <Link
               key={card.href}
               href={card.href}
-              className="group glass-card overflow-hidden transition duration-300 hover:-translate-y-2 hover:shadow-2xl"
+              className="group overflow-hidden rounded-[2rem] border border-white/60 bg-white/80 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:shadow-2xl"
             >
-              <div className={`h-2 bg-gradient-to-r ${card.gradient}`} />
+              <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
               <div className="p-6">
-                <div
-                  className={`inline-flex rounded-2xl bg-gradient-to-r ${card.gradient} px-4 py-3 text-lg font-black text-white shadow-lg`}
-                >
+                <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-xl font-black text-white shadow-lg">
                   {card.title.charAt(0)}
                 </div>
 
-                <h2 className="mt-5 text-2xl font-black">
+                <h2 className="mt-5 text-2xl font-black text-slate-950">
                   {card.title}
                 </h2>
 
-                <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                <p className="mt-3 text-sm font-bold leading-7 text-slate-600">
                   {card.description}
                 </p>
 
-                <div className="mt-6 flex items-center font-bold text-indigo-600 dark:text-indigo-300">
+                <div className="mt-6 flex items-center font-black text-[#008B8B]">
                   {t.openPage}
-                  <span className="ml-2 transition group-hover:translate-x-1">
-                    →
-                  </span>
+                  <ArrowRight
+                    size={18}
+                    className="ml-2 transition group-hover:translate-x-1"
+                  />
                 </div>
               </div>
             </Link>
@@ -297,25 +308,29 @@ export default async function DashboardPage() {
         </div>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          <div className="glass-card p-6 lg:col-span-2">
-            <h2 className="text-2xl font-black">
-              {t.recentActivity}
-            </h2>
+          <div className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-xl backdrop-blur-xl lg:col-span-2">
+            <div className="flex items-center gap-3">
+              <Activity className="text-[#008B8B]" />
+
+              <h2 className="text-2xl font-black text-slate-950">
+                {t.recentActivity}
+              </h2>
+            </div>
 
             <div className="mt-6 space-y-4">
               {recentUsers.length === 0 ? (
-                <p className="rounded-2xl border border-slate-200 bg-white/70 p-4 text-slate-500 dark:border-slate-700 dark:bg-slate-900/60">
+                <p className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 font-bold text-slate-600">
                   {t.noRecentActivity}
                 </p>
               ) : (
                 recentUsers.map((user: any) => (
                   <div
                     key={String(user._id)}
-                    className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white/70 p-4 dark:border-slate-700 dark:bg-slate-900/60"
+                    className="flex items-center gap-4 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm"
                   >
-                    <div className="h-3 w-3 rounded-full bg-gradient-to-r from-indigo-500 to-pink-500" />
+                    <div className="h-3 w-3 rounded-full bg-[#00BFC4]" />
 
-                    <p className="font-medium">
+                    <p className="font-bold text-slate-700">
                       {lang === "mm"
                         ? `${user.name || t.unknownAlumni}${t.joinedNetwork}`
                         : `${user.name || t.unknownAlumni} ${t.joinedNetwork}`}
@@ -326,10 +341,14 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="glass-card p-6">
-            <h2 className="text-2xl font-black">
-              {t.quickActions}
-            </h2>
+          <div className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-xl backdrop-blur-xl">
+            <div className="flex items-center gap-3">
+              <FolderOpen className="text-[#008B8B]" />
+
+              <h2 className="text-2xl font-black text-slate-950">
+                {t.quickActions}
+              </h2>
+            </div>
 
             <div className="mt-6 space-y-3">
               <QuickLink href={`/profile/${userId}`} label={t.myProfile} />
@@ -346,45 +365,55 @@ export default async function DashboardPage() {
 }
 
 function StatCard({
+  icon: Icon,
   title,
   value,
   subtitle,
 }: {
+  icon: any;
   title: string;
   value: string;
   subtitle: string;
 }) {
   return (
-    <div className="glass-card p-6">
-      <p className="text-sm font-bold uppercase tracking-widest text-slate-400">
+    <div className="group rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl">
+      <div className="flex items-center justify-between">
+        <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] p-3 text-white shadow-lg transition group-hover:scale-110">
+          <Icon size={24} />
+        </div>
+
+        <span className="rounded-full bg-[#94EFEE]/60 px-3 py-1 text-xs font-black text-[#008B8B]">
+          UCSH
+        </span>
+      </div>
+
+      <p className="mt-5 text-sm font-black uppercase tracking-widest text-[#008B8B]">
         {title}
       </p>
 
-      <h2 className="mt-3 text-4xl font-black">
+      <h2 className="mt-3 text-5xl font-black text-slate-950">
         {value}
       </h2>
 
-      <p className="mt-2 text-sm text-slate-500">
+      <p className="mt-2 text-sm font-bold leading-6 text-slate-600">
         {subtitle}
       </p>
     </div>
   );
 }
 
-function QuickLink({
-  href,
-  label,
-}: {
-  href: string;
-  label: string;
-}) {
+function QuickLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white/70 px-4 py-4 font-semibold transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:bg-slate-800"
+      className="group flex items-center justify-between rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-4 font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-[#00BFC4] hover:bg-white hover:shadow-lg"
     >
       <span>{label}</span>
-      <span>→</span>
+
+      <ArrowRight
+        size={18}
+        className="text-[#008B8B] transition group-hover:translate-x-1"
+      />
     </Link>
   );
 }
@@ -392,9 +421,11 @@ function QuickLink({
 function GradientBackground() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-100 via-white to-pink-100 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-950" />
-      <div className="absolute left-10 top-10 -z-10 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl" />
-      <div className="absolute bottom-10 right-10 -z-10 h-72 w-72 rounded-full bg-pink-400/20 blur-3xl" />
+      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
+      <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
+      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
+      <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-4 bg-[#25C9C8]" />
     </>
   );
 }
