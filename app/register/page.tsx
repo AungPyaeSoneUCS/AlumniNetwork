@@ -185,12 +185,12 @@ export default function RegisterPage() {
         {step === "info" && (
           <>
             <Header
-              icon={<UserRound size={28} />}
+              
               title={lang === "mm" ? "အကောင့်ဖန်တီးမည်" : "Create Account"}
               description={
                 lang === "mm"
-                  ? "Strength အနည်းဆုံး ၃ ချက် ပြည့်အောင် စကားဝှက် ထည့်ပါ။"
-                  : "Password must pass at least 3 of 5 strength conditions."
+                  ? "Alumni Network အတွက် အကောင့်အသစ် ဖန်တီးပါ။"
+                  : "Create your Alumni Network account."
               }
             />
 
@@ -216,23 +216,27 @@ export default function RegisterPage() {
                 icon={<Mail size={20} />}
               />
 
-              <PasswordInput
-                name="password"
-                label={lang === "mm" ? "စကားဝှက်" : "Password"}
-                placeholder={
-                  lang === "mm" ? "စကားဝှက် ထည့်ပါ" : "Enter your password"
-                }
-                value={password}
-                onChange={setPassword}
-                show={showPassword}
-                setShow={setShowPassword}
-              />
+              <div className="space-y-2">
+                <PasswordInput
+                  name="password"
+                  label={lang === "mm" ? "စကားဝှက်" : "Password"}
+                  placeholder={
+                    lang === "mm" ? "စကားဝှက် ထည့်ပါ" : "Enter your password"
+                  }
+                  value={password}
+                  onChange={setPassword}
+                  show={showPassword}
+                  setShow={setShowPassword}
+                />
 
-              <PasswordStrength strength={strength} lang={lang} />
+                <PasswordStrength strength={strength} />
+              </div>
 
               <PasswordInput
                 name="confirmPassword"
-                label={lang === "mm" ? "စကားဝှက် အတည်ပြုရန်" : "Confirm password"}
+                label={
+                  lang === "mm" ? "စကားဝှက် အတည်ပြုရန်" : "Confirm password"
+                }
                 placeholder={
                   lang === "mm"
                     ? "စကားဝှက် ထပ်ထည့်ပါ"
@@ -386,75 +390,35 @@ function getPasswordStrength(password: string) {
   return {
     ...checks,
     passedCount,
-    label:
-      passedCount <= 1
-        ? "Very Weak"
-        : passedCount === 2
-          ? "Weak"
-          : passedCount === 3
-            ? "Good"
-            : passedCount === 4
-              ? "Strong"
-              : "Best",
   };
 }
 
 function PasswordStrength({
   strength,
-  lang,
 }: {
   strength: ReturnType<typeof getPasswordStrength>;
-  lang: string;
 }) {
-  const items = [
-    { ok: strength.hasNumber, en: "Number", mm: "နံပါတ်" },
-    { ok: strength.hasUppercase, en: "Capital letter", mm: "အက္ခရာအကြီး" },
-    { ok: strength.hasLowercase, en: "Small letter", mm: "အက္ခရာအသေး" },
-    { ok: strength.hasMinLength, en: "At least 8 characters", mm: "အနည်းဆုံး ၈ လုံး" },
-    { ok: strength.hasSpecial, en: "Special character", mm: "Special character" },
-  ];
+  const percentage = (strength.passedCount / 5) * 100;
+
+  const color =
+    strength.passedCount <= 1
+      ? "from-red-500 to-red-400"
+      : strength.passedCount === 2
+        ? "from-orange-500 to-yellow-400"
+        : strength.passedCount === 3
+          ? "from-yellow-400 to-lime-400"
+          : strength.passedCount === 4
+            ? "from-cyan-500 to-teal-400"
+            : "from-emerald-500 to-green-400";
 
   return (
-    <div className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm font-black text-slate-700">
-          {lang === "mm" ? "စကားဝှက် Strength" : "Password Strength"}
-        </p>
-
-        <span className="rounded-full bg-[#94EFEE]/70 px-3 py-1 text-xs font-black text-[#008B8B]">
-          {strength.passedCount}/5 - {strength.label}
-        </span>
-      </div>
-
-      <div className="grid gap-2">
-        {items.map((item) => (
-          <div
-            key={item.en}
-            className={
-              item.ok
-                ? "flex items-center gap-2 text-sm font-black text-emerald-600"
-                : "flex items-center gap-2 text-sm font-black text-slate-400"
-            }
-          >
-            <span
-              className={
-                item.ok
-                  ? "h-2.5 w-2.5 rounded-full bg-emerald-500"
-                  : "h-2.5 w-2.5 rounded-full bg-slate-300"
-              }
-            />
-            {lang === "mm" ? item.mm : item.en}
-          </div>
-        ))}
-      </div>
-
-      {strength.passedCount < 3 && (
-        <p className="mt-3 text-xs font-black text-red-600">
-          {lang === "mm"
-            ? "အနည်းဆုံး ၃ ချက် ပြည့်မှ Register လုပ်နိုင်ပါသည်။"
-            : "At least 3 conditions are required to register."}
-        </p>
-      )}
+    <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+      <div
+        className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
+        style={{
+          width: `${percentage}%`,
+        }}
+      />
     </div>
   );
 }
