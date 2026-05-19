@@ -16,8 +16,6 @@ const navText = {
     dashboard: "Dashboard",
     directory: "Directory",
     requests: "Requests",
-    connections: "Connections",
-    settings: "Settings",
     register: "Register",
     login: "Login",
     logout: "Logout",
@@ -28,8 +26,6 @@ const navText = {
     dashboard: "ဒက်ရှ်ဘုတ်",
     directory: "အဖွဲ့ဝင်စာရင်း",
     requests: "တောင်းဆိုမှုများ",
-    connections: "ချိတ်ဆက်ထားသူများ",
-    settings: "ဆက်တင်များ",
     register: "စာရင်းသွင်းမည်",
     login: "ဝင်မည်",
     logout: "ထွက်မည်",
@@ -52,8 +48,6 @@ export default function Nav() {
     { href: "/dashboard", label: t.dashboard },
     { href: "/directory", label: t.directory },
     { href: "/friends", label: t.requests },
-    { href: "/connections", label: t.connections },
-    { href: "/settings", label: t.settings },
   ];
 
   async function toggleLang() {
@@ -84,23 +78,23 @@ export default function Nav() {
   }
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/20 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-xl dark:bg-slate-950/80">
+    <nav className="sticky top-0 z-50 border-b border-white/40 bg-[#94EFEE]/85 px-4 py-3 shadow-lg backdrop-blur-xl">
       <div className="mx-auto max-w-7xl">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <Link
             href={data?.user ? "/dashboard" : "/"}
-            className="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 bg-clip-text text-xl font-black text-transparent"
+            className="rounded-2xl bg-white/75 px-4 py-2 text-lg font-black text-[#008B8B] shadow-sm transition hover:bg-white md:text-xl"
           >
             {t.brand}
           </Link>
 
           {data?.user && (
-            <div className="hidden items-center gap-6 md:flex">
+            <div className="hidden items-center gap-2 rounded-2xl border border-white/50 bg-white/70 p-1 shadow-sm backdrop-blur md:flex">
               {links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="text-sm font-semibold text-slate-600 transition hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300"
+                  className="rounded-xl px-4 py-2 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
                 >
                   {link.label}
                 </Link>
@@ -112,7 +106,7 @@ export default function Nav() {
             <button
               type="button"
               onClick={toggleLang}
-              className="rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm font-bold shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:bg-slate-800"
+              className="rounded-xl border border-[#25C9C8]/30 bg-white/80 px-3 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white"
             >
               {currentLang === "en" ? "မြန်မာ" : "EN"}
             </button>
@@ -120,7 +114,7 @@ export default function Nav() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-xl border border-slate-200 bg-white/70 p-2 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:bg-slate-800"
+              className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm transition hover:bg-white"
               aria-label="Toggle theme"
             >
               {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
@@ -132,7 +126,7 @@ export default function Nav() {
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="hidden rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 px-4 py-2 text-sm font-bold text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 md:inline-flex"
+                  className="hidden rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 md:inline-flex"
                 >
                   {loggingOut ? t.pleaseWait : t.logout}
                 </button>
@@ -140,7 +134,7 @@ export default function Nav() {
                 <button
                   type="button"
                   onClick={() => setOpen((value) => !value)}
-                  className="rounded-xl border border-slate-200 bg-white/70 p-2 shadow-sm md:hidden dark:border-slate-700 dark:bg-slate-900/70"
+                  className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm md:hidden"
                   aria-label="Open menu"
                 >
                   {open ? <X size={20} /> : <Menu size={20} />}
@@ -150,12 +144,15 @@ export default function Nav() {
               <>
                 <Link
                   href="/register"
-                  className="hidden rounded-xl border border-slate-200 bg-white/70 px-4 py-2 text-sm font-bold shadow-sm transition hover:bg-slate-100 sm:inline-flex dark:border-slate-700 dark:bg-slate-900/70 dark:hover:bg-slate-800"
+                  className="hidden rounded-xl border border-[#25C9C8]/30 bg-white/80 px-4 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white sm:inline-flex"
                 >
                   {t.register}
                 </Link>
 
-                <Link href="/login" className="gradient-btn">
+                <Link
+                  href="/login"
+                  className="rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:scale-[1.02]"
+                >
                   {t.login}
                 </Link>
               </>
@@ -164,14 +161,14 @@ export default function Nav() {
         </div>
 
         {open && data?.user && (
-          <div className="mt-4 rounded-3xl border border-white/30 bg-white/90 p-4 shadow-xl backdrop-blur-xl md:hidden dark:border-white/10 dark:bg-slate-900/90">
+          <div className="mt-4 rounded-[2rem] border border-white/60 bg-white/90 p-4 shadow-xl backdrop-blur-xl md:hidden">
             <div className="space-y-2">
               {links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="block rounded-2xl px-4 py-3 text-sm font-bold transition hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40"
+                  className="block rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
                 >
                   {link.label}
                 </Link>
@@ -181,7 +178,7 @@ export default function Nav() {
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="mt-3 w-full rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 px-4 py-3 text-sm font-bold text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-3 w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loggingOut ? t.pleaseWait : t.logout}
               </button>
