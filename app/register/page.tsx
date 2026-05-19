@@ -184,15 +184,9 @@ export default function RegisterPage() {
 
         {step === "info" && (
           <>
-            <Header
-              
-              title={lang === "mm" ? "အကောင့်ဖန်တီးမည်" : "Create Account"}
-              description={
-                lang === "mm"
-                  ? "Alumni Network အတွက် အကောင့်အသစ် ဖန်တီးပါ။"
-                  : "Create your Alumni Network account."
-              }
-            />
+           <h1 className="relative mb-8 text-center text-3xl font-black tracking-tight text-slate-950">
+  {lang === "mm" ? "အကောင့်ဖန်တီးမည်" : "Create Account"}
+</h1>
 
             <form onSubmit={register} className="relative space-y-5">
               <Input
