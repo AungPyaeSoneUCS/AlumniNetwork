@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import {
   FaBriefcase,
   FaBuilding,
+  FaChevronDown,
   FaEnvelope,
   FaFacebook,
   FaGithub,
@@ -29,6 +30,17 @@ type Props = {
   params: {
     id: string;
   };
+};
+
+type Experience = {
+  company?: string;
+  position?: string;
+  employmentType?: string;
+  location?: string;
+  startDate?: string;
+  endDate?: string;
+  isCurrent?: boolean;
+  description?: string;
 };
 
 export default async function ProfilePage({ params }: Props) {
@@ -86,13 +98,17 @@ export default async function ProfilePage({ params }: Props) {
     }
   }
 
+  const experiences: Experience[] = Array.isArray(user.experiences)
+    ? user.experiences
+    : [];
+
   return (
-    <section className="relative min-h-screen overflow-hidden px-4 py-10">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-10 text-slate-950">
       <GradientBackground />
 
-      <div className="mx-auto max-w-6xl">
-        <div className="glass-card overflow-hidden">
-          <div className="h-52 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+      <div className="relative z-10 mx-auto max-w-6xl">
+        <div className="overflow-hidden rounded-[2rem] border border-white/60 bg-white/80 shadow-xl backdrop-blur-xl">
+          <div className="h-52 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
           <div className="px-6 pb-8">
             <div className="-mt-20 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -102,19 +118,21 @@ export default async function ProfilePage({ params }: Props) {
                   alt={user.name || "Profile"}
                   width={150}
                   height={150}
-                  className="rounded-3xl border-4 border-white object-cover shadow-xl dark:border-slate-900"
+                  className="h-[150px] w-[150px] rounded-3xl border-4 border-white object-cover shadow-2xl"
                 />
 
                 <div>
-                  <span className="inline-flex rounded-full border border-indigo-200 bg-white/80 px-4 py-2 text-xs font-bold uppercase tracking-widest text-indigo-600 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/10 dark:text-indigo-200">
+                  <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-white/85 px-4 py-2 text-xs font-black uppercase tracking-widest text-[#008B8B] shadow-md">
                     Alumni Profile
                   </span>
 
-                  <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
+                  <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
                     {user.name || "Unknown Alumni"}
                   </h1>
 
-                  <p className="mt-2 text-slate-500">{user.email}</p>
+                  <p className="mt-2 break-all font-bold text-slate-500">
+                    {user.email}
+                  </p>
 
                   <div className="mt-4 flex flex-wrap gap-2">
                     {user.department && (
@@ -126,7 +144,7 @@ export default async function ProfilePage({ params }: Props) {
                     )}
 
                     {connectionStatus === "connected" && !isOwnProfile && (
-                      <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700 dark:bg-green-900/40 dark:text-green-300">
+                      <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">
                         Connected
                       </span>
                     )}
@@ -136,7 +154,10 @@ export default async function ProfilePage({ params }: Props) {
 
               <div className="flex flex-wrap gap-3">
                 {isOwnProfile ? (
-                  <Link href="/settings" className="gradient-btn">
+                  <Link
+                    href="/settings"
+                    className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg transition hover:scale-[1.02]"
+                  >
                     Edit Profile
                   </Link>
                 ) : (
@@ -149,7 +170,7 @@ export default async function ProfilePage({ params }: Props) {
 
                 <Link
                   href="/directory"
-                  className="rounded-2xl border border-slate-300 bg-white/70 px-5 py-2.5 font-bold transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:hover:bg-slate-800"
+                  className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-2.5 font-black text-[#008B8B] shadow-sm transition hover:bg-[#F8FFFF]"
                 >
                   Back
                 </Link>
@@ -159,9 +180,26 @@ export default async function ProfilePage({ params }: Props) {
             <div className="mt-10 grid gap-6 lg:grid-cols-3">
               <div className="space-y-6 lg:col-span-2">
                 <SectionCard title="About">
-                  <p className="leading-8 text-slate-600 dark:text-slate-300">
+                  <p className="font-bold leading-8 text-slate-600">
                     {user.bio || "No bio added yet."}
                   </p>
+                </SectionCard>
+
+                <SectionCard title="Work Experience">
+                  {experiences.length === 0 ? (
+                    <p className="font-bold text-slate-500">
+                      No work experience added yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-4">
+                      {experiences.map((experience, index) => (
+                        <ExperienceCard
+                          key={index}
+                          experience={experience}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </SectionCard>
 
                 <SectionCard title="Personal Contact">
@@ -316,6 +354,81 @@ export default async function ProfilePage({ params }: Props) {
   );
 }
 
+function ExperienceCard({ experience }: { experience: Experience }) {
+  const dateText = experience.isCurrent
+    ? `${formatDate(experience.startDate)} - Current`
+    : `${formatDate(experience.startDate)} - ${formatDate(experience.endDate)}`;
+
+  return (
+    <div className="rounded-[2rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-5 shadow-sm">
+      <div className="flex gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
+          <FaBriefcase />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <h3 className="text-xl font-black text-slate-950">
+            {experience.position || "Position"}
+          </h3>
+
+          <p className="mt-1 font-black text-[#008B8B]">
+            {experience.company || "Company"}
+          </p>
+
+          <div className="mt-2 flex flex-wrap gap-2">
+            {experience.employmentType && (
+              <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-600 ring-1 ring-[#25C9C8]/20">
+                {experience.employmentType}
+              </span>
+            )}
+
+            {experience.location && (
+              <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-600 ring-1 ring-[#25C9C8]/20">
+                {experience.location}
+              </span>
+            )}
+
+            <span className="rounded-full bg-[#94EFEE]/70 px-3 py-1 text-xs font-black text-[#008B8B]">
+              {dateText}
+            </span>
+          </div>
+
+          {experience.description && (
+            <p className="mt-4 whitespace-pre-line font-bold leading-7 text-slate-600">
+              {experience.description}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details
+      open
+      className="group rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-xl backdrop-blur-xl"
+    >
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+        <h2 className="text-2xl font-black text-slate-950">{title}</h2>
+
+        <span className="rounded-2xl bg-[#94EFEE]/70 p-3 text-[#008B8B] transition group-open:rotate-180">
+          <FaChevronDown />
+        </span>
+      </summary>
+
+      <div className="mt-5">{children}</div>
+    </details>
+  );
+}
+
 function ConnectionButton({
   status,
   requestId,
@@ -329,7 +442,7 @@ function ConnectionButton({
     return (
       <button
         disabled
-        className="rounded-2xl bg-green-100 px-5 py-2.5 font-bold text-green-700 dark:bg-green-900/40 dark:text-green-300"
+        className="rounded-2xl bg-green-100 px-5 py-2.5 font-black text-green-700"
       >
         Connected
       </button>
@@ -341,7 +454,7 @@ function ConnectionButton({
       <form action="/api/friends/cancel" method="POST">
         <input type="hidden" name="requestId" value={requestId} />
 
-        <button className="rounded-2xl bg-yellow-100 px-5 py-2.5 font-bold text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300">
+        <button className="rounded-2xl bg-yellow-100 px-5 py-2.5 font-black text-yellow-700">
           Cancel Request
         </button>
       </form>
@@ -353,7 +466,9 @@ function ConnectionButton({
       <form action="/api/friends/accept" method="POST">
         <input type="hidden" name="requestId" value={requestId} />
 
-        <button className="gradient-btn">Accept Request</button>
+        <button className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg">
+          Accept Request
+        </button>
       </form>
     );
   }
@@ -362,7 +477,9 @@ function ConnectionButton({
     <form action="/api/friends/request" method="POST">
       <input type="hidden" name="receiverId" value={receiverId} />
 
-      <button className="gradient-btn">Connect</button>
+      <button className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg">
+        Connect
+      </button>
     </form>
   );
 }
@@ -375,25 +492,10 @@ function Badge({
   text: string;
 }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+    <span className="inline-flex items-center gap-2 rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
       {icon}
       {text}
     </span>
-  );
-}
-
-function SectionCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-3xl border border-white/30 bg-white/75 p-6 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/70">
-      <h2 className="mb-5 text-2xl font-black">{title}</h2>
-      {children}
-    </div>
   );
 }
 
@@ -407,18 +509,18 @@ function ContactInfo({
   value?: string | number | null;
 }) {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm dark:from-slate-800 dark:to-slate-900">
+    <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-indigo-100 p-3 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300">
+        <span className="rounded-xl bg-[#94EFEE]/70 p-3 text-[#008B8B]">
           {icon}
         </span>
 
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <p className="text-xs font-black uppercase tracking-wider text-slate-400">
             {label}
           </p>
 
-          <p className="mt-2 break-words font-semibold">
+          <p className="mt-2 break-words font-black text-slate-700">
             {value || "Not provided"}
           </p>
         </div>
@@ -445,19 +547,19 @@ function ContactLink({
   return (
     <a
       href={href}
-      className="rounded-2xl bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:from-slate-800 dark:to-slate-900"
+      className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg"
     >
       <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-indigo-100 p-3 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300">
+        <span className="rounded-xl bg-[#94EFEE]/70 p-3 text-[#008B8B]">
           {icon}
         </span>
 
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <p className="text-xs font-black uppercase tracking-wider text-slate-400">
             {label}
           </p>
 
-          <p className="mt-2 break-words font-semibold text-indigo-600 dark:text-indigo-300">
+          <p className="mt-2 break-words font-black text-[#008B8B]">
             {value}
           </p>
         </div>
@@ -477,9 +579,9 @@ function ContactAction({
 }) {
   if (!href) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-slate-400 dark:bg-slate-800">
+      <div className="flex items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-slate-400">
         <span className="text-xl">{icon}</span>
-        <span className="font-semibold">{label}</span>
+        <span className="font-black">{label}</span>
       </div>
     );
   }
@@ -487,9 +589,9 @@ function ContactAction({
   return (
     <a
       href={href}
-      className="flex items-center gap-3 rounded-2xl bg-white/70 px-4 py-3 font-semibold shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-100 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-900/40"
+      className="flex items-center gap-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:text-[#008B8B]"
     >
-      <span className="text-xl text-indigo-500">{icon}</span>
+      <span className="text-xl text-[#008B8B]">{icon}</span>
       <span>{label}</span>
     </a>
   );
@@ -504,29 +606,57 @@ function SocialLink({
   icon: React.ReactNode;
   label: string;
 }) {
-  if (!href) {
-    return null;
-  }
+  if (!href) return null;
 
   return (
     <a
-      href={href}
+      href={normalizeUrl(href)}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-3 rounded-2xl bg-white/70 px-4 py-3 font-semibold shadow-sm transition hover:-translate-y-0.5 hover:bg-indigo-100 hover:text-indigo-600 dark:bg-slate-800 dark:hover:bg-indigo-900/40"
+      className="flex items-center gap-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:text-[#008B8B]"
     >
-      <span className="text-xl text-indigo-500">{icon}</span>
+      <span className="text-xl text-[#008B8B]">{icon}</span>
       <span>{label}</span>
     </a>
   );
 }
 
+function normalizeUrl(url: string) {
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("mailto:") ||
+    url.startsWith("tel:")
+  ) {
+    return url;
+  }
+
+  return `https://${url}`;
+}
+
+function formatDate(value?: string) {
+  if (!value) return "Unknown";
+
+  const [year, month] = value.split("-");
+
+  if (!year || !month) return value;
+
+  const date = new Date(Number(year), Number(month) - 1);
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+}
+
 function GradientBackground() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-100 via-white to-pink-100 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-950" />
-      <div className="absolute left-10 top-10 -z-10 h-72 w-72 rounded-full bg-indigo-400/20 blur-3xl" />
-      <div className="absolute bottom-10 right-10 -z-10 h-72 w-72 rounded-full bg-pink-400/20 blur-3xl" />
+      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
+      <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
+      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
+      <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-4 bg-[#25C9C8]" />
     </>
   );
 }
