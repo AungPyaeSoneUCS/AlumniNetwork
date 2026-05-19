@@ -9,10 +9,8 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   LockKeyhole,
   Mail,
-  ShieldCheck,
 } from "lucide-react";
 import { useI18n } from "@/components/providers";
 
@@ -38,8 +36,10 @@ export default function ForgotPasswordPage() {
 
   const otpCode = otp.join("");
   const strength = getPasswordStrength(newPassword);
+
   const passwordMatch =
     confirmPassword.length > 0 && newPassword === confirmPassword;
+
   const canReset =
     strength.passedCount >= 3 &&
     newPassword.length > 0 &&
@@ -54,7 +54,9 @@ export default function ForgotPasswordPage() {
     next[index] = digit;
     setOtp(next);
 
-    if (digit && index < OTP_LENGTH - 1) refs.current[index + 1]?.focus();
+    if (digit && index < OTP_LENGTH - 1) {
+      refs.current[index + 1]?.focus();
+    }
   }
 
   function handleOtpKeyDown(
@@ -83,8 +85,13 @@ export default function ForgotPasswordPage() {
 
     const res = await fetch("/api/forgot-password/send-otp", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: emailValue, lang }),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: emailValue,
+        lang,
+      }),
     });
 
     const data = await res.json();
@@ -142,8 +149,14 @@ export default function ForgotPasswordPage() {
 
     const res = await fetch("/api/forgot-password/reset", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, otp: otpCode, password: newPassword }),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        otp: otpCode,
+        password: newPassword,
+      }),
     });
 
     const data = await res.json();
@@ -167,15 +180,9 @@ export default function ForgotPasswordPage() {
 
         {step === "email" && (
           <>
-            <Header
-              icon={<KeyRound size={28} />}
-              title={lang === "mm" ? "စကားဝှက် ပြန်သတ်မှတ်မည်" : "Reset Password"}
-              description={
-                lang === "mm"
-                  ? "OTP ပို့ရန် သင့် Email ကို ထည့်ပါ။"
-                  : "Enter your registered email to receive OTP."
-              }
-            />
+            <PageTitle>
+              {lang === "mm" ? "စကားဝှက် ပြန်သတ်မှတ်မည်" : "Reset Password"}
+            </PageTitle>
 
             <form onSubmit={sendOtp} className="relative space-y-5">
               <Input
@@ -183,7 +190,9 @@ export default function ForgotPasswordPage() {
                 type="email"
                 label="Email"
                 placeholder={
-                  lang === "mm" ? "သင့် Email ထည့်ပါ" : "Enter your email address"
+                  lang === "mm"
+                    ? "သင့် Email ထည့်ပါ"
+                    : "Enter your email address"
                 }
                 icon={<Mail size={20} />}
               />
@@ -205,15 +214,9 @@ export default function ForgotPasswordPage() {
 
         {step === "otp" && (
           <>
-            <Header
-              icon={<ShieldCheck size={28} />}
-              title={lang === "mm" ? "OTP ထည့်ပါ" : "Enter OTP"}
-              description={
-                lang === "mm"
-                  ? "သင့် Email သို့ ပို့ထားသော OTP ကို ထည့်ပါ။"
-                  : "Enter the OTP sent to your email."
-              }
-            />
+            <PageTitle>
+              {lang === "mm" ? "OTP ထည့်ပါ" : "Enter OTP"}
+            </PageTitle>
 
             <div className="relative mb-6 rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-center text-sm font-black text-[#008B8B] shadow-sm">
               {email}
@@ -229,7 +232,9 @@ export default function ForgotPasswordPage() {
 
               {message && <ErrorBox message={message} />}
 
-              <PrimaryButton>{lang === "mm" ? "ဆက်မည်" : "Continue"}</PrimaryButton>
+              <PrimaryButton>
+                {lang === "mm" ? "ဆက်မည်" : "Continue"}
+              </PrimaryButton>
 
               <button
                 type="button"
@@ -249,34 +254,34 @@ export default function ForgotPasswordPage() {
 
         {step === "password" && (
           <>
-            <Header
-              icon={<LockKeyhole size={28} />}
-              title={lang === "mm" ? "စကားဝှက်အသစ်" : "New Password"}
-              description={
-                lang === "mm"
-                  ? "Strength အနည်းဆုံး ၃ ချက် ပြည့်အောင် စကားဝှက်အသစ် ထည့်ပါ။"
-                  : "Password must pass at least 3 of 5 strength conditions."
-              }
-            />
+            <PageTitle>
+              {lang === "mm" ? "စကားဝှက်အသစ်" : "New Password"}
+            </PageTitle>
 
             <form onSubmit={resetPassword} className="relative space-y-5">
-              <PasswordInput
-                name="password"
-                label={lang === "mm" ? "စကားဝှက်အသစ်" : "New password"}
-                placeholder={
-                  lang === "mm" ? "စကားဝှက်အသစ် ထည့်ပါ" : "Enter new password"
-                }
-                value={newPassword}
-                onChange={setNewPassword}
-                show={showPassword}
-                setShow={setShowPassword}
-              />
+              <div className="space-y-2">
+                <PasswordInput
+                  name="password"
+                  label={lang === "mm" ? "စကားဝှက်အသစ်" : "New password"}
+                  placeholder={
+                    lang === "mm"
+                      ? "စကားဝှက်အသစ် ထည့်ပါ"
+                      : "Enter new password"
+                  }
+                  value={newPassword}
+                  onChange={setNewPassword}
+                  show={showPassword}
+                  setShow={setShowPassword}
+                />
 
-              <PasswordStrength strength={strength} lang={lang} />
+                <PasswordStrength strength={strength} />
+              </div>
 
               <PasswordInput
                 name="confirmPassword"
-                label={lang === "mm" ? "စကားဝှက် အတည်ပြုရန်" : "Confirm password"}
+                label={
+                  lang === "mm" ? "စကားဝှက် အတည်ပြုရန်" : "Confirm password"
+                }
                 placeholder={
                   lang === "mm"
                     ? "စကားဝှက် ထပ်ထည့်ပါ"
@@ -332,7 +337,9 @@ export default function ForgotPasswordPage() {
             </h1>
 
             <p className="mt-3 text-sm font-bold leading-relaxed text-slate-500">
-              {lang === "mm" ? "ယခု ပြန်လည်ဝင်ရောက်နိုင်ပါပြီ။" : "You can login now."}
+              {lang === "mm"
+                ? "ယခု ပြန်လည်ဝင်ရောက်နိုင်ပါပြီ။"
+                : "You can login now."}
             </p>
 
             <Link
@@ -372,122 +379,44 @@ function getPasswordStrength(password: string) {
   return {
     ...checks,
     passedCount,
-    label:
-      passedCount <= 1
-        ? "Very Weak"
-        : passedCount === 2
-          ? "Weak"
-          : passedCount === 3
-            ? "Good"
-            : passedCount === 4
-              ? "Strong"
-              : "Best",
   };
 }
 
 function PasswordStrength({
   strength,
-  lang,
 }: {
   strength: ReturnType<typeof getPasswordStrength>;
-  lang: string;
 }) {
-  const items = [
-    {
-      ok: strength.hasNumber,
-      en: "Number",
-      mm: "နံပါတ်",
-    },
-    {
-      ok: strength.hasUppercase,
-      en: "Capital letter",
-      mm: "အက္ခရာအကြီး",
-    },
-    {
-      ok: strength.hasLowercase,
-      en: "Small letter",
-      mm: "အက္ခရာအသေး",
-    },
-    {
-      ok: strength.hasMinLength,
-      en: "At least 8 characters",
-      mm: "အနည်းဆုံး ၈ လုံး",
-    },
-    {
-      ok: strength.hasSpecial,
-      en: "Special character",
-      mm: "Special character",
-    },
-  ];
+  const percentage = (strength.passedCount / 5) * 100;
+
+  const color =
+    strength.passedCount <= 1
+      ? "from-red-500 to-red-400"
+      : strength.passedCount === 2
+        ? "from-orange-500 to-yellow-400"
+        : strength.passedCount === 3
+          ? "from-yellow-400 to-lime-400"
+          : strength.passedCount === 4
+            ? "from-cyan-500 to-teal-400"
+            : "from-emerald-500 to-green-400";
 
   return (
-    <div className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <p className="text-sm font-black text-slate-700">
-          {lang === "mm" ? "စကားဝှက် Strength" : "Password Strength"}
-        </p>
-
-        <span className="rounded-full bg-[#94EFEE]/70 px-3 py-1 text-xs font-black text-[#008B8B]">
-          {strength.passedCount}/5 - {strength.label}
-        </span>
-      </div>
-
-      <div className="grid gap-2">
-        {items.map((item) => (
-          <div
-            key={item.en}
-            className={
-              item.ok
-                ? "flex items-center gap-2 text-sm font-black text-emerald-600"
-                : "flex items-center gap-2 text-sm font-black text-slate-400"
-            }
-          >
-            <span
-              className={
-                item.ok
-                  ? "h-2.5 w-2.5 rounded-full bg-emerald-500"
-                  : "h-2.5 w-2.5 rounded-full bg-slate-300"
-              }
-            />
-            {lang === "mm" ? item.mm : item.en}
-          </div>
-        ))}
-      </div>
-
-      {strength.passedCount < 3 && (
-        <p className="mt-3 text-xs font-black text-red-600">
-          {lang === "mm"
-            ? "အနည်းဆုံး ၃ ချက် ပြည့်မှ Reset Password လုပ်နိုင်ပါသည်။"
-            : "At least 3 conditions are required to reset password."}
-        </p>
-      )}
+    <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+      <div
+        className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
+        style={{
+          width: `${percentage}%`,
+        }}
+      />
     </div>
   );
 }
 
-function Header({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
+function PageTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative mb-8 text-center">
-      <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
-        {icon}
-      </div>
-
-      <h1 className="text-3xl font-black tracking-tight text-slate-950">
-        {title}
-      </h1>
-
-      <p className="mx-auto mt-3 max-w-sm text-sm font-bold leading-relaxed text-slate-500">
-        {description}
-      </p>
-    </div>
+    <h1 className="relative mb-8 text-center text-3xl font-black tracking-tight text-slate-950">
+      {children}
+    </h1>
   );
 }
 
