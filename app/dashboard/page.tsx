@@ -122,26 +122,16 @@ export default async function DashboardPage() {
   }
 
   const lang: Lang = currentUser.languagePreference === "mm" ? "mm" : "en";
-
   const t = text[lang];
   const userId = String(currentUser._id);
 
   const totalAlumni = await User.countDocuments({
-    _id: {
-      $ne: currentUser._id,
-    },
+    _id: { $ne: currentUser._id },
   });
 
   const connectionsCount = await FriendRequest.countDocuments({
     status: "accepted",
-    $or: [
-      {
-        sender: currentUser._id,
-      },
-      {
-        receiver: currentUser._id,
-      },
-    ],
+    $or: [{ sender: currentUser._id }, { receiver: currentUser._id }],
   });
 
   const pendingRequestsCount = await FriendRequest.countDocuments({
@@ -155,13 +145,9 @@ export default async function DashboardPage() {
   });
 
   const recentUsers = await User.find({
-    _id: {
-      $ne: currentUser._id,
-    },
+    _id: { $ne: currentUser._id },
   })
-    .sort({
-      createdAt: -1,
-    })
+    .sort({ createdAt: -1 })
     .limit(4)
     .select("name createdAt")
     .lean();
@@ -212,11 +198,11 @@ export default async function DashboardPage() {
                   />
 
                   <div>
-                    <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
+                    <h1 className="text-3xl font-black tracking-tight text-black sm:text-5xl">
                       {t.welcome}, {currentUser.name || t.alumni}
                     </h1>
 
-                    <p className="mt-4 max-w-xl text-base font-bold leading-8 text-slate-700">
+                    <p className="mt-4 max-w-xl text-lg font-bold leading-8 text-slate-800">
                       {t.subtitle}
                     </p>
                   </div>
@@ -244,23 +230,29 @@ export default async function DashboardPage() {
               <div className="absolute left-10 top-10 h-40 w-40 rounded-full bg-white/25 blur-3xl" />
               <div className="absolute bottom-10 right-10 h-52 w-52 rounded-full bg-white/20 blur-3xl" />
 
-              <div className="relative w-full max-w-md rounded-[2rem] border border-white/40 bg-white/20 p-6 text-white shadow-2xl backdrop-blur-xl">
-                <p className="text-sm font-black uppercase tracking-widest">
+              <div className="relative w-full max-w-lg rounded-[2rem] border border-white/70 bg-white/90 p-8 text-black shadow-2xl backdrop-blur-xl">
+                <p className="text-xl font-black uppercase tracking-widest text-black">
                   UCSH Alumni Network
                 </p>
 
-                <h2 className="mt-4 text-5xl font-black">
+                <h2 className="mt-5 text-7xl font-black leading-none text-black sm:text-8xl">
                   {connectionsCount}
                 </h2>
 
-                <p className="mt-2 text-lg font-bold">
+                <p className="mt-4 text-2xl font-black leading-8 text-black">
                   {t.connectionsSubtitle}
                 </p>
 
                 <div className="mt-8 grid grid-cols-2 gap-4">
                   <HeroMiniCard label={t.totalAlumni} value={totalAlumni} />
-                  <HeroMiniCard label={t.incomingRequests} value={pendingRequestsCount} />
-                  <HeroMiniCard label={t.sentRequests} value={sentRequestsCount} />
+                  <HeroMiniCard
+                    label={t.incomingRequests}
+                    value={pendingRequestsCount}
+                  />
+                  <HeroMiniCard
+                    label={t.sentRequests}
+                    value={sentRequestsCount}
+                  />
                   <HeroMiniCard label={t.connections} value={connectionsCount} />
                 </div>
               </div>
@@ -312,11 +304,11 @@ export default async function DashboardPage() {
                   {card.title.charAt(0)}
                 </div>
 
-                <h2 className="mt-5 text-2xl font-black text-slate-950">
+                <h2 className="mt-5 text-2xl font-black text-black">
                   {card.title}
                 </h2>
 
-                <p className="mt-3 text-sm font-bold leading-7 text-slate-600">
+                <p className="mt-3 text-sm font-bold leading-7 text-slate-700">
                   {card.description}
                 </p>
 
@@ -337,14 +329,14 @@ export default async function DashboardPage() {
             <div className="flex items-center gap-3">
               <Activity className="text-[#008B8B]" />
 
-              <h2 className="text-2xl font-black text-slate-950">
+              <h2 className="text-3xl font-black text-black">
                 {t.recentActivity}
               </h2>
             </div>
 
             <div className="mt-6 space-y-4">
               {recentUsers.length === 0 ? (
-                <p className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 font-bold text-slate-600">
+                <p className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 font-bold text-slate-700">
                   {t.noRecentActivity}
                 </p>
               ) : (
@@ -355,7 +347,7 @@ export default async function DashboardPage() {
                   >
                     <div className="h-3 w-3 rounded-full bg-[#00BFC4]" />
 
-                    <p className="font-bold text-slate-700">
+                    <p className="font-bold text-slate-800">
                       {lang === "mm"
                         ? `${user.name || t.unknownAlumni}${t.joinedNetwork}`
                         : `${user.name || t.unknownAlumni} ${t.joinedNetwork}`}
@@ -370,7 +362,7 @@ export default async function DashboardPage() {
             <div className="flex items-center gap-3">
               <FolderOpen className="text-[#008B8B]" />
 
-              <h2 className="text-2xl font-black text-slate-950">
+              <h2 className="text-3xl font-black text-black">
                 {t.quickActions}
               </h2>
             </div>
@@ -391,9 +383,12 @@ export default async function DashboardPage() {
 
 function HeroMiniCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border border-white/30 bg-white/20 p-4 shadow-lg backdrop-blur">
-      <p className="text-2xl font-black">{value}</p>
-      <p className="mt-1 text-xs font-bold leading-5 opacity-90">{label}</p>
+    <div className="rounded-2xl border border-[#25C9C8]/30 bg-white p-5 text-black shadow-lg">
+      <p className="text-5xl font-black leading-none text-black">{value}</p>
+
+      <p className="mt-3 text-base font-black leading-6 text-black">
+        {label}
+      </p>
     </div>
   );
 }
@@ -410,26 +405,30 @@ function StatCard({
   subtitle: string;
 }) {
   return (
-    <div className="group rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl">
-      <div className="flex items-center justify-between">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] p-3 text-white shadow-lg transition group-hover:scale-110">
-          <Icon size={24} />
+    <div className="group rounded-[2.2rem] border border-white/70 bg-white/90 p-7 shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:shadow-[0_20px_60px_rgba(0,0,0,0.18)]">
+      <div className="flex items-start justify-between">
+        <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-xl transition duration-300 group-hover:scale-110">
+          <Icon size={30} />
         </div>
 
-        <span className="rounded-full bg-[#94EFEE]/60 px-3 py-1 text-xs font-black text-[#008B8B]">
+        <span className="rounded-full bg-[#94EFEE]/70 px-4 py-1.5 text-sm font-black tracking-wide text-black">
           UCSH
         </span>
       </div>
 
-      <p className="mt-5 text-sm font-black uppercase tracking-widest text-[#008B8B]">
-        {title}
-      </p>
+      <div className="mt-7">
+        <p className="text-base font-black uppercase tracking-[0.18em] text-black">
+          {title}
+        </p>
 
-      <h2 className="mt-3 text-5xl font-black text-slate-950">{value}</h2>
+        <h2 className="mt-4 text-6xl font-black leading-none text-black sm:text-7xl">
+          {value}
+        </h2>
 
-      <p className="mt-2 text-sm font-bold leading-6 text-slate-600">
-        {subtitle}
-      </p>
+        <p className="mt-4 text-base font-bold leading-7 text-slate-700">
+          {subtitle}
+        </p>
+      </div>
     </div>
   );
 }
@@ -438,7 +437,7 @@ function QuickLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="group flex items-center justify-between rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-4 font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-[#00BFC4] hover:bg-white hover:shadow-lg"
+      className="group flex items-center justify-between rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-4 font-black text-black shadow-sm transition hover:-translate-y-0.5 hover:border-[#00BFC4] hover:bg-white hover:shadow-lg"
     >
       <span>{label}</span>
 
