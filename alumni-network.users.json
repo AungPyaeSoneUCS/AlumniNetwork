@@ -1,0 +1,407 @@
+[{
+  "_id": {
+    "$oid": "6a03ebaf82c367c66fcc5d10"
+  },
+  "name": "AungPyaeSone",
+  "email": "aungpyaesone.ucsh@gmail.com",
+  "password": "$2b$12$vtqUFyq5oRWAsJGY7aoZn.zIeLWhoUEp7WDHOyjRB4PcjICMhvMe6",
+  "bio": "Hay .....",
+  "languagePreference": "en",
+  "themePreference": "dark",
+  "createdAt": {
+    "$date": "2026-05-13T03:10:39.728Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-19T15:23:57.123Z"
+  },
+  "__v": 0,
+  "batch": "2019-2026",
+  "department": "Computer Science",
+  "graduatedYear": 2026,
+  "personalContact": {
+    "phone": "09674000113",
+    "email": "aungpyaesone.ucsm@gmail.com",
+    "address": "Yangon Myanmar",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "professionalContact": {
+    "phone": "09423876886",
+    "email": "aungpyaesone@ucsh.edu.mm",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "InfinityIT",
+    "position": "Lead Singer "
+  },
+  "socialLinks": {
+    "facebook": "https://www.facebook.com/",
+    "telegram": "https://www.linkedin.com/in/aungpyaesoneucs",
+    "twitter": "https://www.linkedin.com/in/aungpyaesoneucs",
+    "line": "https://www.linkedin.com/in/aungpyaesoneucs",
+    "linkedin": "https://www.linkedin.com/in/aungpyaesoneucs",
+    "github": "https://github.com/",
+    "website": "https://ucsh.edu.mm/"
+  },
+  "image": "/uploads/photo/6a03ebaf82c367c66fcc5d10/profile/profile-1779163251032.webp",
+  "contactInfo": {
+    "phone": "",
+    "email": "",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  }
+},
+{
+  "_id": {
+    "$oid": "6a03f164a75e7b3d3066c565"
+  },
+  "name": "အောင်ပြည့်စုံ",
+  "email": "ucshalumni@gmail.com",
+  "image": "/uploads/photo/6a03f164a75e7b3d3066c565/profile/profile-1779178743721.webp",
+  "bio": "I <3 UCSH",
+  "languagePreference": "mm",
+  "themePreference": "light",
+  "createdAt": {
+    "$date": "2026-05-13T03:35:00.488Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-19T14:26:12.464Z"
+  },
+  "__v": 0,
+  "batch": "2021",
+  "department": "Computer Technology",
+  "graduatedYear": 2026,
+  "personalContact": {
+    "phone": "09674000113",
+    "email": "aungpyaesone.user@gmail.com",
+    "address": "Hinthada Myanmar",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "professionalContact": {
+    "phone": "09979737123",
+    "email": "aungpyaesone@ucsy.edu.mm",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "InfinityIT",
+    "position": "Manager"
+  },
+  "socialLinks": {
+    "facebook": "https://www.linkedin.com/in/aungpyaesoneucs",
+    "telegram": "https://t.me/AungPyaeSoneUCSM",
+    "twitter": "https://www.linkedin.com/in/aungpyaesoneucs",
+    "line": "https://youtu.be/7VfE0Wdny-g?si=ftFwQTZFHRAwRz74",
+    "linkedin": "https://www.linkedin.com/in/aungpyaesoneucs",
+    "github": "https://www.linkedin.com/in/aungpyaesoneucs",
+    "website": "https://www.ucsh.edu.mm"
+  },
+  "contactInfo": {
+    "phone": "",
+    "email": "",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  }
+},
+{
+  "_id": {
+    "$oid": "6a04482a5c3338e862f28079"
+  },
+  "name": "Pyae Pyae",
+  "email": "aungpyaesone.ucsm@gmail.com",
+  "image": "",
+  "bio": "I am creating Alumni Network",
+  "languagePreference": "mm",
+  "themePreference": "light",
+  "createdAt": {
+    "$date": "2026-05-13T09:45:14.244Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-19T15:17:41.952Z"
+  },
+  "__v": 0,
+  "batch": "2024",
+  "department": "Computer Technology",
+  "graduatedYear": 2024,
+  "personalContact": {
+    "phone": "09979737123",
+    "email": "aungpyaesone.ucsm@gmail.com",
+    "address": "Myanaung Myanmar",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "professionalContact": {
+    "phone": "09780450440",
+    "email": "aungpyaesone@ucsbanmaw.edu.mm",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "InfinityIT",
+    "position": "HR"
+  },
+  "socialLinks": {
+    "facebook": "https://thitsarparami.org/mp3_dhamma_talk",
+    "telegram": "",
+    "twitter": "https://thitsarparami.org/mp3_dhamma_talk",
+    "line": "",
+    "linkedin": "https://thitsarparami.org/mp3_dhamma_talk",
+    "github": "https://thitsarparami.org/mp3_dhamma_talk",
+    "website": "https://thitsarparami.org/mp3_dhamma_talk"
+  },
+  "contactInfo": {
+    "phone": "",
+    "email": "",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "password": "$2b$12$V06Rj0FSFVALBvTWqzPBievnKbFNyWrEQXlDcqLjBytByGHQJTOYK"
+},
+{
+  "_id": {
+    "$oid": "6a058fed56ec69019d63ab4a"
+  },
+  "name": "SoneSone",
+  "email": "mgaungpyaesone98@gmail.com",
+  "password": "$2b$12$mUVge1xR9oZ0dl7j6K02F.8pTNv8uuIgzM0/crKWOQteOAlKjl1gi",
+  "bio": "We can do !",
+  "languagePreference": "mm",
+  "themePreference": "light",
+  "createdAt": {
+    "$date": "2026-05-14T09:03:41.501Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-20T00:38:40.573Z"
+  },
+  "__v": 0,
+  "department": "Computer Science",
+  "graduatedYear": 2026,
+  "personalContact": {
+    "phone": "09674000116",
+    "email": "mgaungpyaesone98@gmail.com",
+    "address": "Banmaw, Kachin State, Myanmar",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "professionalContact": {
+    "phone": "09979737123",
+    "email": "mgaungpyaesone98@gmail.com",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "InfinityIT",
+    "position": "109 110"
+  },
+  "socialLinks": {
+    "facebook": "https://www.youtube.com/watch?v=7VfE0Wdny-g&list=RDMM7VfE0Wdny-g&start_radio=1",
+    "telegram": "https://www.youtube.com/watch?v=7VfE0Wdny-g&list=RDMM7VfE0Wdny-g&start_radio=1",
+    "twitter": "https://www.youtube.com/watch?v=7VfE0Wdny-g&list=RDMM7VfE0Wdny-g&start_radio=1",
+    "line": "https://www.youtube.com/watch?v=7VfE0Wdny-g&list=RDMM7VfE0Wdny-g&start_radio=1",
+    "linkedin": "https://www.youtube.com/watch?v=7VfE0Wdny-g&list=RDMM7VfE0Wdny-g&start_radio=1",
+    "github": "https://www.youtube.com/watch?v=7VfE0Wdny-g&list=RDMM7VfE0Wdny-g&start_radio=1",
+    "website": "https://www.youtube.com/watch?v=7VfE0Wdny-g&list=RDMM7VfE0Wdny-g&start_radio=1"
+  },
+  "image": "/uploads/photo/6a058fed56ec69019d63ab4a/profile/profile-1779178436142.webp",
+  "batch": "",
+  "contactInfo": {
+    "phone": "",
+    "email": "",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "experiences": [
+    {
+      "company": "InfinityIT",
+      "position": "Founder",
+      "employmentType": "Full-Time",
+      "location": "Yangon,Myanmar",
+      "startDate": "2022-01",
+      "endDate": "",
+      "isCurrent": true,
+      "description": "many o"
+    }
+  ]
+},
+{
+  "_id": {
+    "$oid": "6a06fe4cb9b24fd2517f40d4"
+  },
+  "name": "Pyae Sone",
+  "email": "aungpyaesone.education@gmail.com",
+  "password": "$2b$12$YFPxoDKfhEoIJkivYJ5no.NsAjT/pHQ.fGWoIylUQ3x.8x6mmpcT6",
+  "image": "/uploads/photo/6a06fe4cb9b24fd2517f40d4/profile/profile-1778900567197.webp",
+  "bio": "ဘာညာပေါ့ကွာ",
+  "languagePreference": "en",
+  "themePreference": "light",
+  "createdAt": {
+    "$date": "2026-05-15T11:06:52.883Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-18T09:56:37.980Z"
+  },
+  "__v": 0,
+  "department": "Computer Technology",
+  "graduatedYear": 2015,
+  "personalContact": {
+    "phone": "၀၉၆၇၄၀၀၀၁၁၃",
+    "email": "aungpyaesone.education@gmail.com",
+    "address": "ရန်ကုန် မြန်မာ",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "professionalContact": {
+    "phone": "၀၉၉၇၉၇၃၇၁၂၃",
+    "email": "မရှိ",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "အလုပ်လက်မဲ့များစုစည်းရာ",
+    "position": "ခေါင်းဆောင်"
+  },
+  "socialLinks": {
+    "facebook": "https://drive.google.com/drive/home",
+    "telegram": "https://drive.google.com/drive/home",
+    "twitter": "https://drive.google.com/drive/home",
+    "line": "https://drive.google.com/drive/home",
+    "linkedin": "https://drive.google.com/drive/home",
+    "github": "https://drive.google.com/drive/home",
+    "website": "https://drive.google.com/drive/home"
+  }
+},
+{
+  "_id": {
+    "$oid": "6a0bbe292abe38a006373853"
+  },
+  "name": "User- Test",
+  "email": "aungpyaesone.advanceai@gmail.com",
+  "password": "$2b$12$1gNymS2VMAUc1LZRwzqU9On7I1snLWVuStdjEusCNU3Rpz.Q4lHnu",
+  "image": "/uploads/photo/6a0bbe292abe38a006373853/profile/profile-1779155014946.webp",
+  "bio": "Bio Test",
+  "department": "Computer Science",
+  "batch": "",
+  "personalContact": {
+    "phone": "09674000113",
+    "email": "aungpyaesone.advanceai@gmail.com",
+    "address": "Hinthada Myanmar",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "professionalContact": {
+    "phone": "09979737123",
+    "email": "info@aungpyaesone.info",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "InfinityIT",
+    "position": "Founder"
+  },
+  "socialLinks": {
+    "facebook": "",
+    "telegram": "",
+    "twitter": "",
+    "line": "",
+    "linkedin": "",
+    "github": "",
+    "website": ""
+  },
+  "languagePreference": "mm",
+  "themePreference": "light",
+  "contactInfo": {
+    "phone": "",
+    "email": "",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "createdAt": {
+    "$date": "2026-05-19T01:34:33.256Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-19T03:44:14.974Z"
+  },
+  "__v": 0,
+  "graduatedYear": 2026
+},
+{
+  "_id": {
+    "$oid": "6a0c1b22b2079fefe7184c9b"
+  },
+  "name": "AungPyaeSone",
+  "email": "aungpyaesone.ucsh@icloud.com",
+  "password": "$2b$12$uxFMCTS7mM3OeIjxYiUhpusLlSRIe7Zn1cfozPLXidv0wm3eO3ITm",
+  "image": "/uploads/photo/6a0c1b22b2079fefe7184c9b/profile/profile-1779178353696.webp",
+  "bio": "Login with icloud account",
+  "department": "Computer Technology",
+  "batch": "",
+  "personalContact": {
+    "phone": "09674000113",
+    "email": "aungpyaesone.ucsh@icloud.com",
+    "address": "Myaung Mya",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "professionalContact": {
+    "phone": "09674000113",
+    "email": "aungpyaesone.ucsh@icloud.com",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "UCSH",
+    "position": "Student"
+  },
+  "socialLinks": {
+    "facebook": "https://ucsh.edu.mm/",
+    "telegram": "https://ucsh.edu.mm/",
+    "twitter": "https://ucsh.edu.mm/",
+    "line": "https://ucsh.edu.mm/",
+    "linkedin": "https://ucsh.edu.mm/",
+    "github": "https://ucsh.edu.mm/",
+    "website": "https://ucsh.edu.mm/"
+  },
+  "languagePreference": "en",
+  "themePreference": "light",
+  "contactInfo": {
+    "phone": "",
+    "email": "",
+    "address": "",
+    "telegram": "",
+    "viber": "",
+    "company": "",
+    "position": ""
+  },
+  "createdAt": {
+    "$date": "2026-05-19T08:11:14.081Z"
+  },
+  "updatedAt": {
+    "$date": "2026-05-19T10:12:11.821Z"
+  },
+  "__v": 0,
+  "graduatedYear": 2015
+}]
