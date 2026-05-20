@@ -37,9 +37,6 @@ type User = {
 
 const text = {
   en: {
-    title: "Alumni Directory",
-    subtitle:
-      "Find classmates, explore alumni profiles, and build professional connections.",
     search: "Search name or email...",
     allMajors: "All Majors",
     allYears: "All Years",
@@ -65,9 +62,6 @@ const text = {
     clear: "Clear Filters",
   },
   mm: {
-    title: "ကျောင်းသားဟောင်း စာရင်း",
-    subtitle:
-      "သူငယ်ချင်းဟောင်းများကို ရှာဖွေပါ၊ Profile များကြည့်ရှုပါ၊ Professional Connection များ တည်ဆောက်ပါ။",
     search: "အမည် သို့မဟုတ် Email ဖြင့် ရှာမည်...",
     allMajors: "မေဂျာ အားလုံး",
     allYears: "ဘွဲ့ရနှစ် အားလုံး",
@@ -254,7 +248,7 @@ export default function DirectoryPage() {
       <GradientBackground />
 
       <div className="relative z-10 mx-auto max-w-7xl">
-        <div className="mb-10 mt-0 rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-xl backdrop-blur-xl">
+        <div className="mb-10 rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-xl backdrop-blur-xl">
           <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
             <div className="relative">
               <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
@@ -360,11 +354,6 @@ export default function DirectoryPage() {
                           {t.classOf} {user.graduatedYear}
                         </Tag>
                       )}
-
-                      <StatusBadge
-                        status={user.connectionStatus || "none"}
-                        t={t}
-                      />
                     </div>
 
                     <SocialIcons links={user.socialLinks} />
@@ -467,29 +456,6 @@ function ConnectionButton({
     >
       {loading ? t.sending : t.connect}
     </button>
-  );
-}
-
-function StatusBadge({
-  status,
-  t,
-}: {
-  status: "none" | "sent" | "received" | "connected";
-  t: (typeof text)["en"];
-}) {
-  const label =
-    status === "connected"
-      ? t.connected
-      : status === "sent"
-        ? t.sent
-        : status === "received"
-          ? t.received
-          : t.none;
-
-  return (
-    <span className="rounded-full bg-[#94EFEE]/70 px-3 py-1 text-xs font-black text-[#008B8B]">
-      {label}
-    </span>
   );
 }
 
