@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
-import { Menu, Moon, Sun, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -21,6 +21,7 @@ const navText = {
     logout: "Logout",
     pleaseWait: "Please wait...",
   },
+
   mm: {
     brand: "ကျောင်းသားဟောင်းများကွန်ယက်",
     dashboard: "ဒက်ရှ်ဘုတ်",
@@ -35,28 +36,37 @@ const navText = {
 
 export default function Nav() {
   const { data } = useSession();
-  const { lang, theme, setLang, setTheme } = useI18n();
+  const { lang, setLang } = useI18n();
 
   const router = useRouter();
+
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const currentLang = lang === "mm" ? "mm" : "en";
+
   const t = navText[currentLang];
 
   const links = [
-    { href: "/dashboard", label: t.dashboard },
-    { href: "/directory", label: t.directory },
-    { href: "/friends", label: t.requests },
+    {
+      href: "/dashboard",
+      label: t.dashboard,
+    },
+
+    {
+      href: "/directory",
+      label: t.directory,
+    },
+
+    {
+      href: "/friends",
+      label: t.requests,
+    },
   ];
 
   async function toggleLang() {
     await setLang(currentLang === "en" ? "mm" : "en");
-    router.refresh();
-  }
 
-  async function toggleTheme() {
-    await setTheme(theme === "light" ? "dark" : "light");
     router.refresh();
   }
 
@@ -73,7 +83,9 @@ export default function Nav() {
     } catch (error) {
       console.error("Logout mail failed:", error);
     } finally {
-      await signOut({ callbackUrl: "/login" });
+      await signOut({
+        callbackUrl: "/login",
+      });
     }
   }
 
@@ -109,15 +121,6 @@ export default function Nav() {
               className="rounded-xl border border-[#25C9C8]/30 bg-white/80 px-3 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white"
             >
               {currentLang === "en" ? "မြန်မာ" : "EN"}
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm transition hover:bg-white"
-              aria-label="Toggle theme"
-            >
-              {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
             </button>
 
             {data?.user ? (
