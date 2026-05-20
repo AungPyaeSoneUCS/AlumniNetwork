@@ -254,7 +254,6 @@ export default function DirectoryPage() {
       <GradientBackground />
 
       <div className="relative z-10 mx-auto max-w-7xl">
-        
         <div className="mb-10 mt-0 rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-xl backdrop-blur-xl">
           <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
             <div className="relative">
@@ -316,19 +315,13 @@ export default function DirectoryPage() {
 
         {loading ? (
           <div className="rounded-[2rem] border border-white/60 bg-white/80 p-10 text-center shadow-xl backdrop-blur-xl">
-            <p className="text-xl font-black text-[#008B8B]">
-              {t.loading}
-            </p>
+            <p className="text-xl font-black text-[#008B8B]">{t.loading}</p>
           </div>
         ) : users.length === 0 ? (
           <div className="rounded-[2rem] border border-white/60 bg-white/80 p-10 text-center shadow-xl backdrop-blur-xl">
-            <h2 className="text-2xl font-black text-slate-950">
-              {t.empty}
-            </h2>
+            <h2 className="text-2xl font-black text-slate-950">{t.empty}</h2>
 
-            <p className="mt-3 font-bold text-slate-500">
-              {t.emptyText}
-            </p>
+            <p className="mt-3 font-bold text-slate-500">{t.emptyText}</p>
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -391,12 +384,14 @@ export default function DirectoryPage() {
                       onAccept={() => acceptRequest(user.requestId)}
                     />
 
-                    <Link
-                      href={`/profile/${user._id}`}
-                      className="flex-1 rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-2.5 text-center font-black text-[#008B8B] shadow-sm transition hover:bg-[#F8FFFF] hover:shadow-lg"
-                    >
-                      {t.viewProfile}
-                    </Link>
+                    {user.connectionStatus === "connected" && (
+                      <Link
+                        href={`/profile/${user._id}`}
+                        className="flex-1 rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-2.5 text-center font-black text-[#008B8B] shadow-sm transition hover:bg-[#F8FFFF] hover:shadow-lg"
+                      >
+                        {t.viewProfile}
+                      </Link>
+                    )}
                   </div>
                 </div>
               </div>
