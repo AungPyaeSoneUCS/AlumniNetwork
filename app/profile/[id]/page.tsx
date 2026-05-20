@@ -204,20 +204,6 @@ export default async function ProfilePage({ params }: Props) {
                   </p>
                 </SectionCard>
 
-                <SectionCard title="Work Experience">
-                  {experiences.length === 0 ? (
-                    <p className="font-bold text-slate-500">
-                      No work experience added yet.
-                    </p>
-                  ) : (
-                    <div className="space-y-4">
-                      {experiences.map((experience, index) => (
-                        <ExperienceCard key={index} experience={experience} />
-                      ))}
-                    </div>
-                  )}
-                </SectionCard>
-
                 <SectionCard title="Personal Contact">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <ContactLink
@@ -287,21 +273,23 @@ export default async function ProfilePage({ params }: Props) {
                     />
                   </div>
                 </SectionCard>
+
+                <SectionCard title="Work Experience">
+                  {experiences.length === 0 ? (
+                    <p className="font-bold text-slate-500">
+                      No work experience added yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-4">
+                      {experiences.map((experience, index) => (
+                        <ExperienceCard key={index} experience={experience} />
+                      ))}
+                    </div>
+                  )}
+                </SectionCard>
               </div>
 
-              <aside className="space-y-6">
-                <SectionCard title="Social Links">
-                  <div className="space-y-3">
-                    <SocialLink href={user.socialLinks?.facebook} icon={<FaFacebook />} label="Facebook" />
-                    <SocialLink href={user.socialLinks?.telegram} icon={<FaTelegram />} label="Telegram" />
-                    <SocialLink href={user.socialLinks?.twitter} icon={<FaXTwitter />} label="X / Twitter" />
-                    <SocialLink href={user.socialLinks?.line} icon={<SiLine />} label="Line" />
-                    <SocialLink href={user.socialLinks?.linkedin} icon={<FaLinkedin />} label="LinkedIn" />
-                    <SocialLink href={user.socialLinks?.github} icon={<FaGithub />} label="GitHub" />
-                    <SocialLink href={user.socialLinks?.website} icon={<FaGlobe />} label="Website" />
-                  </div>
-                </SectionCard>
-
+              <aside className="space-y-6 lg:col-span-1">
                 <SectionCard title="Quick Contact">
                   <div className="space-y-3">
                     <ContactAction
@@ -324,6 +312,52 @@ export default async function ProfilePage({ params }: Props) {
                           ? `tel:${user.personalContact.phone}`
                           : ""
                       }
+                    />
+                  </div>
+                </SectionCard>
+
+                <SectionCard title="Social Links">
+                  <div className="space-y-3">
+                    <SocialLink
+                      href={user.socialLinks?.facebook}
+                      icon={<FaFacebook />}
+                      label="Facebook"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.telegram}
+                      icon={<FaTelegram />}
+                      label="Telegram"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.twitter}
+                      icon={<FaXTwitter />}
+                      label="X / Twitter"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.line}
+                      icon={<SiLine />}
+                      label="Line"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.linkedin}
+                      icon={<FaLinkedin />}
+                      label="LinkedIn"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.github}
+                      icon={<FaGithub />}
+                      label="GitHub"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.website}
+                      icon={<FaGlobe />}
+                      label="Website"
                     />
                   </div>
                 </SectionCard>
