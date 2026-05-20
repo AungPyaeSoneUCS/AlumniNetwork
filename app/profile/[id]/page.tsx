@@ -67,6 +67,10 @@ const text = {
     address: "Address",
     company: "Company",
     position: "Position",
+    employmentType: "Employment Type",
+    location: "Location",
+    duration: "Duration",
+    description: "Description",
     workEmail: "Work Email",
     workPhone: "Work Phone",
     sendEmail: "Send Email",
@@ -97,6 +101,10 @@ const text = {
     address: "လိပ်စာ",
     company: "ကုမ္ပဏီ",
     position: "ရာထူး",
+    employmentType: "အလုပ်အမျိုးအစား",
+    location: "တည်နေရာ",
+    duration: "ကာလ",
+    description: "ဖော်ပြချက်",
     workEmail: "လုပ်ငန်း အီးမေးလ်",
     workPhone: "လုပ်ငန်း ဖုန်း",
     sendEmail: "အီးမေးလ် ပို့မည်",
@@ -538,46 +546,76 @@ function ExperienceCard({
       )}`;
 
   return (
-    <div className="rounded-[1.5rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg sm:rounded-[2rem] sm:p-5">
+    <div className="rounded-[2rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
           <FaBriefcase />
         </div>
 
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-lg font-black text-slate-950 sm:text-xl">
-            {experience.position || t.position}
-          </h3>
+        <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-2">
+          <WorkInfo
+            label={t.position}
+            value={experience.position}
+            emptyText={t.notProvided}
+          />
 
-          <p className="mt-1 break-words font-black text-[#008B8B]">
-            {experience.company || t.company}
-          </p>
+          <WorkInfo
+            label={t.company}
+            value={experience.company}
+            emptyText={t.notProvided}
+          />
 
-          <div className="mt-2 flex flex-wrap gap-2">
-            {experience.employmentType && (
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-600 ring-1 ring-[#25C9C8]/20">
-                {experience.employmentType}
-              </span>
-            )}
+          <WorkInfo
+            label={t.employmentType}
+            value={experience.employmentType}
+            emptyText={t.notProvided}
+          />
 
-            {experience.location && (
-              <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-600 ring-1 ring-[#25C9C8]/20">
-                {experience.location}
-              </span>
-            )}
+          <WorkInfo
+            label={t.location}
+            value={experience.location}
+            emptyText={t.notProvided}
+          />
 
-            <span className="rounded-full bg-[#94EFEE]/70 px-3 py-1 text-xs font-black text-[#008B8B]">
-              {dateText}
-            </span>
-          </div>
+          <WorkInfo
+            label={t.duration}
+            value={dateText}
+            emptyText={t.notProvided}
+          />
 
-          {experience.description && (
-            <p className="mt-4 whitespace-pre-line break-words text-sm font-bold leading-7 text-slate-600 sm:text-base">
-              {experience.description}
+          <div className="rounded-2xl border border-[#25C9C8]/20 bg-white p-4 shadow-sm sm:col-span-2">
+            <p className="text-xs font-black uppercase tracking-wider text-slate-400">
+              {t.description}
             </p>
-          )}
+
+            <p className="mt-2 whitespace-pre-line break-words font-bold leading-7 text-slate-700">
+              {experience.description || t.notProvided}
+            </p>
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function WorkInfo({
+  label,
+  value,
+  emptyText,
+}: {
+  label: string;
+  value?: string | number | null;
+  emptyText: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-[#25C9C8]/20 bg-white p-4 shadow-sm">
+      <p className="text-xs font-black uppercase tracking-wider text-slate-400">
+        {label}
+      </p>
+
+      <p className="mt-2 break-words font-black text-slate-800">
+        {value || emptyText}
+      </p>
     </div>
   );
 }
