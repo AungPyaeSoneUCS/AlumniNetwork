@@ -32,6 +32,8 @@ type Props = {
   };
 };
 
+type Lang = "en" | "mm";
+
 type Experience = {
   company?: string;
   position?: string;
@@ -43,6 +45,74 @@ type Experience = {
   description?: string;
 };
 
+const text = {
+  en: {
+    alumniProfile: "Alumni Profile",
+    unknownAlumni: "Unknown Alumni",
+    classOf: "Class of",
+    editProfile: "Edit Profile",
+    connect: "Connect",
+    cancelRequest: "Cancel Request",
+    acceptRequest: "Accept Request",
+
+    about: "About",
+    noBio: "No bio added yet.",
+    personalContact: "Personal Contact",
+    professionalContact: "Professional Contact",
+    workExperience: "Work Experience",
+    noWorkExperience: "No work experience added yet.",
+    quickContact: "Quick Contact",
+    socialLinks: "Social Links",
+
+    phone: "Phone",
+    email: "Email",
+    address: "Address",
+    company: "Company",
+    position: "Position",
+    workEmail: "Work Email",
+    workPhone: "Work Phone",
+    sendEmail: "Send Email",
+    callPhone: "Call Phone",
+    notProvided: "Not provided",
+
+    current: "Current",
+    unknown: "Unknown",
+  },
+
+  mm: {
+    alumniProfile: "ကျောင်းသားဟောင်း ပရိုဖိုင်",
+    unknownAlumni: "အမည်မသိ ကျောင်းသားဟောင်း",
+    classOf: "ဘွဲ့ရနှစ်",
+    editProfile: "ပရိုဖိုင် ပြင်မည်",
+    connect: "ချိတ်ဆက်မည်",
+    cancelRequest: "တောင်းဆိုမှု ပယ်ဖျက်မည်",
+    acceptRequest: "တောင်းဆိုမှု လက်ခံမည်",
+
+    about: "အကြောင်းအရာ",
+    noBio: "Bio မထည့်ရသေးပါ။",
+    personalContact: "ကိုယ်ရေးကိုယ်တာ ဆက်သွယ်ရန်",
+    professionalContact: "လုပ်ငန်းဆိုင်ရာ ဆက်သွယ်ရန်",
+    workExperience: "လုပ်ငန်း အတွေ့အကြုံ",
+    noWorkExperience: "လုပ်ငန်းအတွေ့အကြုံ မထည့်ရသေးပါ။",
+    quickContact: "အမြန် ဆက်သွယ်ရန်",
+    socialLinks: "Social Links များ",
+
+    phone: "ဖုန်း",
+    email: "အီးမေးလ်",
+    address: "လိပ်စာ",
+    company: "ကုမ္ပဏီ",
+    position: "ရာထူး",
+    workEmail: "လုပ်ငန်း အီးမေးလ်",
+    workPhone: "လုပ်ငန်း ဖုန်း",
+    sendEmail: "အီးမေးလ် ပို့မည်",
+    callPhone: "ဖုန်းခေါ်မည်",
+    notProvided: "မထည့်ရသေးပါ",
+
+    current: "လက်ရှိ",
+    unknown: "မသိရှိပါ",
+  },
+};
+
 export default async function ProfilePage({ params }: Props) {
   const session = await auth();
 
@@ -52,7 +122,7 @@ export default async function ProfilePage({ params }: Props) {
 
   await connectDB();
 
-  const currentUser = await User.findOne({
+  const currentUser: any = await User.findOne({
     email: session.user.email,
   });
 
@@ -65,6 +135,9 @@ export default async function ProfilePage({ params }: Props) {
   if (!user) {
     notFound();
   }
+
+  const lang: Lang = currentUser.languagePreference === "mm" ? "mm" : "en";
+  const t = text[lang];
 
   const isOwnProfile = String(currentUser._id) === String(user._id);
 
@@ -147,7 +220,7 @@ export default async function ProfilePage({ params }: Props) {
               <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
                 <Image
                   src={user.image || "/avatar.png"}
-                  alt={user.name || "Profile"}
+                  alt={user.name || t.unknownAlumni}
                   width={150}
                   height={150}
                   className="h-[150px] w-[150px] rounded-3xl border-4 border-white object-cover shadow-2xl transition duration-500 hover:scale-105"
@@ -155,11 +228,11 @@ export default async function ProfilePage({ params }: Props) {
 
                 <div>
                   <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-white/85 px-4 py-2 text-xs font-black uppercase tracking-widest text-[#008B8B] shadow-md">
-                    Alumni Profile
+                    {t.alumniProfile}
                   </span>
 
                   <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
-                    {user.name || "Unknown Alumni"}
+                    {user.name || t.unknownAlumni}
                   </h1>
 
                   <p className="mt-2 break-all font-bold text-slate-500">
@@ -172,7 +245,7 @@ export default async function ProfilePage({ params }: Props) {
                     )}
 
                     {user.graduatedYear && (
-                      <Badge text={`Class of ${user.graduatedYear}`} />
+                      <Badge text={`${t.classOf} ${user.graduatedYear}`} />
                     )}
                   </div>
                 </div>
@@ -184,13 +257,14 @@ export default async function ProfilePage({ params }: Props) {
                     href="/settings"
                     className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
                   >
-                    Edit Profile
+                    {t.editProfile}
                   </Link>
                 ) : (
                   <ConnectionButton
                     status={connectionStatus}
                     requestId={requestId}
                     receiverId={String(user._id)}
+                    t={t}
                   />
                 )}
               </div>
@@ -198,91 +272,102 @@ export default async function ProfilePage({ params }: Props) {
 
             <div className="mt-10 grid gap-6 lg:grid-cols-3">
               <div className="space-y-6 lg:col-span-2">
-                <SectionCard title="About">
+                <SectionCard title={t.about}>
                   <p className="font-bold leading-8 text-slate-600">
-                    {user.bio || "No bio added yet."}
+                    {user.bio || t.noBio}
                   </p>
                 </SectionCard>
 
-                <SectionCard title="Personal Contact">
+                <SectionCard title={t.personalContact}>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <ContactLink
                       icon={<FaPhone />}
-                      label="Phone"
+                      label={t.phone}
                       value={user.personalContact?.phone}
                       href={
                         user.personalContact?.phone
                           ? `tel:${user.personalContact.phone}`
                           : ""
                       }
+                      emptyText={t.notProvided}
                     />
 
                     <ContactLink
                       icon={<FaEnvelope />}
-                      label="Email"
+                      label={t.email}
                       value={user.personalContact?.email}
                       href={
                         user.personalContact?.email
                           ? `mailto:${user.personalContact.email}`
                           : ""
                       }
+                      emptyText={t.notProvided}
                     />
 
                     <ContactInfo
                       icon={<FaLocationDot />}
-                      label="Address"
+                      label={t.address}
                       value={user.personalContact?.address}
+                      emptyText={t.notProvided}
                     />
                   </div>
                 </SectionCard>
 
-                <SectionCard title="Professional Contact">
+                <SectionCard title={t.professionalContact}>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <ContactInfo
                       icon={<FaBuilding />}
-                      label="Company"
+                      label={t.company}
                       value={user.professionalContact?.company}
+                      emptyText={t.notProvided}
                     />
 
                     <ContactInfo
                       icon={<FaUserTie />}
-                      label="Position"
+                      label={t.position}
                       value={user.professionalContact?.position}
+                      emptyText={t.notProvided}
                     />
 
                     <ContactLink
                       icon={<FaEnvelope />}
-                      label="Work Email"
+                      label={t.workEmail}
                       value={user.professionalContact?.email}
                       href={
                         user.professionalContact?.email
                           ? `mailto:${user.professionalContact.email}`
                           : ""
                       }
+                      emptyText={t.notProvided}
                     />
 
                     <ContactLink
                       icon={<FaPhone />}
-                      label="Work Phone"
+                      label={t.workPhone}
                       value={user.professionalContact?.phone}
                       href={
                         user.professionalContact?.phone
                           ? `tel:${user.professionalContact.phone}`
                           : ""
                       }
+                      emptyText={t.notProvided}
                     />
                   </div>
                 </SectionCard>
 
-                <SectionCard title="Work Experience">
+                <SectionCard title={t.workExperience}>
                   {experiences.length === 0 ? (
                     <p className="font-bold text-slate-500">
-                      No work experience added yet.
+                      {t.noWorkExperience}
                     </p>
                   ) : (
                     <div className="space-y-4">
                       {experiences.map((experience, index) => (
-                        <ExperienceCard key={index} experience={experience} />
+                        <ExperienceCard
+                          key={index}
+                          experience={experience}
+                          t={t}
+                        />
                       ))}
                     </div>
                   )}
@@ -290,11 +375,11 @@ export default async function ProfilePage({ params }: Props) {
               </div>
 
               <aside className="space-y-6 lg:col-span-1">
-                <SectionCard title="Quick Contact">
+                <SectionCard title={t.quickContact}>
                   <div className="space-y-3">
                     <ContactAction
                       icon={<FaEnvelope />}
-                      label="Send Email"
+                      label={t.sendEmail}
                       href={
                         user.personalContact?.email
                           ? `mailto:${user.personalContact.email}`
@@ -306,7 +391,7 @@ export default async function ProfilePage({ params }: Props) {
 
                     <ContactAction
                       icon={<FaPhone />}
-                      label="Call Phone"
+                      label={t.callPhone}
                       href={
                         user.personalContact?.phone
                           ? `tel:${user.personalContact.phone}`
@@ -316,49 +401,15 @@ export default async function ProfilePage({ params }: Props) {
                   </div>
                 </SectionCard>
 
-                <SectionCard title="Social Links">
+                <SectionCard title={t.socialLinks}>
                   <div className="space-y-3">
-                    <SocialLink
-                      href={user.socialLinks?.facebook}
-                      icon={<FaFacebook />}
-                      label="Facebook"
-                    />
-
-                    <SocialLink
-                      href={user.socialLinks?.telegram}
-                      icon={<FaTelegram />}
-                      label="Telegram"
-                    />
-
-                    <SocialLink
-                      href={user.socialLinks?.twitter}
-                      icon={<FaXTwitter />}
-                      label="X / Twitter"
-                    />
-
-                    <SocialLink
-                      href={user.socialLinks?.line}
-                      icon={<SiLine />}
-                      label="Line"
-                    />
-
-                    <SocialLink
-                      href={user.socialLinks?.linkedin}
-                      icon={<FaLinkedin />}
-                      label="LinkedIn"
-                    />
-
-                    <SocialLink
-                      href={user.socialLinks?.github}
-                      icon={<FaGithub />}
-                      label="GitHub"
-                    />
-
-                    <SocialLink
-                      href={user.socialLinks?.website}
-                      icon={<FaGlobe />}
-                      label="Website"
-                    />
+                    <SocialLink href={user.socialLinks?.facebook} icon={<FaFacebook />} label="Facebook" />
+                    <SocialLink href={user.socialLinks?.telegram} icon={<FaTelegram />} label="Telegram" />
+                    <SocialLink href={user.socialLinks?.twitter} icon={<FaXTwitter />} label="X / Twitter" />
+                    <SocialLink href={user.socialLinks?.line} icon={<SiLine />} label="Line" />
+                    <SocialLink href={user.socialLinks?.linkedin} icon={<FaLinkedin />} label="LinkedIn" />
+                    <SocialLink href={user.socialLinks?.github} icon={<FaGithub />} label="GitHub" />
+                    <SocialLink href={user.socialLinks?.website} icon={<FaGlobe />} label="Website" />
                   </div>
                 </SectionCard>
               </aside>
@@ -374,10 +425,12 @@ function ConnectionButton({
   status,
   requestId,
   receiverId,
+  t,
 }: {
   status: string;
   requestId: string;
   receiverId: string;
+  t: (typeof text)["en"];
 }) {
   if (status === "connected") {
     return null;
@@ -389,7 +442,7 @@ function ConnectionButton({
         <input type="hidden" name="requestId" value={requestId} />
 
         <button className="rounded-2xl bg-yellow-100 px-5 py-2.5 font-black text-yellow-700 transition hover:-translate-y-1 hover:bg-yellow-200">
-          Cancel Request
+          {t.cancelRequest}
         </button>
       </form>
     );
@@ -401,7 +454,7 @@ function ConnectionButton({
         <input type="hidden" name="requestId" value={requestId} />
 
         <button className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-          Accept Request
+          {t.acceptRequest}
         </button>
       </form>
     );
@@ -412,7 +465,7 @@ function ConnectionButton({
       <input type="hidden" name="receiverId" value={receiverId} />
 
       <button className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
-        Connect
+        {t.connect}
       </button>
     </form>
   );
@@ -440,10 +493,19 @@ function SectionCard({
   );
 }
 
-function ExperienceCard({ experience }: { experience: Experience }) {
+function ExperienceCard({
+  experience,
+  t,
+}: {
+  experience: Experience;
+  t: (typeof text)["en"];
+}) {
   const dateText = experience.isCurrent
-    ? `${formatDate(experience.startDate)} - Current`
-    : `${formatDate(experience.startDate)} - ${formatDate(experience.endDate)}`;
+    ? `${formatDate(experience.startDate, t)} - ${t.current}`
+    : `${formatDate(experience.startDate, t)} - ${formatDate(
+        experience.endDate,
+        t
+      )}`;
 
   return (
     <div className="rounded-[2rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-5 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg">
@@ -454,11 +516,11 @@ function ExperienceCard({ experience }: { experience: Experience }) {
 
         <div className="min-w-0 flex-1">
           <h3 className="text-xl font-black text-slate-950">
-            {experience.position || "Position"}
+            {experience.position || t.position}
           </h3>
 
           <p className="mt-1 font-black text-[#008B8B]">
-            {experience.company || "Company"}
+            {experience.company || t.company}
           </p>
 
           <div className="mt-2 flex flex-wrap gap-2">
@@ -509,10 +571,12 @@ function ContactInfo({
   icon,
   label,
   value,
+  emptyText,
 }: {
   icon: React.ReactNode;
   label: string;
   value?: string | number | null;
+  emptyText: string;
 }) {
   return (
     <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:bg-white hover:shadow-md">
@@ -527,7 +591,7 @@ function ContactInfo({
           </p>
 
           <p className="mt-2 break-words font-black text-slate-700">
-            {value || "Not provided"}
+            {value || emptyText}
           </p>
         </div>
       </div>
@@ -540,14 +604,23 @@ function ContactLink({
   label,
   value,
   href,
+  emptyText,
 }: {
   icon: React.ReactNode;
   label: string;
   value?: string | number | null;
   href: string;
+  emptyText: string;
 }) {
   if (!value || !href) {
-    return <ContactInfo icon={icon} label={label} value={value} />;
+    return (
+      <ContactInfo
+        icon={icon}
+        label={label}
+        value={value}
+        emptyText={emptyText}
+      />
+    );
   }
 
   return (
@@ -640,8 +713,8 @@ function normalizeUrl(url: string) {
   return `https://${url}`;
 }
 
-function formatDate(value?: string) {
-  if (!value) return "Unknown";
+function formatDate(value: string | undefined, t: (typeof text)["en"]) {
+  if (!value) return t.unknown;
 
   const [year, month] = value.split("-");
 
