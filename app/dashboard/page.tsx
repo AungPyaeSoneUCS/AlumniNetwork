@@ -121,9 +121,7 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const lang: Lang =
-    currentUser.languagePreference === "mm" ? "mm" : "en";
-
+  const lang: Lang = currentUser.languagePreference === "mm" ? "mm" : "en";
   const t = text[lang];
   const userId = String(currentUser._id);
 
@@ -191,49 +189,49 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-10 text-slate-950">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
       <GradientBackground />
 
-      <div className="relative z-10 mx-auto max-w-7xl">
-        <div className="overflow-hidden rounded-[2.5rem] border border-white/70 bg-white/80 shadow-2xl backdrop-blur-xl">
-          <div className="grid min-h-[430px] lg:grid-cols-2">
-            <div className="flex items-center bg-white/85 p-6 sm:p-10 lg:p-12">
-              <div>
-                <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-[#F8FFFF] px-4 py-2 text-xs font-black uppercase tracking-widest text-[#008B8B] shadow-md">
+      <div className="relative z-10 mx-auto w-full max-w-7xl">
+        <div className="overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/85 shadow-2xl backdrop-blur-xl sm:rounded-[2.5rem]">
+          <div className="grid lg:min-h-[430px] lg:grid-cols-2">
+            <div className="flex items-center bg-white/90 p-4 sm:p-8 lg:p-12">
+              <div className="w-full">
+                <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-[#F8FFFF] px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#008B8B] shadow-md sm:px-4 sm:text-xs">
                   {t.dashboardBadge}
                 </span>
 
-                <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center">
+                <div className="mt-6 flex flex-col items-center gap-4 text-center sm:mt-8 sm:flex-row sm:text-left">
                   <Image
                     src={currentUser.image || "/avatar.png"}
                     alt={currentUser.name || t.alumni}
                     width={120}
                     height={120}
-                    className="h-[120px] w-[120px] rounded-3xl border-4 border-white object-cover shadow-2xl"
+                    className="h-[96px] w-[96px] rounded-3xl border-4 border-white object-cover shadow-2xl sm:h-[120px] sm:w-[120px]"
                   />
 
-                  <div>
-                    <h1 className="text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
+                  <div className="min-w-0 flex-1">
+                    <h1 className="break-words text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
                       {t.welcome}, {currentUser.name || t.alumni}
                     </h1>
 
-                    <p className="mt-4 max-w-xl text-base font-bold leading-8 text-slate-700">
+                    <p className="mt-4 max-w-xl text-sm font-bold leading-7 text-slate-700 sm:text-base sm:leading-8">
                       {t.subtitle}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-8 flex flex-wrap gap-3">
+                <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
                   <Link
                     href={`/profile/${userId}`}
-                    className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 font-black text-white shadow-xl transition hover:-translate-y-1 hover:shadow-2xl"
+                    className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-center text-sm font-black text-white shadow-xl transition hover:-translate-y-1 hover:shadow-2xl sm:w-auto sm:text-base"
                   >
                     {t.myProfile}
                   </Link>
 
                   <Link
                     href="/directory"
-                    className="rounded-2xl border border-[#25C9C8]/50 bg-white px-5 py-3 font-black text-[#008B8B] shadow-md transition hover:-translate-y-1 hover:bg-[#F8FFFF] hover:shadow-xl"
+                    className="w-full rounded-2xl border border-[#25C9C8]/50 bg-white px-5 py-3 text-center text-sm font-black text-[#008B8B] shadow-md transition hover:-translate-y-1 hover:bg-[#F8FFFF] hover:shadow-xl sm:w-auto sm:text-base"
                   >
                     {t.exploreAlumni}
                   </Link>
@@ -241,12 +239,12 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            <div className="relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] p-8">
+            <div className="relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] p-4 sm:p-8">
               <div className="absolute left-10 top-10 h-40 w-40 rounded-full bg-white/25 blur-3xl" />
               <div className="absolute bottom-10 right-10 h-52 w-52 rounded-full bg-white/20 blur-3xl" />
 
-              <div className="relative w-full max-w-md rounded-[2rem] border border-[#25C9C8]/30 bg-white/95 p-6 text-black shadow-2xl backdrop-blur-xl">
-                <p className="text-sm font-black uppercase tracking-widest text-black">
+              <div className="relative w-full max-w-md rounded-[1.5rem] border border-[#25C9C8]/30 bg-white/95 p-4 text-black shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6">
+                <p className="break-words text-xs font-black uppercase tracking-widest text-black sm:text-sm">
                   UCSH Alumni Network
                 </p>
 
@@ -254,37 +252,28 @@ export default async function DashboardPage() {
                   {connectionsCount}
                 </h2>
 
-                <p className="mt-2 text-lg font-bold text-slate-800">
+                <p className="mt-2 text-base font-bold leading-7 text-slate-800 sm:text-lg">
                   {t.connectionsSubtitle}
                 </p>
 
-                <div className="mt-8 grid grid-cols-2 gap-4">
-                  <HeroMiniCard
-                    label={t.totalAlumni}
-                    value={totalAlumni}
-                  />
-
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4">
+                  <HeroMiniCard label={t.totalAlumni} value={totalAlumni} />
                   <HeroMiniCard
                     label={t.incomingRequests}
                     value={pendingRequestsCount}
                   />
-
                   <HeroMiniCard
                     label={t.sentRequests}
                     value={sentRequestsCount}
                   />
-
-                  <HeroMiniCard
-                    label={t.connections}
-                    value={connectionsCount}
-                  />
+                  <HeroMiniCard label={t.connections} value={connectionsCount} />
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-6 grid gap-4 sm:mt-8 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
           <StatCard
             icon={Users}
             title={t.totalAlumni}
@@ -314,21 +303,21 @@ export default async function DashboardPage() {
           />
         </div>
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-8 grid gap-5 sm:mt-10 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">
           {cards.map((card) => (
             <Link
               key={card.href}
               href={card.href}
-              className="group overflow-hidden rounded-[2rem] border border-[#25C9C8]/25 bg-white/95 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:shadow-2xl"
+              className="group overflow-hidden rounded-[1.5rem] border border-[#25C9C8]/25 bg-white/95 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem] sm:hover:-translate-y-2"
             >
               <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
-              <div className="p-6">
-                <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-xl font-black text-white shadow-lg">
+              <div className="p-5 sm:p-6">
+                <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-lg font-black text-white shadow-lg sm:h-14 sm:w-14 sm:text-xl">
                   {card.title.charAt(0)}
                 </div>
 
-                <h2 className="mt-5 text-2xl font-black text-black">
+                <h2 className="mt-5 break-words text-xl font-black text-black sm:text-2xl">
                   {card.title}
                 </h2>
 
@@ -349,30 +338,30 @@ export default async function DashboardPage() {
           ))}
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          <div className="rounded-[2rem] border border-[#25C9C8]/25 bg-white/95 p-6 shadow-xl backdrop-blur-xl lg:col-span-2">
+        <div className="mt-8 grid gap-5 sm:mt-10 sm:gap-6 lg:grid-cols-3">
+          <div className="rounded-[1.5rem] border border-[#25C9C8]/25 bg-white/95 p-5 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6 lg:col-span-2">
             <div className="flex items-center gap-3">
-              <Activity className="text-[#008B8B]" />
+              <Activity className="shrink-0 text-[#008B8B]" />
 
-              <h2 className="text-2xl font-black text-black">
+              <h2 className="break-words text-xl font-black text-black sm:text-2xl">
                 {t.recentActivity}
               </h2>
             </div>
 
-            <div className="mt-6 space-y-4">
+            <div className="mt-5 space-y-3 sm:mt-6 sm:space-y-4">
               {recentUsers.length === 0 ? (
-                <p className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 font-bold text-slate-700">
+                <p className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 text-sm font-bold text-slate-700 sm:text-base">
                   {t.noRecentActivity}
                 </p>
               ) : (
                 recentUsers.map((user: any) => (
                   <div
                     key={String(user._id)}
-                    className="flex items-center gap-4 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm"
+                    className="flex items-start gap-4 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm sm:items-center"
                   >
-                    <div className="h-3 w-3 rounded-full bg-[#00BFC4]" />
+                    <div className="mt-2 h-3 w-3 shrink-0 rounded-full bg-[#00BFC4] sm:mt-0" />
 
-                    <p className="font-bold text-slate-800">
+                    <p className="break-words text-sm font-bold text-slate-800 sm:text-base">
                       {lang === "mm"
                         ? `${user.name || t.unknownAlumni}${t.joinedNetwork}`
                         : `${user.name || t.unknownAlumni} ${t.joinedNetwork}`}
@@ -383,40 +372,21 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="rounded-[2rem] border border-[#25C9C8]/25 bg-white/95 p-6 shadow-xl backdrop-blur-xl">
+          <div className="rounded-[1.5rem] border border-[#25C9C8]/25 bg-white/95 p-5 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6">
             <div className="flex items-center gap-3">
-              <FolderOpen className="text-[#008B8B]" />
+              <FolderOpen className="shrink-0 text-[#008B8B]" />
 
-              <h2 className="text-2xl font-black text-black">
+              <h2 className="break-words text-xl font-black text-black sm:text-2xl">
                 {t.quickActions}
               </h2>
             </div>
 
-            <div className="mt-6 space-y-3">
-              <QuickLink
-                href={`/profile/${userId}`}
-                label={t.myProfile}
-              />
-
-              <QuickLink
-                href="/settings"
-                label={t.editProfile}
-              />
-
-              <QuickLink
-                href="/directory"
-                label={t.findAlumni}
-              />
-
-              <QuickLink
-                href="/friends"
-                label={t.viewRequests}
-              />
-
-              <QuickLink
-                href="/connections"
-                label={t.myConnections}
-              />
+            <div className="mt-5 space-y-3 sm:mt-6">
+              <QuickLink href={`/profile/${userId}`} label={t.myProfile} />
+              <QuickLink href="/settings" label={t.editProfile} />
+              <QuickLink href="/directory" label={t.findAlumni} />
+              <QuickLink href="/friends" label={t.viewRequests} />
+              <QuickLink href="/connections" label={t.myConnections} />
             </div>
           </div>
         </div>
@@ -433,12 +403,10 @@ function HeroMiniCard({
   value: number;
 }) {
   return (
-    <div className="rounded-2xl border border-[#25C9C8]/30 bg-white/95 p-4 shadow-lg backdrop-blur">
-      <p className="text-2xl font-black text-black">
-        {value}
-      </p>
+    <div className="rounded-2xl border border-[#25C9C8]/30 bg-white/95 p-3 shadow-lg backdrop-blur sm:p-4">
+      <p className="text-2xl font-black text-black">{value}</p>
 
-      <p className="mt-1 text-xs font-bold leading-5 text-slate-800">
+      <p className="mt-1 break-words text-xs font-bold leading-5 text-slate-800">
         {label}
       </p>
     </div>
@@ -457,9 +425,9 @@ function StatCard({
   subtitle: string;
 }) {
   return (
-    <div className="group rounded-[2rem] border border-[#25C9C8]/30 bg-white/95 p-6 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl">
-      <div className="flex items-center justify-between">
-        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] p-3 text-white shadow-lg transition group-hover:scale-110">
+    <div className="group rounded-[1.5rem] border border-[#25C9C8]/30 bg-white/95 p-5 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem] sm:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] p-3 text-white shadow-lg transition group-hover:scale-110 sm:h-14 sm:w-14">
           <Icon size={24} />
         </div>
 
@@ -468,13 +436,11 @@ function StatCard({
         </span>
       </div>
 
-      <p className="mt-5 text-sm font-black uppercase tracking-widest text-black">
+      <p className="mt-5 break-words text-sm font-black uppercase tracking-widest text-black">
         {title}
       </p>
 
-      <h2 className="mt-3 text-5xl font-black text-black">
-        {value}
-      </h2>
+      <h2 className="mt-3 text-5xl font-black text-black">{value}</h2>
 
       <p className="mt-2 text-sm font-bold leading-6 text-slate-700">
         {subtitle}
@@ -493,13 +459,13 @@ function QuickLink({
   return (
     <Link
       href={href}
-      className="group flex items-center justify-between rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-4 font-black text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-[#00BFC4] hover:bg-white hover:shadow-lg"
+      className="group flex items-center justify-between gap-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-4 font-black text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-[#00BFC4] hover:bg-white hover:shadow-lg"
     >
-      <span>{label}</span>
+      <span className="break-words">{label}</span>
 
       <ArrowRight
         size={18}
-        className="text-[#008B8B] transition group-hover:translate-x-1"
+        className="shrink-0 text-[#008B8B] transition group-hover:translate-x-1"
       />
     </Link>
   );
@@ -509,10 +475,10 @@ function GradientBackground() {
   return (
     <>
       <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
-      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-4 bg-[#25C9C8]" />
+      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
+      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
+      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8] sm:h-4" />
     </>
   );
 }
