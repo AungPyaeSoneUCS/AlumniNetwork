@@ -137,17 +137,22 @@ export default function FriendsPage() {
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-10 text-slate-950">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
       <GradientBackground />
 
-      <div className="relative z-10 mx-auto max-w-7xl">
+      <div className="relative z-10 mx-auto w-full max-w-7xl">
         {loading ? (
-          <div className="rounded-[2rem] border border-white/60 bg-white/80 p-10 text-center shadow-xl backdrop-blur-xl">
-            <p className="text-xl font-black text-[#008B8B]">{t.loading}</p>
+          <div className="rounded-[1.5rem] border border-white/60 bg-white/85 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
+            <p className="text-lg font-black text-[#008B8B] sm:text-xl">
+              {t.loading}
+            </p>
           </div>
         ) : (
-          <div className="grid gap-8 lg:grid-cols-2">
-            <RequestPanel title={t.incomingRequests} count={incomingRequests.length}>
+          <div className="grid gap-5 lg:grid-cols-2 lg:gap-8">
+            <RequestPanel
+              title={t.incomingRequests}
+              count={incomingRequests.length}
+            >
               {incomingRequests.length === 0 ? (
                 <EmptyState title={t.noIncoming} text={t.noIncomingText} />
               ) : (
@@ -218,30 +223,36 @@ function RequestCard({
   const busy = accepting || rejecting || cancelling;
 
   return (
-    <div className="rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl">
-      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-4">
+    <div className="rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem] sm:p-5">
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:text-left">
           <Image
             src={user?.image || "/avatar.png"}
             alt={user?.name || t.unknownAlumni}
             width={72}
             height={72}
-            className="h-[72px] w-[72px] rounded-2xl border-4 border-white object-cover shadow-xl"
+            className="h-20 w-20 rounded-2xl border-4 border-white object-cover shadow-xl sm:h-[72px] sm:w-[72px]"
           />
 
-          <div>
-            <h3 className="text-xl font-black text-slate-950">
+          <div className="min-w-0 flex-1">
+            <h3 className="break-words text-lg font-black text-slate-950 sm:text-xl">
               {user?.name || t.unknownAlumni}
             </h3>
 
-            <p className="break-all text-sm font-bold text-slate-500">
+            <p className="mt-1 break-all text-sm font-bold text-slate-500">
               {user?.email || t.noEmail}
             </p>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
               {user?.department && (
                 <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
                   {user.department}
+                </span>
+              )}
+
+              {user?.batch && (
+                <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+                  {t.batch} {user.batch}
                 </span>
               )}
 
@@ -261,12 +272,12 @@ function RequestCard({
         </div>
 
         {type === "incoming" ? (
-          <div className="flex gap-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:min-w-[230px]">
             <button
               type="button"
               onClick={onAccept}
               disabled={busy}
-              className="rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 font-bold text-white shadow-lg transition hover:scale-[1.02] disabled:opacity-60"
+              className="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-3 text-sm font-black text-white shadow-lg transition hover:scale-[1.02] disabled:opacity-60 sm:text-base"
             >
               {accepting ? t.accepting : t.accept}
             </button>
@@ -275,7 +286,7 @@ function RequestCard({
               type="button"
               onClick={onReject}
               disabled={busy}
-              className="rounded-2xl border border-red-200 bg-red-50 px-5 py-2.5 font-bold text-red-600 transition hover:bg-red-100 disabled:opacity-60"
+              className="w-full rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-black text-red-600 transition hover:bg-red-100 disabled:opacity-60 sm:text-base"
             >
               {rejecting ? t.rejecting : t.reject}
             </button>
@@ -285,7 +296,7 @@ function RequestCard({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded-2xl border border-slate-300 bg-white/70 px-5 py-2.5 font-bold transition hover:bg-slate-100 disabled:opacity-60"
+            className="w-full rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-100 disabled:opacity-60 sm:text-base xl:w-auto xl:min-w-[120px]"
           >
             {cancelling ? t.cancelling : t.cancel}
           </button>
@@ -305,11 +316,13 @@ function RequestPanel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-xl backdrop-blur-xl">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-2xl font-black text-slate-950">{title}</h2>
+    <div className="rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6">
+      <div className="mb-5 flex items-center justify-between gap-4 sm:mb-6">
+        <h2 className="break-words text-xl font-black text-slate-950 sm:text-2xl">
+          {title}
+        </h2>
 
-        <span className="rounded-full bg-[#94EFEE]/70 px-4 py-1 text-sm font-black text-[#008B8B]">
+        <span className="shrink-0 rounded-full bg-[#94EFEE]/70 px-4 py-1 text-sm font-black text-[#008B8B]">
           {count}
         </span>
       </div>
@@ -321,9 +334,14 @@ function RequestPanel({
 
 function EmptyState({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-[2rem] border border-dashed border-[#25C9C8]/30 bg-[#F8FFFF] p-10 text-center">
-      <p className="text-lg font-black text-slate-950">{title}</p>
-      <p className="mt-2 text-sm font-bold text-slate-500">{text}</p>
+    <div className="rounded-[1.5rem] border border-dashed border-[#25C9C8]/30 bg-[#F8FFFF] p-8 text-center sm:rounded-[2rem] sm:p-10">
+      <p className="text-base font-black text-slate-950 sm:text-lg">
+        {title}
+      </p>
+
+      <p className="mt-2 text-sm font-bold leading-6 text-slate-500">
+        {text}
+      </p>
     </div>
   );
 }
@@ -332,10 +350,10 @@ function GradientBackground() {
   return (
     <>
       <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
-      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-4 bg-[#25C9C8]" />
+      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
+      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
+      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8] sm:h-4" />
     </>
   );
 }
