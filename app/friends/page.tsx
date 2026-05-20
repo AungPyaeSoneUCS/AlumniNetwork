@@ -33,7 +33,6 @@ const text = {
     noSentText: "Requests you send will appear here.",
     unknownAlumni: "Unknown Alumni",
     noEmail: "No email",
-    batch: "Batch",
     classOf: "Class of",
     pending: "Pending",
     accept: "Accept",
@@ -54,7 +53,6 @@ const text = {
     noSentText: "သင်ပို့သော တောင်းဆိုမှုများကို ဒီနေရာတွင် မြင်ရမည်။",
     unknownAlumni: "အမည်မသိ ကျောင်းသားဟောင်း",
     noEmail: "Email မရှိပါ",
-    batch: "Batch",
     classOf: "ဘွဲ့ရနှစ်",
     pending: "စောင့်ဆိုင်းနေသည်",
     accept: "လက်ခံမည်",
@@ -247,12 +245,6 @@ function RequestCard({
               {user?.department && (
                 <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
                   {user.department}
-                </span>
-              )}
-
-              {user?.batch && (
-                <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
-                  {t.batch} {user.batch}
                 </span>
               )}
 
