@@ -244,13 +244,13 @@ export default function DirectoryPage() {
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-10 text-slate-950">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
       <GradientBackground />
 
-      <div className="relative z-10 mx-auto max-w-7xl">
-        <div className="mb-10 rounded-[2rem] border border-white/60 bg-white/80 p-5 shadow-xl backdrop-blur-xl">
-          <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
-            <div className="relative">
+      <div className="relative z-10 mx-auto w-full max-w-7xl">
+        <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-10 sm:rounded-[2rem] sm:p-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:gap-4">
+            <div className="relative sm:col-span-2 lg:col-span-1">
               <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
 
               <input
@@ -258,14 +258,14 @@ export default function DirectoryPage() {
                 placeholder={t.search}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
               />
             </div>
 
             <select
               value={major}
               onChange={(event) => setMajor(event.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
             >
               <option value="">{t.allMajors}</option>
               <option value="Computer Science">{t.cs}</option>
@@ -275,7 +275,7 @@ export default function DirectoryPage() {
             <select
               value={year}
               onChange={(event) => setYear(event.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
             >
               <option value="">{t.allYears}</option>
               {registeredYears.map((item) => (
@@ -288,7 +288,7 @@ export default function DirectoryPage() {
             <select
               value={status}
               onChange={(event) => setStatus(event.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
             >
               <option value="all">{t.allStatus}</option>
               <option value="connected">{t.connected}</option>
@@ -300,7 +300,7 @@ export default function DirectoryPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg sm:text-base lg:w-auto"
             >
               {t.clear}
             </button>
@@ -308,41 +308,47 @@ export default function DirectoryPage() {
         </div>
 
         {loading ? (
-          <div className="rounded-[2rem] border border-white/60 bg-white/80 p-10 text-center shadow-xl backdrop-blur-xl">
-            <p className="text-xl font-black text-[#008B8B]">{t.loading}</p>
+          <div className="rounded-[1.5rem] border border-white/60 bg-white/85 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
+            <p className="text-lg font-black text-[#008B8B] sm:text-xl">
+              {t.loading}
+            </p>
           </div>
         ) : users.length === 0 ? (
-          <div className="rounded-[2rem] border border-white/60 bg-white/80 p-10 text-center shadow-xl backdrop-blur-xl">
-            <h2 className="text-2xl font-black text-slate-950">{t.empty}</h2>
+          <div className="rounded-[1.5rem] border border-white/60 bg-white/85 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
+            <h2 className="text-xl font-black text-slate-950 sm:text-2xl">
+              {t.empty}
+            </h2>
 
-            <p className="mt-3 font-bold text-slate-500">{t.emptyText}</p>
+            <p className="mt-3 text-sm font-bold text-slate-500 sm:text-base">
+              {t.emptyText}
+            </p>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
             {users.map((user) => (
               <div
                 key={user._id}
-                className="group overflow-hidden rounded-[2rem] border border-white/60 bg-white/80 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                className="group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/85 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem] sm:hover:-translate-y-2"
               >
-                <div className="h-24 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+                <div className="h-20 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2] sm:h-24" />
 
-                <div className="px-6 pb-6">
-                  <div className="-mt-12 flex justify-center">
+                <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+                  <div className="-mt-10 flex justify-center sm:-mt-12">
                     <Image
                       src={user.image || "/avatar.png"}
                       alt={user.name || "Alumni"}
                       width={96}
                       height={96}
-                      className="h-24 w-24 rounded-3xl border-4 border-white object-cover shadow-2xl"
+                      className="h-20 w-20 rounded-3xl border-4 border-white object-cover shadow-2xl sm:h-24 sm:w-24"
                     />
                   </div>
 
-                  <div className="mt-5 text-center">
-                    <h2 className="text-2xl font-black text-slate-950">
+                  <div className="mt-4 text-center sm:mt-5">
+                    <h2 className="break-words text-xl font-black text-slate-950 sm:text-2xl">
                       {user.name}
                     </h2>
 
-                    <p className="mt-1 break-all text-sm font-bold text-slate-500">
+                    <p className="mt-1 break-all text-xs font-bold text-slate-500 sm:text-sm">
                       {user.email}
                     </p>
 
@@ -358,12 +364,12 @@ export default function DirectoryPage() {
 
                     <SocialIcons links={user.socialLinks} />
 
-                    <p className="mt-5 line-clamp-3 text-sm font-bold leading-7 text-slate-600">
+                    <p className="mt-5 line-clamp-3 break-words text-sm font-bold leading-7 text-slate-600">
                       {user.bio || t.noBio}
                     </p>
                   </div>
 
-                  <div className="mt-6 flex gap-3">
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                     <ConnectionButton
                       user={user}
                       busyId={busyId}
@@ -376,7 +382,7 @@ export default function DirectoryPage() {
                     {user.connectionStatus === "connected" && (
                       <Link
                         href={`/profile/${user._id}`}
-                        className="flex-1 rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-2.5 text-center font-black text-[#008B8B] shadow-sm transition hover:bg-[#F8FFFF] hover:shadow-lg"
+                        className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 text-center text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-[#F8FFFF] hover:shadow-lg sm:flex-1 sm:text-base"
                       >
                         {t.viewProfile}
                       </Link>
@@ -414,7 +420,7 @@ function ConnectionButton({
       <button
         type="button"
         disabled
-        className="flex-1 rounded-2xl bg-emerald-100 px-4 py-2.5 font-black text-emerald-700"
+        className="w-full rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-black text-emerald-700 sm:flex-1 sm:text-base"
       >
         {t.connected}
       </button>
@@ -427,7 +433,7 @@ function ConnectionButton({
         type="button"
         onClick={onCancel}
         disabled={loading}
-        className="flex-1 rounded-2xl bg-yellow-100 px-4 py-2.5 font-black text-yellow-700 transition hover:bg-yellow-200 disabled:opacity-60"
+        className="w-full rounded-2xl bg-yellow-100 px-4 py-3 text-sm font-black text-yellow-700 transition hover:bg-yellow-200 disabled:opacity-60 sm:flex-1 sm:text-base"
       >
         {loading ? t.cancelling : t.cancelRequest}
       </button>
@@ -440,7 +446,7 @@ function ConnectionButton({
         type="button"
         onClick={onAccept}
         disabled={loading}
-        className="flex-1 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2.5 font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-60"
+        className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-60 sm:flex-1 sm:text-base"
       >
         {loading ? t.accepting : t.accept}
       </button>
@@ -452,7 +458,7 @@ function ConnectionButton({
       type="button"
       onClick={onConnect}
       disabled={loading}
-      className="flex-1 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2.5 font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-60"
+      className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-60 sm:flex-1 sm:text-base"
     >
       {loading ? t.sending : t.connect}
     </button>
@@ -461,8 +467,8 @@ function ConnectionButton({
 
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
-      {children}
+    <span className="max-w-full rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+      <span className="break-words">{children}</span>
     </span>
   );
 }
@@ -479,7 +485,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
   if (items.length === 0) return null;
 
   return (
-    <div className="mt-4 flex justify-center gap-3">
+    <div className="mt-4 flex flex-wrap justify-center gap-2 sm:gap-3">
       {items.map((item) => (
         <a
           key={item.label}
@@ -487,7 +493,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
           target="_blank"
           rel="noreferrer"
           aria-label={item.label}
-          className="rounded-xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-2 text-lg text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+          className="rounded-xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-2 text-base text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:text-lg"
         >
           {item.icon}
         </a>
@@ -500,10 +506,10 @@ function GradientBackground() {
   return (
     <>
       <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
-      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-4 bg-[#25C9C8]" />
+      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
+      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
+      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8] sm:h-4" />
     </>
   );
 }
