@@ -54,7 +54,6 @@ const text = {
     connect: "Connect",
     cancelRequest: "Cancel Request",
     acceptRequest: "Accept Request",
-
     about: "About",
     noBio: "No bio added yet.",
     personalContact: "Personal Contact",
@@ -63,7 +62,6 @@ const text = {
     noWorkExperience: "No work experience added yet.",
     quickContact: "Quick Contact",
     socialLinks: "Social Links",
-
     phone: "Phone",
     email: "Email",
     address: "Address",
@@ -74,7 +72,6 @@ const text = {
     sendEmail: "Send Email",
     callPhone: "Call Phone",
     notProvided: "Not provided",
-
     current: "Current",
     unknown: "Unknown",
   },
@@ -87,7 +84,6 @@ const text = {
     connect: "ချိတ်ဆက်မည်",
     cancelRequest: "တောင်းဆိုမှု ပယ်ဖျက်မည်",
     acceptRequest: "တောင်းဆိုမှု လက်ခံမည်",
-
     about: "အကြောင်းအရာ",
     noBio: "Bio မထည့်ရသေးပါ။",
     personalContact: "ကိုယ်ရေးကိုယ်တာ ဆက်သွယ်ရန်",
@@ -96,7 +92,6 @@ const text = {
     noWorkExperience: "လုပ်ငန်းအတွေ့အကြုံ မထည့်ရသေးပါ။",
     quickContact: "အမြန် ဆက်သွယ်ရန်",
     socialLinks: "Social Links များ",
-
     phone: "ဖုန်း",
     email: "အီးမေးလ်",
     address: "လိပ်စာ",
@@ -107,7 +102,6 @@ const text = {
     sendEmail: "အီးမေးလ် ပို့မည်",
     callPhone: "ဖုန်းခေါ်မည်",
     notProvided: "မထည့်ရသေးပါ",
-
     current: "လက်ရှိ",
     unknown: "မသိရှိပါ",
   },
@@ -176,7 +170,7 @@ export default async function ProfilePage({ params }: Props) {
     : [];
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-10 text-slate-950">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
       <GradientBackground />
 
       <style>{`
@@ -211,35 +205,35 @@ export default async function ProfilePage({ params }: Props) {
         }
       `}</style>
 
-      <div className="profile-animate relative z-10 mx-auto max-w-6xl">
-        <div className="overflow-hidden rounded-[2rem] border border-white/60 bg-white/80 shadow-xl backdrop-blur-xl">
-          <div className="h-52 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+      <div className="profile-animate relative z-10 mx-auto w-full max-w-6xl">
+        <div className="overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/80 shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
+          <div className="h-36 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2] sm:h-52" />
 
-          <div className="px-6 pb-8">
-            <div className="-mt-20 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
+          <div className="px-4 pb-6 sm:px-6 sm:pb-8">
+            <div className="-mt-16 flex flex-col items-center gap-5 text-center sm:-mt-20 lg:flex-row lg:items-end lg:justify-between lg:text-left">
+              <div className="flex w-full flex-col items-center gap-4 sm:flex-row sm:items-end sm:text-left">
                 <Image
                   src={user.image || "/avatar.png"}
                   alt={user.name || t.unknownAlumni}
                   width={150}
                   height={150}
-                  className="h-[150px] w-[150px] rounded-3xl border-4 border-white object-cover shadow-2xl transition duration-500 hover:scale-105"
+                  className="h-[112px] w-[112px] rounded-3xl border-4 border-white object-cover shadow-2xl transition duration-500 hover:scale-105 sm:h-[150px] sm:w-[150px]"
                 />
 
-                <div>
-                  <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-white/85 px-4 py-2 text-xs font-black uppercase tracking-widest text-[#008B8B] shadow-md">
+                <div className="min-w-0 flex-1">
+                  <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-white/90 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#008B8B] shadow-md sm:px-4 sm:text-xs">
                     {t.alumniProfile}
                   </span>
 
-                  <h1 className="mt-4 text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">
+                  <h1 className="mt-4 break-words text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
                     {user.name || t.unknownAlumni}
                   </h1>
 
-                  <p className="mt-2 break-all font-bold text-slate-500">
+                  <p className="mt-2 break-all text-sm font-bold text-slate-500 sm:text-base">
                     {user.email}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
                     {user.department && (
                       <Badge icon={<FaGraduationCap />} text={user.department} />
                     )}
@@ -251,11 +245,11 @@ export default async function ProfilePage({ params }: Props) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex w-full flex-wrap justify-center gap-3 sm:w-auto lg:justify-end">
                 {isOwnProfile ? (
                   <Link
                     href="/settings"
-                    className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
+                    className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-center font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:w-auto"
                   >
                     {t.editProfile}
                   </Link>
@@ -270,10 +264,10 @@ export default async function ProfilePage({ params }: Props) {
               </div>
             </div>
 
-            <div className="mt-10 grid gap-6 lg:grid-cols-3">
-              <div className="space-y-6 lg:col-span-2">
+            <div className="mt-8 grid gap-5 lg:mt-10 lg:grid-cols-3 lg:gap-6">
+              <div className="space-y-5 lg:col-span-2 lg:space-y-6">
                 <SectionCard title={t.about}>
-                  <p className="font-bold leading-8 text-slate-600">
+                  <p className="break-words text-sm font-bold leading-8 text-slate-600 sm:text-base">
                     {user.bio || t.noBio}
                   </p>
                 </SectionCard>
@@ -374,7 +368,7 @@ export default async function ProfilePage({ params }: Props) {
                 </SectionCard>
               </div>
 
-              <aside className="space-y-6 lg:col-span-1">
+              <aside className="space-y-5 lg:col-span-1 lg:space-y-6">
                 <SectionCard title={t.quickContact}>
                   <div className="space-y-3">
                     <ContactAction
@@ -403,13 +397,47 @@ export default async function ProfilePage({ params }: Props) {
 
                 <SectionCard title={t.socialLinks}>
                   <div className="space-y-3">
-                    <SocialLink href={user.socialLinks?.facebook} icon={<FaFacebook />} label="Facebook" />
-                    <SocialLink href={user.socialLinks?.telegram} icon={<FaTelegram />} label="Telegram" />
-                    <SocialLink href={user.socialLinks?.twitter} icon={<FaXTwitter />} label="X / Twitter" />
-                    <SocialLink href={user.socialLinks?.line} icon={<SiLine />} label="Line" />
-                    <SocialLink href={user.socialLinks?.linkedin} icon={<FaLinkedin />} label="LinkedIn" />
-                    <SocialLink href={user.socialLinks?.github} icon={<FaGithub />} label="GitHub" />
-                    <SocialLink href={user.socialLinks?.website} icon={<FaGlobe />} label="Website" />
+                    <SocialLink
+                      href={user.socialLinks?.facebook}
+                      icon={<FaFacebook />}
+                      label="Facebook"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.telegram}
+                      icon={<FaTelegram />}
+                      label="Telegram"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.twitter}
+                      icon={<FaXTwitter />}
+                      label="X / Twitter"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.line}
+                      icon={<SiLine />}
+                      label="Line"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.linkedin}
+                      icon={<FaLinkedin />}
+                      label="LinkedIn"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.github}
+                      icon={<FaGithub />}
+                      label="GitHub"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.website}
+                      icon={<FaGlobe />}
+                      label="Website"
+                    />
                   </div>
                 </SectionCard>
               </aside>
@@ -438,10 +466,10 @@ function ConnectionButton({
 
   if (status === "sent") {
     return (
-      <form action="/api/friends/cancel" method="POST">
+      <form action="/api/friends/cancel" method="POST" className="w-full sm:w-auto">
         <input type="hidden" name="requestId" value={requestId} />
 
-        <button className="rounded-2xl bg-yellow-100 px-5 py-2.5 font-black text-yellow-700 transition hover:-translate-y-1 hover:bg-yellow-200">
+        <button className="w-full rounded-2xl bg-yellow-100 px-5 py-3 font-black text-yellow-700 transition hover:-translate-y-1 hover:bg-yellow-200 sm:w-auto">
           {t.cancelRequest}
         </button>
       </form>
@@ -450,10 +478,10 @@ function ConnectionButton({
 
   if (status === "received") {
     return (
-      <form action="/api/friends/accept" method="POST">
+      <form action="/api/friends/accept" method="POST" className="w-full sm:w-auto">
         <input type="hidden" name="requestId" value={requestId} />
 
-        <button className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
+        <button className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:w-auto">
           {t.acceptRequest}
         </button>
       </form>
@@ -461,10 +489,10 @@ function ConnectionButton({
   }
 
   return (
-    <form action="/api/friends/request" method="POST">
+    <form action="/api/friends/request" method="POST" className="w-full sm:w-auto">
       <input type="hidden" name="receiverId" value={receiverId} />
 
-      <button className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-2.5 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl">
+      <button className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:w-auto">
         {t.connect}
       </button>
     </form>
@@ -479,11 +507,13 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
-        <h2 className="text-2xl font-black text-slate-950">{title}</h2>
+    <details className="group rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem] sm:p-6">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+        <h2 className="break-words text-xl font-black text-slate-950 sm:text-2xl">
+          {title}
+        </h2>
 
-        <span className="rounded-2xl bg-[#94EFEE]/70 p-3 text-[#008B8B] transition duration-300 group-open:rotate-180">
+        <span className="shrink-0 rounded-2xl bg-[#94EFEE]/70 p-3 text-[#008B8B] transition duration-300 group-open:rotate-180">
           <FaChevronDown />
         </span>
       </summary>
@@ -508,18 +538,18 @@ function ExperienceCard({
       )}`;
 
   return (
-    <div className="rounded-[2rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-5 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg">
-      <div className="flex gap-4">
+    <div className="rounded-[1.5rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg sm:rounded-[2rem] sm:p-5">
+      <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
           <FaBriefcase />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="text-xl font-black text-slate-950">
+          <h3 className="break-words text-lg font-black text-slate-950 sm:text-xl">
             {experience.position || t.position}
           </h3>
 
-          <p className="mt-1 font-black text-[#008B8B]">
+          <p className="mt-1 break-words font-black text-[#008B8B]">
             {experience.company || t.company}
           </p>
 
@@ -542,7 +572,7 @@ function ExperienceCard({
           </div>
 
           {experience.description && (
-            <p className="mt-4 whitespace-pre-line font-bold leading-7 text-slate-600">
+            <p className="mt-4 whitespace-pre-line break-words text-sm font-bold leading-7 text-slate-600 sm:text-base">
               {experience.description}
             </p>
           )}
@@ -560,9 +590,9 @@ function Badge({
   text: string;
 }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+    <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
       {icon}
-      {text}
+      <span className="break-words">{text}</span>
     </span>
   );
 }
@@ -581,12 +611,12 @@ function ContactInfo({
   return (
     <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:bg-white hover:shadow-md">
       <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-[#94EFEE]/70 p-3 text-[#008B8B]">
+        <span className="shrink-0 rounded-xl bg-[#94EFEE]/70 p-3 text-[#008B8B]">
           {icon}
         </span>
 
-        <div>
-          <p className="text-xs font-black uppercase tracking-wider text-slate-400">
+        <div className="min-w-0">
+          <p className="break-words text-xs font-black uppercase tracking-wider text-slate-400">
             {label}
           </p>
 
@@ -626,19 +656,19 @@ function ContactLink({
   return (
     <a
       href={href}
-      className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg"
+      className="block rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg"
     >
       <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-[#94EFEE]/70 p-3 text-[#008B8B]">
+        <span className="shrink-0 rounded-xl bg-[#94EFEE]/70 p-3 text-[#008B8B]">
           {icon}
         </span>
 
-        <div>
-          <p className="text-xs font-black uppercase tracking-wider text-slate-400">
+        <div className="min-w-0">
+          <p className="break-words text-xs font-black uppercase tracking-wider text-slate-400">
             {label}
           </p>
 
-          <p className="mt-2 break-words font-black text-[#008B8B]">
+          <p className="mt-2 break-all font-black text-[#008B8B]">
             {value}
           </p>
         </div>
@@ -659,8 +689,8 @@ function ContactAction({
   if (!href) {
     return (
       <div className="flex items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 text-slate-400">
-        <span className="text-xl">{icon}</span>
-        <span className="font-black">{label}</span>
+        <span className="shrink-0 text-xl">{icon}</span>
+        <span className="break-words font-black">{label}</span>
       </div>
     );
   }
@@ -670,8 +700,8 @@ function ContactAction({
       href={href}
       className="flex items-center gap-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:text-[#008B8B] hover:shadow-md"
     >
-      <span className="text-xl text-[#008B8B]">{icon}</span>
-      <span>{label}</span>
+      <span className="shrink-0 text-xl text-[#008B8B]">{icon}</span>
+      <span className="break-words">{label}</span>
     </a>
   );
 }
@@ -694,8 +724,8 @@ function SocialLink({
       rel="noreferrer"
       className="flex items-center gap-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:text-[#008B8B] hover:shadow-md"
     >
-      <span className="text-xl text-[#008B8B]">{icon}</span>
-      <span>{label}</span>
+      <span className="shrink-0 text-xl text-[#008B8B]">{icon}</span>
+      <span className="break-words">{label}</span>
     </a>
   );
 }
