@@ -11,12 +11,16 @@ import {
   FaFacebook,
   FaGithub,
   FaGlobe,
+  FaInstagram,
   FaLinkedin,
   FaLocationDot,
   FaPhone,
   FaTelegram,
+  FaTiktok,
   FaUpload,
+  FaWhatsapp,
   FaXTwitter,
+  FaYoutube,
 } from "react-icons/fa6";
 import { SiLine } from "react-icons/si";
 
@@ -29,6 +33,10 @@ type Experience = {
   position?: string;
   employmentType?: string;
   location?: string;
+  phone?: string;
+  email?: string;
+  salary?: string;
+  website?: string;
   startDate?: string;
   endDate?: string;
   isCurrent?: boolean;
@@ -48,8 +56,6 @@ type ProfileData = {
     phone?: string;
     email?: string;
     address?: string;
-    telegram?: string;
-    viber?: string;
     company?: string;
     position?: string;
   };
@@ -59,11 +65,15 @@ type ProfileData = {
   socialLinks?: {
     facebook?: string;
     telegram?: string;
-    twitter?: string;
-    line?: string;
+    instagram?: string;
+    youtube?: string;
     linkedin?: string;
     github?: string;
-    website?: string;
+    tiktok?: string;
+    viber?: string;
+    line?: string;
+    x?: string;
+    whatsapp?: string;
   };
 };
 
@@ -94,8 +104,6 @@ const text = {
 
     phone: "Phone",
     address: "Address",
-    telegram: "Telegram",
-    viber: "Viber",
     company: "Company",
     position: "Position",
 
@@ -103,17 +111,24 @@ const text = {
     remove: "Remove",
     employmentType: "Employment Type",
     location: "Location",
+    salary: "Salary",
+    website: "Website",
     startDate: "Start Date",
     endDate: "End Date",
     currentJob: "I currently work here",
     description: "Description",
 
     facebook: "Facebook",
-    twitter: "X / Twitter",
-    line: "Line",
+    telegram: "Telegram",
+    instagram: "Instagram",
+    youtube: "YouTube",
     linkedin: "LinkedIn",
     github: "GitHub",
-    website: "Website",
+    tiktok: "TikTok",
+    viber: "Viber",
+    line: "Line",
+    x: "X",
+    whatsapp: "WhatsApp",
   },
 
   mm: {
@@ -142,8 +157,6 @@ const text = {
 
     phone: "ဖုန်း",
     address: "လိပ်စာ",
-    telegram: "Telegram",
-    viber: "Viber",
     company: "ကုမ္ပဏီ",
     position: "ရာထူး",
 
@@ -151,17 +164,24 @@ const text = {
     remove: "ဖယ်မည်",
     employmentType: "အလုပ်အမျိုးအစား",
     location: "တည်နေရာ",
+    salary: "လစာ",
+    website: "Website",
     startDate: "စတင်သည့်ရက်",
     endDate: "ပြီးဆုံးသည့်ရက်",
     currentJob: "လက်ရှိ အလုပ်လုပ်နေသည်",
     description: "ဖော်ပြချက်",
 
     facebook: "Facebook",
-    twitter: "X / Twitter",
-    line: "Line",
+    telegram: "Telegram",
+    instagram: "Instagram",
+    youtube: "YouTube",
     linkedin: "LinkedIn",
     github: "GitHub",
-    website: "Website",
+    tiktok: "TikTok",
+    viber: "Viber",
+    line: "Line",
+    x: "X",
+    whatsapp: "WhatsApp",
   },
 };
 
@@ -176,8 +196,6 @@ const emptyProfile: ProfileData = {
     phone: "",
     email: "",
     address: "",
-    telegram: "",
-    viber: "",
     company: "",
     position: "",
   },
@@ -185,11 +203,15 @@ const emptyProfile: ProfileData = {
   socialLinks: {
     facebook: "",
     telegram: "",
-    twitter: "",
-    line: "",
+    instagram: "",
+    youtube: "",
     linkedin: "",
     github: "",
-    website: "",
+    tiktok: "",
+    viber: "",
+    line: "",
+    x: "",
+    whatsapp: "",
   },
 };
 
@@ -295,6 +317,10 @@ export default function SettingsPage() {
           position: "",
           employmentType: "",
           location: "",
+          phone: "",
+          email: "",
+          salary: "",
+          website: "",
           startDate: "",
           endDate: "",
           isCurrent: false,
@@ -382,34 +408,44 @@ export default function SettingsPage() {
         graduatedYear:
           form.graduatedYear === "" ? null : Number(form.graduatedYear),
         department: form.department || "",
+
         contactInfo: {
           phone: form.contactInfo?.phone || "",
           email: form.contactInfo?.email || "",
           address: form.contactInfo?.address || "",
-          telegram: form.contactInfo?.telegram || "",
-          viber: form.contactInfo?.viber || "",
           company: form.contactInfo?.company || "",
           position: form.contactInfo?.position || "",
         },
+
         experiences: (form.experiences || []).map((item) => ({
           company: item.company || "",
           position: item.position || "",
           employmentType: item.employmentType || "",
           location: item.location || "",
+          phone: item.phone || "",
+          email: item.email || "",
+          salary: item.salary || "",
+          website: item.website || "",
           startDate: item.startDate || "",
           endDate: item.isCurrent ? "" : item.endDate || "",
           isCurrent: Boolean(item.isCurrent),
           description: item.description || "",
         })),
+
         socialLinks: {
           facebook: form.socialLinks?.facebook || "",
           telegram: form.socialLinks?.telegram || "",
-          twitter: form.socialLinks?.twitter || "",
-          line: form.socialLinks?.line || "",
+          instagram: form.socialLinks?.instagram || "",
+          youtube: form.socialLinks?.youtube || "",
           linkedin: form.socialLinks?.linkedin || "",
           github: form.socialLinks?.github || "",
-          website: form.socialLinks?.website || "",
+          tiktok: form.socialLinks?.tiktok || "",
+          viber: form.socialLinks?.viber || "",
+          line: form.socialLinks?.line || "",
+          x: form.socialLinks?.x || "",
+          whatsapp: form.socialLinks?.whatsapp || "",
         },
+
         isProfilePublic: true,
         profileVisibility: "public",
       };
@@ -548,10 +584,7 @@ export default function SettingsPage() {
                   type="number"
                   value={String(form.graduatedYear || "")}
                   onChange={(value) =>
-                    updateField(
-                      "graduatedYear",
-                      value ? Number(value) : ""
-                    )
+                    updateField("graduatedYear", value ? Number(value) : "")
                   }
                 />
 
@@ -608,19 +641,6 @@ export default function SettingsPage() {
                   label={t.address}
                   value={form.contactInfo?.address || ""}
                   onChange={(value) => updateContactField("address", value)}
-                />
-
-                <Input
-                  icon={<FaTelegram />}
-                  label={t.telegram}
-                  value={form.contactInfo?.telegram || ""}
-                  onChange={(value) => updateContactField("telegram", value)}
-                />
-
-                <Input
-                  label={t.viber}
-                  value={form.contactInfo?.viber || ""}
-                  onChange={(value) => updateContactField("viber", value)}
                 />
 
                 <Input
@@ -690,6 +710,41 @@ export default function SettingsPage() {
                         value={experience.location || ""}
                         onChange={(value) =>
                           updateExperience(index, "location", value)
+                        }
+                      />
+
+                      <Input
+                        icon={<FaPhone />}
+                        label={t.phone}
+                        value={experience.phone || ""}
+                        onChange={(value) =>
+                          updateExperience(index, "phone", value)
+                        }
+                      />
+
+                      <Input
+                        icon={<FaEnvelope />}
+                        label={t.email}
+                        value={experience.email || ""}
+                        onChange={(value) =>
+                          updateExperience(index, "email", value)
+                        }
+                      />
+
+                      <Input
+                        label={t.salary}
+                        value={experience.salary || ""}
+                        onChange={(value) =>
+                          updateExperience(index, "salary", value)
+                        }
+                      />
+
+                      <Input
+                        icon={<FaGlobe />}
+                        label={t.website}
+                        value={experience.website || ""}
+                        onChange={(value) =>
+                          updateExperience(index, "website", value)
                         }
                       />
 
@@ -776,17 +831,17 @@ export default function SettingsPage() {
                 />
 
                 <Input
-                  icon={<FaXTwitter />}
-                  label={t.twitter}
-                  value={form.socialLinks?.twitter || ""}
-                  onChange={(value) => updateSocialField("twitter", value)}
+                  icon={<FaInstagram />}
+                  label={t.instagram}
+                  value={form.socialLinks?.instagram || ""}
+                  onChange={(value) => updateSocialField("instagram", value)}
                 />
 
                 <Input
-                  icon={<SiLine />}
-                  label={t.line}
-                  value={form.socialLinks?.line || ""}
-                  onChange={(value) => updateSocialField("line", value)}
+                  icon={<FaYoutube />}
+                  label={t.youtube}
+                  value={form.socialLinks?.youtube || ""}
+                  onChange={(value) => updateSocialField("youtube", value)}
                 />
 
                 <Input
@@ -804,10 +859,38 @@ export default function SettingsPage() {
                 />
 
                 <Input
-                  icon={<FaGlobe />}
-                  label={t.website}
-                  value={form.socialLinks?.website || ""}
-                  onChange={(value) => updateSocialField("website", value)}
+                  icon={<FaTiktok />}
+                  label={t.tiktok}
+                  value={form.socialLinks?.tiktok || ""}
+                  onChange={(value) => updateSocialField("tiktok", value)}
+                />
+
+                <Input
+                  icon={<FaPhone />}
+                  label={t.viber}
+                  value={form.socialLinks?.viber || ""}
+                  onChange={(value) => updateSocialField("viber", value)}
+                />
+
+                <Input
+                  icon={<SiLine />}
+                  label={t.line}
+                  value={form.socialLinks?.line || ""}
+                  onChange={(value) => updateSocialField("line", value)}
+                />
+
+                <Input
+                  icon={<FaXTwitter />}
+                  label={t.x}
+                  value={form.socialLinks?.x || ""}
+                  onChange={(value) => updateSocialField("x", value)}
+                />
+
+                <Input
+                  icon={<FaWhatsapp />}
+                  label={t.whatsapp}
+                  value={form.socialLinks?.whatsapp || ""}
+                  onChange={(value) => updateSocialField("whatsapp", value)}
                 />
               </div>
             </Section>
