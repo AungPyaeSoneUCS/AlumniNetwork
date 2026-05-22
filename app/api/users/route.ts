@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
-import FriendRequest from "@/models/FriendRequest";
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -14,7 +13,9 @@ export async function GET(req: Request) {
 
   await connectDB();
 
-  const currentUser = await User.findOne({ email: session.user.email });
+  const currentUser = await User.findOne({
+    email: session.user.email,
+  }).select("_id");
 
   if (!currentUser) {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -25,16 +26,18 @@ export async function GET(req: Request) {
   const q = searchParams.get("q") || "";
   const year = searchParams.get("year") || "";
   const major = searchParams.get("major") || "";
-  const status = searchParams.get("status") || "";
 
   const query: any = {
     _id: { $ne: currentUser._id },
+    isProfilePublic: true,
   };
 
   if (q) {
     query.$or = [
       { name: { $regex: q, $options: "i" } },
       { email: { $regex: q, $options: "i" } },
+      { batch: { $regex: q, $options: "i" } },
+      { department: { $regex: q, $options: "i" } },
     ];
   }
 
@@ -51,44 +54,14 @@ export async function GET(req: Request) {
     .sort({ createdAt: -1 })
     .lean();
 
-  const requests = await FriendRequest.find({
-    $or: [{ sender: currentUser._id }, { receiver: currentUser._id }],
-  }).lean();
+  const mapped = users.map((user: any) => ({
+    ...user,
+    _id: String(user._id),
+    connectionStatus: "public",
+    requestId: null,
+    isProfilePublic: true,
+    profileVisibility: "public",
+  }));
 
-  const mapped = users.map((user: any) => {
-    const request: any = requests.find(
-      (item: any) =>
-        String(item.sender) === String(user._id) ||
-        String(item.receiver) === String(user._id)
-    );
-
-    let connectionStatus = "none";
-    let requestId = null;
-
-    if (request) {
-      requestId = String(request._id);
-
-      if (request.status === "accepted") {
-        connectionStatus = "connected";
-      } else if (String(request.sender) === String(currentUser._id)) {
-        connectionStatus = "sent";
-      } else {
-        connectionStatus = "received";
-      }
-    }
-
-    return {
-      ...user,
-      _id: String(user._id),
-      connectionStatus,
-      requestId,
-    };
-  });
-
-  const filtered =
-    status && status !== "all"
-      ? mapped.filter((user) => user.connectionStatus === status)
-      : mapped;
-
-  return NextResponse.json(filtered);
+  return NextResponse.json(mapped);
 }
