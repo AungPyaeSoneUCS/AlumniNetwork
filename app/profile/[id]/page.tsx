@@ -43,14 +43,6 @@ type Experience = {
   description?: string;
 };
 
-type Project = {
-  title?: string;
-  description?: string;
-  link?: string;
-  github?: string;
-  technologies?: string[];
-};
-
 const text = {
   en: {
     alumniProfile: "Alumni Profile",
@@ -59,31 +51,23 @@ const text = {
     editProfile: "Edit Profile",
     about: "About",
     noBio: "No bio added yet.",
-    personalContact: "Personal Contact",
-    professionalContact: "Professional Contact",
+    contactInfo: "Contact Information",
     workExperience: "Work Experience",
     noWorkExperience: "No work experience added yet.",
-    skills: "Skills",
-    noSkills: "No skills added yet.",
-    projects: "Projects",
-    noProjects: "No projects added yet.",
     quickContact: "Quick Contact",
     socialLinks: "Social Links",
     phone: "Phone",
     email: "Email",
     address: "Address",
+    telegram: "Telegram",
     company: "Company",
     position: "Position",
     employmentType: "Employment Type",
     location: "Location",
     duration: "Duration",
     description: "Description",
-    workEmail: "Work Email",
-    workPhone: "Work Phone",
     sendEmail: "Send Email",
     callPhone: "Call Phone",
-    viewProject: "View Project",
-    viewGithub: "GitHub",
     notProvided: "Not provided",
     current: "Current",
     unknown: "Unknown",
@@ -96,31 +80,23 @@ const text = {
     editProfile: "ပရိုဖိုင် ပြင်မည်",
     about: "အကြောင်းအရာ",
     noBio: "Bio မထည့်ရသေးပါ။",
-    personalContact: "ကိုယ်ရေးကိုယ်တာ ဆက်သွယ်ရန်",
-    professionalContact: "လုပ်ငန်းဆိုင်ရာ ဆက်သွယ်ရန်",
+    contactInfo: "ဆက်သွယ်ရန် အချက်အလက်",
     workExperience: "လုပ်ငန်း အတွေ့အကြုံ",
     noWorkExperience: "လုပ်ငန်းအတွေ့အကြုံ မထည့်ရသေးပါ။",
-    skills: "ကျွမ်းကျင်မှုများ",
-    noSkills: "Skills မထည့်ရသေးပါ။",
-    projects: "Project များ",
-    noProjects: "Project မထည့်ရသေးပါ။",
     quickContact: "အမြန် ဆက်သွယ်ရန်",
     socialLinks: "Social Links များ",
     phone: "ဖုန်း",
     email: "အီးမေးလ်",
     address: "လိပ်စာ",
+    telegram: "Telegram",
     company: "ကုမ္ပဏီ",
     position: "ရာထူး",
     employmentType: "အလုပ်အမျိုးအစား",
     location: "တည်နေရာ",
     duration: "ကာလ",
     description: "ဖော်ပြချက်",
-    workEmail: "လုပ်ငန်း အီးမေးလ်",
-    workPhone: "လုပ်ငန်း ဖုန်း",
     sendEmail: "အီးမေးလ် ပို့မည်",
     callPhone: "ဖုန်းခေါ်မည်",
-    viewProject: "Project ကြည့်မည်",
-    viewGithub: "GitHub",
     notProvided: "မထည့်ရသေးပါ",
     current: "လက်ရှိ",
     unknown: "မသိရှိပါ",
@@ -138,7 +114,12 @@ export default async function ProfilePage({ params }: Props) {
     ? await User.findOne({ email: session.user.email }).lean()
     : null;
 
-  const user: any = await User.findById(id).select("-password").lean();
+  const user: any = await User.findOne({
+    _id: id,
+    $or: [{ isProfilePublic: true }, { isProfilePublic: { $exists: false } }],
+  })
+    .select("-password -batch -personalContact -professionalContact -skills -projects")
+    .lean();
 
   if (!user) {
     notFound();
@@ -153,9 +134,6 @@ export default async function ProfilePage({ params }: Props) {
   const experiences: Experience[] = Array.isArray(user.experiences)
     ? user.experiences
     : [];
-
-  const skills: string[] = Array.isArray(user.skills) ? user.skills : [];
-  const projects: Project[] = Array.isArray(user.projects) ? user.projects : [];
 
   return (
     <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
@@ -239,15 +217,15 @@ export default async function ProfilePage({ params }: Props) {
                   </p>
                 </SectionCard>
 
-                <SectionCard title={t.personalContact}>
+                <SectionCard title={t.contactInfo}>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <ContactLink
                       icon={<FaPhone />}
                       label={t.phone}
-                      value={user.personalContact?.phone}
+                      value={user.contactInfo?.phone}
                       href={
-                        user.personalContact?.phone
-                          ? `tel:${user.personalContact.phone}`
+                        user.contactInfo?.phone
+                          ? `tel:${user.contactInfo.phone}`
                           : ""
                       }
                       emptyText={t.notProvided}
@@ -256,11 +234,13 @@ export default async function ProfilePage({ params }: Props) {
                     <ContactLink
                       icon={<FaEnvelope />}
                       label={t.email}
-                      value={user.personalContact?.email}
+                      value={user.contactInfo?.email || user.email}
                       href={
-                        user.personalContact?.email
-                          ? `mailto:${user.personalContact.email}`
-                          : ""
+                        user.contactInfo?.email
+                          ? `mailto:${user.contactInfo.email}`
+                          : user.email
+                            ? `mailto:${user.email}`
+                            : ""
                       }
                       emptyText={t.notProvided}
                     />
@@ -268,49 +248,29 @@ export default async function ProfilePage({ params }: Props) {
                     <ContactInfo
                       icon={<FaLocationDot />}
                       label={t.address}
-                      value={user.personalContact?.address}
+                      value={user.contactInfo?.address}
                       emptyText={t.notProvided}
                     />
-                  </div>
-                </SectionCard>
 
-                <SectionCard title={t.professionalContact}>
-                  <div className="grid gap-4 sm:grid-cols-2">
                     <ContactInfo
                       icon={<FaBuilding />}
                       label={t.company}
-                      value={user.professionalContact?.company}
+                      value={user.contactInfo?.company}
                       emptyText={t.notProvided}
                     />
 
                     <ContactInfo
                       icon={<FaUserTie />}
                       label={t.position}
-                      value={user.professionalContact?.position}
+                      value={user.contactInfo?.position}
                       emptyText={t.notProvided}
                     />
 
                     <ContactLink
-                      icon={<FaEnvelope />}
-                      label={t.workEmail}
-                      value={user.professionalContact?.email}
-                      href={
-                        user.professionalContact?.email
-                          ? `mailto:${user.professionalContact.email}`
-                          : ""
-                      }
-                      emptyText={t.notProvided}
-                    />
-
-                    <ContactLink
-                      icon={<FaPhone />}
-                      label={t.workPhone}
-                      value={user.professionalContact?.phone}
-                      href={
-                        user.professionalContact?.phone
-                          ? `tel:${user.professionalContact.phone}`
-                          : ""
-                      }
+                      icon={<FaTelegram />}
+                      label={t.telegram}
+                      value={user.contactInfo?.telegram}
+                      href={user.contactInfo?.telegram || ""}
                       emptyText={t.notProvided}
                     />
                   </div>
@@ -333,30 +293,6 @@ export default async function ProfilePage({ params }: Props) {
                     </div>
                   )}
                 </SectionCard>
-
-                <SectionCard title={t.skills}>
-                  {skills.length === 0 ? (
-                    <p className="font-bold text-slate-500">{t.noSkills}</p>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {skills.map((skill, index) => (
-                        <Badge key={index} text={skill} />
-                      ))}
-                    </div>
-                  )}
-                </SectionCard>
-
-                <SectionCard title={t.projects}>
-                  {projects.length === 0 ? (
-                    <p className="font-bold text-slate-500">{t.noProjects}</p>
-                  ) : (
-                    <div className="space-y-4">
-                      {projects.map((project, index) => (
-                        <ProjectCard key={index} project={project} t={t} />
-                      ))}
-                    </div>
-                  )}
-                </SectionCard>
               </div>
 
               <aside className="space-y-5 lg:col-span-1 lg:space-y-6">
@@ -366,8 +302,8 @@ export default async function ProfilePage({ params }: Props) {
                       icon={<FaEnvelope />}
                       label={t.sendEmail}
                       href={
-                        user.personalContact?.email
-                          ? `mailto:${user.personalContact.email}`
+                        user.contactInfo?.email
+                          ? `mailto:${user.contactInfo.email}`
                           : user.email
                             ? `mailto:${user.email}`
                             : ""
@@ -378,8 +314,8 @@ export default async function ProfilePage({ params }: Props) {
                       icon={<FaPhone />}
                       label={t.callPhone}
                       href={
-                        user.personalContact?.phone
-                          ? `tel:${user.personalContact.phone}`
+                        user.contactInfo?.phone
+                          ? `tel:${user.contactInfo.phone}`
                           : ""
                       }
                     />
@@ -519,59 +455,6 @@ function ExperienceCard({
   );
 }
 
-function ProjectCard({
-  project,
-  t,
-}: {
-  project: Project;
-  t: (typeof text)["en"];
-}) {
-  return (
-    <div className="rounded-[2rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-5 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg">
-      <h3 className="break-words text-xl font-black text-slate-900">
-        {project.title || t.unknown}
-      </h3>
-
-      <p className="mt-3 whitespace-pre-line break-words font-bold leading-7 text-slate-600">
-        {project.description || t.notProvided}
-      </p>
-
-      {Array.isArray(project.technologies) &&
-        project.technologies.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {project.technologies.map((tech, index) => (
-              <Badge key={index} text={tech} />
-            ))}
-          </div>
-        )}
-
-      <div className="mt-4 flex flex-wrap gap-3">
-        {project.link && (
-          <a
-            href={normalizeUrl(project.link)}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-md transition hover:-translate-y-1 hover:shadow-lg"
-          >
-            {t.viewProject}
-          </a>
-        )}
-
-        {project.github && (
-          <a
-            href={normalizeUrl(project.github)}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-          >
-            {t.viewGithub}
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function WorkInfo({
   label,
   value,
@@ -667,8 +550,10 @@ function ContactLink({
 
   return (
     <a
-      href={href}
+      href={normalizeUrl(href)}
       className="block rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg"
+      target={href.startsWith("http") ? "_blank" : undefined}
+      rel={href.startsWith("http") ? "noreferrer" : undefined}
     >
       <div className="flex items-start gap-3">
         <span className="shrink-0 rounded-xl bg-[#94EFEE]/70 p-3 text-[#008B8B]">
