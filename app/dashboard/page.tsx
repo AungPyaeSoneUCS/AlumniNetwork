@@ -4,19 +4,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Users,
-  UserCheck,
-  UserPlus,
-  Send,
-  FolderOpen,
   Activity,
   ArrowRight,
+  Briefcase,
+  FolderOpen,
+  GraduationCap,
+  Settings,
+  Sparkles,
+  User,
+  Users,
 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
-import FriendRequest from "@/models/FriendRequest";
 
 type Lang = "en" | "mm";
 
@@ -26,40 +27,41 @@ const text = {
     welcome: "Welcome",
     alumni: "Alumni",
     subtitle:
-      "Connect with classmates, manage your alumni profile, and grow your professional network.",
+      "View alumni profiles freely, update your profile, and explore the full alumni network.",
     myProfile: "My Profile",
     exploreAlumni: "Explore Alumni",
 
     totalAlumni: "Total Alumni",
-    totalAlumniSubtitle: "Registered alumni profiles",
-    connections: "Connections",
-    connectionsSubtitle: "Accepted alumni connections",
-    incomingRequests: "Incoming Requests",
-    incomingRequestsSubtitle: "Waiting for your response",
-    sentRequests: "Sent Requests",
-    sentRequestsSubtitle: "Waiting for approval",
+    totalAlumniSubtitle: "Public alumni profiles",
+    myBatch: "My Batch",
+    myBatchSubtitle: "Your alumni batch",
+    department: "Department",
+    departmentSubtitle: "Your academic department",
+    profileStatus: "Profile Status",
+    profileStatusSubtitle: "Public profile enabled",
 
     directory: "Directory",
-    directoryDescription: "Find alumni profiles and explore the network.",
-    friendRequests: "Friend Requests",
-    friendRequestsDescription:
-      "Manage incoming and sent connection requests.",
-    connectionsPage: "Connections",
-    connectionsDescription: "View your accepted alumni connections.",
+    directoryDescription: "Browse all alumni profiles without connection limits.",
+    profile: "Profile",
+    profileDescription: "View your public alumni profile.",
     settings: "Settings",
     settingsDescription: "Update your profile and preferences.",
+    careerProfile: "Career Profile",
+    careerProfileDescription: "Add work experience, skills, and projects.",
     openPage: "Open Page",
 
-    recentActivity: "Recent Alumni Activity",
-    noRecentActivity: "No recent alumni activity yet.",
+    recentActivity: "Recent Alumni",
+    noRecentActivity: "No alumni profiles yet.",
     joinedNetwork: "joined the alumni network",
     unknownAlumni: "An alumni",
 
     quickActions: "Quick Actions",
     editProfile: "Edit Profile",
     findAlumni: "Find Alumni",
-    viewRequests: "View Requests",
-    myConnections: "My Connections",
+    viewProfile: "View Profile",
+    completeProfile: "Complete Profile",
+    public: "Public",
+    notProvided: "Not provided",
   },
 
   mm: {
@@ -67,40 +69,43 @@ const text = {
     welcome: "ကြိုဆိုပါတယ်",
     alumni: "ကျောင်းသားဟောင်း",
     subtitle:
-      "သူငယ်ချင်းဟောင်းများနှင့် ချိတ်ဆက်ပါ၊ ပရိုဖိုင်ကို စီမံပါ၊ ပရော်ဖက်ရှင်နယ် Network တည်ဆောက်ပါ။",
+      "ကျောင်းသားဟောင်း ပရိုဖိုင်များကို လွတ်လပ်စွာ ကြည့်နိုင်ပြီး သင့်ပရိုဖိုင်ကို ပြင်ဆင်နိုင်ပါသည်။",
     myProfile: "ကျွန်ုပ်၏ ပရိုဖိုင်",
     exploreAlumni: "ကျောင်းသားဟောင်းများ ရှာဖွေမည်",
 
     totalAlumni: "စုစုပေါင်း ကျောင်းသားဟောင်း",
-    totalAlumniSubtitle: "စာရင်းသွင်းထားသော ပရိုဖိုင်များ",
-    connections: "ချိတ်ဆက်မှုများ",
-    connectionsSubtitle: "လက်ခံပြီးသော ချိတ်ဆက်မှုများ",
-    incomingRequests: "ဝင်လာသော တောင်းဆိုမှုများ",
-    incomingRequestsSubtitle: "သင့်တုံ့ပြန်မှု စောင့်နေသည်",
-    sentRequests: "ပို့ထားသော တောင်းဆိုမှုများ",
-    sentRequestsSubtitle: "လက်ခံမှု စောင့်နေသည်",
+    totalAlumniSubtitle: "Public alumni profiles",
+    myBatch: "ကျွန်ုပ်၏ Batch",
+    myBatchSubtitle: "သင့် Batch",
+    department: "ဌာန",
+    departmentSubtitle: "သင့် ပညာရေးဌာန",
+    profileStatus: "ပရိုဖိုင် အခြေအနေ",
+    profileStatusSubtitle: "Public profile ဖွင့်ထားသည်",
 
     directory: "အဖွဲ့ဝင်စာရင်း",
-    directoryDescription: "ကျောင်းသားဟောင်း ပရိုဖိုင်များကို ရှာဖွေပါ။",
-    friendRequests: "တောင်းဆိုမှုများ",
-    friendRequestsDescription:
-      "ဝင်လာသော/ပို့ထားသော ချိတ်ဆက်မှုများကို စီမံပါ။",
-    connectionsPage: "ချိတ်ဆက်ထားသူများ",
-    connectionsDescription: "လက်ခံပြီးသော ချိတ်ဆက်မှုများကို ကြည့်ပါ။",
+    directoryDescription:
+      "Connection ကန့်သတ်ချက်မရှိဘဲ ကျောင်းသားဟောင်းများကို ကြည့်ရှုပါ။",
+    profile: "ပရိုဖိုင်",
+    profileDescription: "သင့် public alumni profile ကို ကြည့်ပါ။",
     settings: "ဆက်တင်များ",
     settingsDescription: "ပရိုဖိုင်နှင့် preference များကို ပြင်ဆင်ပါ။",
+    careerProfile: "Career Profile",
+    careerProfileDescription:
+      "လုပ်ငန်းအတွေ့အကြုံ၊ skills နှင့် projects များ ထည့်ပါ။",
     openPage: "စာမျက်နှာ ဖွင့်မည်",
 
-    recentActivity: "နောက်ဆုံး လှုပ်ရှားမှုများ",
-    noRecentActivity: "လတ်တလော လှုပ်ရှားမှု မရှိသေးပါ။",
+    recentActivity: "နောက်ဆုံး ကျောင်းသားဟောင်းများ",
+    noRecentActivity: "ကျောင်းသားဟောင်း ပရိုဖိုင် မရှိသေးပါ။",
     joinedNetwork: "သည် ကျောင်းသားဟောင်း ကွန်ယက်သို့ ဝင်ရောက်ခဲ့သည်",
     unknownAlumni: "ကျောင်းသားဟောင်းတစ်ဦး",
 
     quickActions: "အမြန်လုပ်ဆောင်ချက်များ",
     editProfile: "ပရိုဖိုင် ပြင်မည်",
     findAlumni: "ကျောင်းသားဟောင်း ရှာမည်",
-    viewRequests: "တောင်းဆိုမှုများ ကြည့်မည်",
-    myConnections: "ကျွန်ုပ်၏ ချိတ်ဆက်မှုများ",
+    viewProfile: "ပရိုဖိုင် ကြည့်မည်",
+    completeProfile: "ပရိုဖိုင် ဖြည့်မည်",
+    public: "Public",
+    notProvided: "မထည့်ရသေးပါ",
   },
 };
 
@@ -126,34 +131,11 @@ export default async function DashboardPage() {
   const userId = String(currentUser._id);
 
   const totalAlumni = await User.countDocuments({
-    _id: {
-      $ne: currentUser._id,
-    },
-  });
-
-  const connectionsCount = await FriendRequest.countDocuments({
-    status: "accepted",
-    $or: [
-      {
-        sender: currentUser._id,
-      },
-      {
-        receiver: currentUser._id,
-      },
-    ],
-  });
-
-  const pendingRequestsCount = await FriendRequest.countDocuments({
-    status: "pending",
-    receiver: currentUser._id,
-  });
-
-  const sentRequestsCount = await FriendRequest.countDocuments({
-    status: "pending",
-    sender: currentUser._id,
+    isProfilePublic: true,
   });
 
   const recentUsers = await User.find({
+    isProfilePublic: true,
     _id: {
       $ne: currentUser._id,
     },
@@ -161,8 +143,8 @@ export default async function DashboardPage() {
     .sort({
       createdAt: -1,
     })
-    .limit(4)
-    .select("name createdAt")
+    .limit(5)
+    .select("name image department graduatedYear createdAt")
     .lean();
 
   const cards = [
@@ -170,21 +152,25 @@ export default async function DashboardPage() {
       title: t.directory,
       description: t.directoryDescription,
       href: "/directory",
+      icon: Users,
     },
     {
-      title: t.friendRequests,
-      description: t.friendRequestsDescription,
-      href: "/friends",
+      title: t.profile,
+      description: t.profileDescription,
+      href: `/profile/${userId}`,
+      icon: User,
     },
     {
-      title: t.connectionsPage,
-      description: t.connectionsDescription,
-      href: "/connections",
+      title: t.careerProfile,
+      description: t.careerProfileDescription,
+      href: "/settings",
+      icon: Briefcase,
     },
     {
       title: t.settings,
       description: t.settingsDescription,
       href: "/settings",
+      icon: Settings,
     },
   ];
 
@@ -197,7 +183,8 @@ export default async function DashboardPage() {
           <div className="grid lg:min-h-[430px] lg:grid-cols-2">
             <div className="flex items-center bg-white/90 p-4 sm:p-8 lg:p-12">
               <div className="w-full">
-                <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-[#F8FFFF] px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#008B8B] shadow-md sm:px-4 sm:text-xs">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#25C9C8]/40 bg-[#F8FFFF] px-3 py-2 text-[10px] font-black uppercase tracking-widest text-[#008B8B] shadow-md sm:px-4 sm:text-xs">
+                  <Sparkles size={14} />
                   {t.dashboardBadge}
                 </span>
 
@@ -243,30 +230,33 @@ export default async function DashboardPage() {
               <div className="absolute left-10 top-10 h-40 w-40 rounded-full bg-white/25 blur-3xl" />
               <div className="absolute bottom-10 right-10 h-52 w-52 rounded-full bg-white/20 blur-3xl" />
 
-              <div className="relative w-full max-w-md rounded-[1.5rem] border border-[#25C9C8]/30 bg-white/95 p-4 text-black shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6">
+              <div className="relative w-full max-w-md rounded-[1.5rem] border border-white/40 bg-white/95 p-4 text-black shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6">
                 <p className="break-words text-xs font-black uppercase tracking-widest text-black sm:text-sm">
                   UCSH Alumni Network
                 </p>
 
                 <h2 className="mt-4 text-5xl font-black text-black">
-                  {connectionsCount}
+                  {totalAlumni}
                 </h2>
 
                 <p className="mt-2 text-base font-bold leading-7 text-slate-800 sm:text-lg">
-                  {t.connectionsSubtitle}
+                  {t.totalAlumniSubtitle}
                 </p>
 
                 <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4">
                   <HeroMiniCard label={t.totalAlumni} value={totalAlumni} />
                   <HeroMiniCard
-                    label={t.incomingRequests}
-                    value={pendingRequestsCount}
+                    label={t.profileStatus}
+                    value={t.public}
                   />
                   <HeroMiniCard
-                    label={t.sentRequests}
-                    value={sentRequestsCount}
+                    label={t.myBatch}
+                    value={currentUser.batch || t.notProvided}
                   />
-                  <HeroMiniCard label={t.connections} value={connectionsCount} />
+                  <HeroMiniCard
+                    label={t.department}
+                    value={currentUser.department || t.notProvided}
+                  />
                 </div>
               </div>
             </div>
@@ -282,59 +272,37 @@ export default async function DashboardPage() {
           />
 
           <StatCard
-            icon={UserCheck}
-            title={t.connections}
-            value={String(connectionsCount)}
-            subtitle={t.connectionsSubtitle}
+            icon={GraduationCap}
+            title={t.myBatch}
+            value={currentUser.batch || "-"}
+            subtitle={t.myBatchSubtitle}
           />
 
           <StatCard
-            icon={UserPlus}
-            title={t.incomingRequests}
-            value={String(pendingRequestsCount)}
-            subtitle={t.incomingRequestsSubtitle}
+            icon={FolderOpen}
+            title={t.department}
+            value={currentUser.department || "-"}
+            subtitle={t.departmentSubtitle}
           />
 
           <StatCard
-            icon={Send}
-            title={t.sentRequests}
-            value={String(sentRequestsCount)}
-            subtitle={t.sentRequestsSubtitle}
+            icon={Sparkles}
+            title={t.profileStatus}
+            value={t.public}
+            subtitle={t.profileStatusSubtitle}
           />
         </div>
 
         <div className="mt-8 grid gap-5 sm:mt-10 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">
           {cards.map((card) => (
-            <Link
+            <DashboardCard
               key={card.href}
+              title={card.title}
+              description={card.description}
               href={card.href}
-              className="group overflow-hidden rounded-[1.5rem] border border-[#25C9C8]/25 bg-white/95 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem] sm:hover:-translate-y-2"
-            >
-              <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
-
-              <div className="p-5 sm:p-6">
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-lg font-black text-white shadow-lg sm:h-14 sm:w-14 sm:text-xl">
-                  {card.title.charAt(0)}
-                </div>
-
-                <h2 className="mt-5 break-words text-xl font-black text-black sm:text-2xl">
-                  {card.title}
-                </h2>
-
-                <p className="mt-3 text-sm font-bold leading-7 text-slate-700">
-                  {card.description}
-                </p>
-
-                <div className="mt-6 flex items-center font-black text-[#008B8B]">
-                  {t.openPage}
-
-                  <ArrowRight
-                    size={18}
-                    className="ml-2 transition group-hover:translate-x-1"
-                  />
-                </div>
-              </div>
-            </Link>
+              icon={card.icon}
+              openPage={t.openPage}
+            />
           ))}
         </div>
 
@@ -355,18 +323,37 @@ export default async function DashboardPage() {
                 </p>
               ) : (
                 recentUsers.map((user: any) => (
-                  <div
+                  <Link
                     key={String(user._id)}
-                    className="flex items-start gap-4 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm sm:items-center"
+                    href={`/profile/${String(user._id)}`}
+                    className="flex items-center gap-4 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg"
                   >
-                    <div className="mt-2 h-3 w-3 shrink-0 rounded-full bg-[#00BFC4] sm:mt-0" />
+                    <Image
+                      src={user.image || "/avatar.png"}
+                      alt={user.name || t.unknownAlumni}
+                      width={48}
+                      height={48}
+                      className="h-12 w-12 shrink-0 rounded-2xl object-cover"
+                    />
 
-                    <p className="break-words text-sm font-bold text-slate-800 sm:text-base">
-                      {lang === "mm"
-                        ? `${user.name || t.unknownAlumni}${t.joinedNetwork}`
-                        : `${user.name || t.unknownAlumni} ${t.joinedNetwork}`}
-                    </p>
-                  </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-sm font-black text-slate-900 sm:text-base">
+                        {user.name || t.unknownAlumni}
+                      </p>
+
+                      <p className="mt-1 break-words text-xs font-bold text-slate-500 sm:text-sm">
+                        {user.department || t.notProvided}
+                        {user.graduatedYear
+                          ? ` • ${user.graduatedYear}`
+                          : ""}
+                      </p>
+                    </div>
+
+                    <ArrowRight
+                      size={18}
+                      className="shrink-0 text-[#008B8B]"
+                    />
+                  </Link>
                 ))
               )}
             </div>
@@ -382,11 +369,10 @@ export default async function DashboardPage() {
             </div>
 
             <div className="mt-5 space-y-3 sm:mt-6">
-              <QuickLink href={`/profile/${userId}`} label={t.myProfile} />
+              <QuickLink href={`/profile/${userId}`} label={t.viewProfile} />
               <QuickLink href="/settings" label={t.editProfile} />
               <QuickLink href="/directory" label={t.findAlumni} />
-              <QuickLink href="/friends" label={t.viewRequests} />
-              <QuickLink href="/connections" label={t.myConnections} />
+              <QuickLink href="/settings" label={t.completeProfile} />
             </div>
           </div>
         </div>
@@ -400,16 +386,62 @@ function HeroMiniCard({
   value,
 }: {
   label: string;
-  value: number;
+  value: string | number;
 }) {
   return (
     <div className="rounded-2xl border border-[#25C9C8]/30 bg-white/95 p-3 shadow-lg backdrop-blur sm:p-4">
-      <p className="text-2xl font-black text-black">{value}</p>
+      <p className="truncate text-2xl font-black text-black">{value}</p>
 
       <p className="mt-1 break-words text-xs font-bold leading-5 text-slate-800">
         {label}
       </p>
     </div>
+  );
+}
+
+function DashboardCard({
+  title,
+  description,
+  href,
+  icon: Icon,
+  openPage,
+}: {
+  title: string;
+  description: string;
+  href: string;
+  icon: any;
+  openPage: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group overflow-hidden rounded-[1.5rem] border border-[#25C9C8]/25 bg-white/95 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem] sm:hover:-translate-y-2"
+    >
+      <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+
+      <div className="p-5 sm:p-6">
+        <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg transition group-hover:scale-110 sm:h-14 sm:w-14">
+          <Icon size={24} />
+        </div>
+
+        <h2 className="mt-5 break-words text-xl font-black text-black sm:text-2xl">
+          {title}
+        </h2>
+
+        <p className="mt-3 text-sm font-bold leading-7 text-slate-700">
+          {description}
+        </p>
+
+        <div className="mt-6 flex items-center font-black text-[#008B8B]">
+          {openPage}
+
+          <ArrowRight
+            size={18}
+            className="ml-2 transition group-hover:translate-x-1"
+          />
+        </div>
+      </div>
+    </Link>
   );
 }
 
@@ -440,7 +472,9 @@ function StatCard({
         {title}
       </p>
 
-      <h2 className="mt-3 text-5xl font-black text-black">{value}</h2>
+      <h2 className="mt-3 break-words text-4xl font-black text-black sm:text-5xl">
+        {value}
+      </h2>
 
       <p className="mt-2 text-sm font-bold leading-6 text-slate-700">
         {subtitle}
