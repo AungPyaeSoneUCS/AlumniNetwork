@@ -11,7 +11,7 @@ import {
   GraduationCap,
   Settings,
   Sparkles,
-  User,
+  User as UserIcon,
   Users,
 } from "lucide-react";
 
