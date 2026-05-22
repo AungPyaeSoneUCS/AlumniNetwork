@@ -3,7 +3,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   FaBriefcase,
@@ -26,7 +26,7 @@ import { SiLine } from "react-icons/si";
 
 import { useI18n } from "@/components/providers";
 
-type Major = "" | "Computer Science" | "Computer Technology";
+type Degree = "" | "B.C.Sc" | "B.C.Tech" | "M.C.Sc" | "M.C.Tech" | "D.C.Sc" | "M.I.Sc" | "Ph.D";
 
 type Experience = {
   company?: string;
@@ -50,8 +50,7 @@ type ProfileData = {
   image?: string;
   bio?: string;
   graduatedYear?: number | "";
-  department?: Major;
-
+  department?: Degree;
   contactInfo?: {
     phone?: string;
     email?: string;
@@ -59,9 +58,7 @@ type ProfileData = {
     company?: string;
     position?: string;
   };
-
   experiences?: Experience[];
-
   socialLinks?: {
     facebook?: string;
     telegram?: string;
@@ -77,6 +74,57 @@ type ProfileData = {
   };
 };
 
+const degrees: Degree[] = [
+  "",
+  "B.C.Sc",
+  "B.C.Tech",
+  "M.C.Sc",
+  "M.C.Tech",
+  "D.C.Sc",
+  "M.I.Sc",
+  "Ph.D",
+];
+
+const employmentTypes = [
+  "",
+  "Full-Time",
+  "Part-Time",
+  "Freelance",
+  "Internship",
+  "Contract",
+  "Remote",
+  "Hybrid",
+  "Temporary",
+  "Volunteer",
+  "Self-Employed",
+];
+
+function buildSalaryOptions() {
+  const options = ["", "Under 300,000"];
+
+  for (let start = 300000; start < 10000000; start += 200000) {
+    const end = start + 200000;
+    options.push(`${start.toLocaleString()} - ${end.toLocaleString()}`);
+  }
+
+  options.push("Upper 10,000,000");
+  return options;
+}
+
+const socialPrefixes = {
+  facebook: "facebook.com/",
+  telegram: "t.me/",
+  instagram: "instagram.com/",
+  youtube: "youtube.com/@",
+  linkedin: "linkedin.com/in/",
+  github: "github.com/",
+  tiktok: "tiktok.com/@",
+  viber: "viber://chat?number=",
+  line: "line.me/R/ti/p/@",
+  x: "x.com/",
+  whatsapp: "wa.me/",
+};
+
 const text = {
   en: {
     title: "Profile Settings",
@@ -88,36 +136,33 @@ const text = {
     saving: "Saving...",
     saveChanges: "Save Changes",
     uploadPhoto: "Upload Photo",
-
     profileInfo: "Profile Information",
     contactInfo: "Contact Information",
     workExperience: "Work Experience",
     socialLinks: "Social Links",
-
     fullName: "Full Name",
     email: "Email",
     graduatedYear: "Graduated Year",
-    department: "Department",
-    selectDepartment: "Select department",
+    degree: "Degree",
+    selectDegree: "Select degree",
     bio: "Bio",
     bioPlaceholder: "Tell alumni about yourself...",
-
     phone: "Phone",
     address: "Address",
     company: "Company",
     position: "Position",
-
     addExperience: "Add Experience",
     remove: "Remove",
     employmentType: "Employment Type",
     location: "Location",
+    companyPhone: "Company Phone",
+    companyMail: "Company Mail",
     salary: "Salary",
     website: "Website",
     startDate: "Start Date",
     endDate: "End Date",
     currentJob: "I currently work here",
     description: "Description",
-
     facebook: "Facebook",
     telegram: "Telegram",
     instagram: "Instagram",
@@ -141,36 +186,33 @@ const text = {
     saving: "သိမ်းနေသည်...",
     saveChanges: "ပြောင်းလဲမှု သိမ်းမည်",
     uploadPhoto: "ပုံတင်မည်",
-
     profileInfo: "ပရိုဖိုင် အချက်အလက်",
     contactInfo: "ဆက်သွယ်ရန် အချက်အလက်",
     workExperience: "အလုပ်အတွေ့အကြုံ",
     socialLinks: "Social Links",
-
     fullName: "အမည်",
     email: "Email",
     graduatedYear: "ဘွဲ့ရနှစ်",
-    department: "ဌာန",
-    selectDepartment: "ဌာန ရွေးမည်",
+    degree: "Degree",
+    selectDegree: "Degree ရွေးမည်",
     bio: "Bio",
     bioPlaceholder: "သင့်အကြောင်း ရေးပါ...",
-
     phone: "ဖုန်း",
     address: "လိပ်စာ",
     company: "ကုမ္ပဏီ",
     position: "ရာထူး",
-
     addExperience: "အတွေ့အကြုံ ထည့်မည်",
     remove: "ဖယ်မည်",
     employmentType: "အလုပ်အမျိုးအစား",
     location: "တည်နေရာ",
+    companyPhone: "Company Phone",
+    companyMail: "Company Mail",
     salary: "လစာ",
     website: "Website",
     startDate: "စတင်သည့်ရက်",
     endDate: "ပြီးဆုံးသည့်ရက်",
     currentJob: "လက်ရှိ အလုပ်လုပ်နေသည်",
     description: "ဖော်ပြချက်",
-
     facebook: "Facebook",
     telegram: "Telegram",
     instagram: "Instagram",
@@ -221,6 +263,16 @@ export default function SettingsPage() {
   const t = text[currentLang];
 
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const salaryOptions = useMemo(() => buildSalaryOptions(), []);
+
+  const currentYear = new Date().getFullYear();
+  const yearOptions = useMemo(() => {
+    const years = [];
+    for (let year = currentYear; year >= 2000; year--) {
+      years.push(year);
+    }
+    return years;
+  }, [currentYear]);
 
   const [form, setForm] = useState<ProfileData>(emptyProfile);
   const [loading, setLoading] = useState(true);
@@ -237,9 +289,7 @@ export default function SettingsPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/me", {
-        cache: "no-store",
-      });
+      const res = await fetch("/api/me", { cache: "no-store" });
 
       if (res.status === 401) {
         window.location.href = "/login";
@@ -302,7 +352,7 @@ export default function SettingsPage() {
       ...prev,
       socialLinks: {
         ...prev.socialLinks,
-        [key]: value,
+        [key]: cleanUsername(value),
       },
     }));
   }
@@ -380,7 +430,6 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error("Upload failed");
 
       const data = await res.json();
-
       updateField("image", data.image || data.url || "");
     } catch {
       setError(t.photoUploadFailed);
@@ -433,17 +482,17 @@ export default function SettingsPage() {
         })),
 
         socialLinks: {
-          facebook: form.socialLinks?.facebook || "",
-          telegram: form.socialLinks?.telegram || "",
-          instagram: form.socialLinks?.instagram || "",
-          youtube: form.socialLinks?.youtube || "",
-          linkedin: form.socialLinks?.linkedin || "",
-          github: form.socialLinks?.github || "",
-          tiktok: form.socialLinks?.tiktok || "",
-          viber: form.socialLinks?.viber || "",
-          line: form.socialLinks?.line || "",
-          x: form.socialLinks?.x || "",
-          whatsapp: form.socialLinks?.whatsapp || "",
+          facebook: cleanUsername(form.socialLinks?.facebook || ""),
+          telegram: cleanUsername(form.socialLinks?.telegram || ""),
+          instagram: cleanUsername(form.socialLinks?.instagram || ""),
+          youtube: cleanUsername(form.socialLinks?.youtube || ""),
+          linkedin: cleanUsername(form.socialLinks?.linkedin || ""),
+          github: cleanUsername(form.socialLinks?.github || ""),
+          tiktok: cleanUsername(form.socialLinks?.tiktok || ""),
+          viber: cleanUsername(form.socialLinks?.viber || ""),
+          line: cleanUsername(form.socialLinks?.line || ""),
+          x: cleanUsername(form.socialLinks?.x || ""),
+          whatsapp: cleanUsername(form.socialLinks?.whatsapp || ""),
         },
 
         isProfilePublic: true,
@@ -491,7 +540,6 @@ export default function SettingsPage() {
     return (
       <section className="mm relative flex min-h-screen items-center justify-center overflow-hidden bg-[#94EFEE] px-4 py-10">
         <GradientBackground />
-
         <div className="relative z-10 rounded-[2rem] border border-white/60 bg-white/85 p-8 text-center shadow-xl backdrop-blur-xl">
           <p className="text-xl font-black text-[#008B8B]">{t.loading}</p>
         </div>
@@ -579,36 +627,46 @@ export default function SettingsPage() {
 
                 <Input label={t.email} value={form.email || ""} disabled />
 
-                <Input
-                  label={t.graduatedYear}
-                  type="number"
-                  value={String(form.graduatedYear || "")}
-                  onChange={(value) =>
-                    updateField("graduatedYear", value ? Number(value) : "")
-                  }
-                />
-
                 <div>
-                  <Label>{t.department}</Label>
-
+                  <Label>{t.graduatedYear}</Label>
                   <select
-                    value={form.department || ""}
+                    value={form.graduatedYear || ""}
                     onChange={(event) =>
-                      updateField("department", event.target.value as Major)
+                      updateField(
+                        "graduatedYear",
+                        event.target.value ? Number(event.target.value) : ""
+                      )
                     }
                     className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
                   >
-                    <option value="">{t.selectDepartment}</option>
-                    <option value="Computer Science">Computer Science</option>
-                    <option value="Computer Technology">
-                      Computer Technology
-                    </option>
+                    <option value="">{t.graduatedYear}</option>
+                    {yearOptions.map((year) => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <Label>{t.degree}</Label>
+                  <select
+                    value={form.department || ""}
+                    onChange={(event) =>
+                      updateField("department", event.target.value as Degree)
+                    }
+                    className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                  >
+                    {degrees.map((degree) => (
+                      <option key={degree || "empty"} value={degree}>
+                        {degree || t.selectDegree}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 <div className="sm:col-span-2">
                   <Label>{t.bio}</Label>
-
                   <textarea
                     value={form.bio || ""}
                     onChange={(event) => updateField("bio", event.target.value)}
@@ -697,13 +755,26 @@ export default function SettingsPage() {
                         }
                       />
 
-                      <Input
-                        label={t.employmentType}
-                        value={experience.employmentType || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "employmentType", value)
-                        }
-                      />
+                      <div>
+                        <Label>{t.employmentType}</Label>
+                        <select
+                          value={experience.employmentType || ""}
+                          onChange={(event) =>
+                            updateExperience(
+                              index,
+                              "employmentType",
+                              event.target.value
+                            )
+                          }
+                          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                        >
+                          {employmentTypes.map((type) => (
+                            <option key={type || "empty"} value={type}>
+                              {type || t.employmentType}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
                       <Input
                         label={t.location}
@@ -715,7 +786,7 @@ export default function SettingsPage() {
 
                       <Input
                         icon={<FaPhone />}
-                        label={t.phone}
+                        label={t.companyPhone}
                         value={experience.phone || ""}
                         onChange={(value) =>
                           updateExperience(index, "phone", value)
@@ -724,20 +795,29 @@ export default function SettingsPage() {
 
                       <Input
                         icon={<FaEnvelope />}
-                        label={t.email}
+                        label={t.companyMail}
                         value={experience.email || ""}
                         onChange={(value) =>
                           updateExperience(index, "email", value)
                         }
                       />
 
-                      <Input
-                        label={t.salary}
-                        value={experience.salary || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "salary", value)
-                        }
-                      />
+                      <div>
+                        <Label>{t.salary}</Label>
+                        <select
+                          value={experience.salary || ""}
+                          onChange={(event) =>
+                            updateExperience(index, "salary", event.target.value)
+                          }
+                          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                        >
+                          {salaryOptions.map((salary) => (
+                            <option key={salary || "empty"} value={salary}>
+                              {salary || t.salary}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
                       <Input
                         icon={<FaGlobe />}
@@ -784,7 +864,6 @@ export default function SettingsPage() {
 
                       <div className="sm:col-span-2">
                         <Label>{t.description}</Label>
-
                         <textarea
                           value={experience.description || ""}
                           onChange={(event) =>
@@ -816,79 +895,90 @@ export default function SettingsPage() {
           <aside className="space-y-6">
             <Section title={t.socialLinks}>
               <div className="space-y-4">
-                <Input
+                <SocialInput
                   icon={<FaFacebook />}
                   label={t.facebook}
+                  prefix={socialPrefixes.facebook}
                   value={form.socialLinks?.facebook || ""}
                   onChange={(value) => updateSocialField("facebook", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaTelegram />}
                   label={t.telegram}
+                  prefix={socialPrefixes.telegram}
                   value={form.socialLinks?.telegram || ""}
                   onChange={(value) => updateSocialField("telegram", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaInstagram />}
                   label={t.instagram}
+                  prefix={socialPrefixes.instagram}
                   value={form.socialLinks?.instagram || ""}
                   onChange={(value) => updateSocialField("instagram", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaYoutube />}
                   label={t.youtube}
+                  prefix={socialPrefixes.youtube}
                   value={form.socialLinks?.youtube || ""}
                   onChange={(value) => updateSocialField("youtube", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaLinkedin />}
                   label={t.linkedin}
+                  prefix={socialPrefixes.linkedin}
                   value={form.socialLinks?.linkedin || ""}
                   onChange={(value) => updateSocialField("linkedin", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaGithub />}
                   label={t.github}
+                  prefix={socialPrefixes.github}
                   value={form.socialLinks?.github || ""}
                   onChange={(value) => updateSocialField("github", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaTiktok />}
                   label={t.tiktok}
+                  prefix={socialPrefixes.tiktok}
                   value={form.socialLinks?.tiktok || ""}
                   onChange={(value) => updateSocialField("tiktok", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaPhone />}
                   label={t.viber}
+                  prefix={socialPrefixes.viber}
                   value={form.socialLinks?.viber || ""}
                   onChange={(value) => updateSocialField("viber", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<SiLine />}
                   label={t.line}
+                  prefix={socialPrefixes.line}
                   value={form.socialLinks?.line || ""}
                   onChange={(value) => updateSocialField("line", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaXTwitter />}
                   label={t.x}
+                  prefix={socialPrefixes.x}
                   value={form.socialLinks?.x || ""}
                   onChange={(value) => updateSocialField("x", value)}
                 />
 
-                <Input
+                <SocialInput
                   icon={<FaWhatsapp />}
                   label={t.whatsapp}
+                  prefix={socialPrefixes.whatsapp}
                   value={form.socialLinks?.whatsapp || ""}
                   onChange={(value) => updateSocialField("whatsapp", value)}
                 />
@@ -917,13 +1007,19 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-[1.5rem] border border-white/60 bg-white/90 p-5 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6">
-      <h2 className="mb-5 break-words text-2xl font-black text-slate-950">
-        {title}
-      </h2>
+    <details className="group rounded-[1.5rem] border border-white/60 bg-white/90 p-5 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+        <h2 className="break-words text-2xl font-black text-slate-950">
+          {title}
+        </h2>
 
-      {children}
-    </section>
+        <span className="rounded-2xl bg-[#94EFEE]/70 px-4 py-2 text-sm font-black text-[#008B8B] transition group-open:rotate-180">
+          ↓
+        </span>
+      </summary>
+
+      <div className="mt-5">{children}</div>
+    </details>
   );
 }
 
@@ -973,6 +1069,61 @@ function Input({
       </div>
     </div>
   );
+}
+
+function SocialInput({
+  label,
+  prefix,
+  value,
+  onChange,
+  icon,
+}: {
+  label: string;
+  prefix: string;
+  value: string;
+  onChange: (value: string) => void;
+  icon: React.ReactNode;
+}) {
+  return (
+    <div>
+      <Label>{label}</Label>
+
+      <div className="flex overflow-hidden rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] focus-within:border-[#00BFC4] focus-within:ring-4 focus-within:ring-[#00BFC4]/10">
+        <span className="flex items-center gap-2 border-r border-[#25C9C8]/20 bg-white px-3 text-xs font-black text-[#008B8B]">
+          {icon}
+          <span className="hidden sm:inline">{prefix}</span>
+        </span>
+
+        <input
+          type="text"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="username only"
+          className="min-w-0 flex-1 bg-transparent px-4 py-3 font-bold outline-none"
+        />
+      </div>
+    </div>
+  );
+}
+
+function cleanUsername(value: string) {
+  return value
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/^facebook\.com\//i, "")
+    .replace(/^t\.me\//i, "")
+    .replace(/^instagram\.com\//i, "")
+    .replace(/^youtube\.com\/@?/i, "")
+    .replace(/^linkedin\.com\/in\//i, "")
+    .replace(/^github\.com\//i, "")
+    .replace(/^tiktok\.com\/@?/i, "")
+    .replace(/^x\.com\//i, "")
+    .replace(/^twitter\.com\//i, "")
+    .replace(/^wa\.me\//i, "")
+    .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
+    .replace(/^@/, "")
+    .replace(/\/$/, "");
 }
 
 function GradientBackground() {
