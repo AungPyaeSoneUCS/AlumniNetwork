@@ -148,31 +148,31 @@ export default async function DashboardPage() {
     .lean();
 
   const cards = [
-    {
-      title: t.directory,
-      description: t.directoryDescription,
-      href: "/directory",
-      icon: Users,
-    },
-    {
-      title: t.profile,
-      description: t.profileDescription,
-      href: `/profile/${userId}`,
-      icon: User,
-    },
-    {
-      title: t.careerProfile,
-      description: t.careerProfileDescription,
-      href: "/settings",
-      icon: Briefcase,
-    },
-    {
-      title: t.settings,
-      description: t.settingsDescription,
-      href: "/settings",
-      icon: Settings,
-    },
-  ];
+  {
+    title: t.directory,
+    description: t.directoryDescription,
+    href: "/directory",
+    icon: Users,
+  },
+  {
+    title: t.profile,
+    description: t.profileDescription,
+    href: `/profile/${userId}`,
+    icon: UserIcon,
+  },
+  {
+    title: t.careerProfile,
+    description: t.careerProfileDescription,
+    href: "/settings",
+    icon: Briefcase,
+  },
+  {
+    title: t.settings,
+    description: t.settingsDescription,
+    href: "/settings",
+    icon: Settings,
+  },
+];
 
   return (
     <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
