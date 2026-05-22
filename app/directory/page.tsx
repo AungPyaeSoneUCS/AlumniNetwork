@@ -2,6 +2,7 @@
 
 "use client";
 
+import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,8 +22,12 @@ type User = {
   email: string;
   image?: string;
   bio?: string;
-  graduatedYear?: number;
+  graduatedYear?: number | null;
   department?: string;
+  contactInfo?: {
+    company?: string;
+    position?: string;
+  };
   socialLinks?: {
     facebook?: string;
     telegram?: string;
@@ -33,7 +38,11 @@ type User = {
 
 const text = {
   en: {
-    search: "Search name or email...",
+    badge: "Alumni Directory",
+    title: "Explore Alumni",
+    subtitle:
+      "Browse all public alumni profiles freely. Search by name, email, department, company, or position.",
+    search: "Search name, email, company...",
     allMajors: "All Majors",
     allYears: "All Years",
     cs: "Computer Science",
@@ -41,15 +50,23 @@ const text = {
     loading: "Loading alumni directory...",
     empty: "No alumni found",
     emptyText: "Try another search or filter.",
-    classOf: "Batch of",
+    classOf: "Class of",
     noBio: "No bio added yet.",
     viewProfile: "View Profile",
     clear: "Clear Filters",
     publicProfile: "Public Profile",
+    department: "Department",
+    graduatedYear: "Graduated Year",
+    totalAlumni: "Total Alumni",
+    notProvided: "Not provided",
   },
 
   mm: {
-    search: "အမည် သို့မဟုတ် Email ဖြင့် ရှာမည်...",
+    badge: "ကျောင်းသားဟောင်း စာရင်း",
+    title: "ကျောင်းသားဟောင်းများ ရှာဖွေမည်",
+    subtitle:
+      "Public alumni profiles များကို လွတ်လပ်စွာ ကြည့်ရှုနိုင်ပါသည်။ အမည်၊ email၊ ဌာန၊ company သို့မဟုတ် position ဖြင့် ရှာနိုင်ပါသည်။",
+    search: "အမည်၊ Email၊ Company ဖြင့် ရှာမည်...",
     allMajors: "မေဂျာ အားလုံး",
     allYears: "ဘွဲ့ရနှစ် အားလုံး",
     cs: "Computer Science",
@@ -62,6 +79,10 @@ const text = {
     viewProfile: "ပရိုဖိုင် ကြည့်မည်",
     clear: "Filter ရှင်းမည်",
     publicProfile: "Public Profile",
+    department: "ဌာန",
+    graduatedYear: "ဘွဲ့ရနှစ်",
+    totalAlumni: "စုစုပေါင်း",
+    notProvided: "မထည့်ရသေးပါ",
   },
 };
 
@@ -110,7 +131,8 @@ export default function DirectoryPage() {
       const data = await res.json();
 
       setUsers(Array.isArray(data) ? data : []);
-    } catch {
+    } catch (error) {
+      console.error("Load users failed:", error);
       setUsers([]);
     } finally {
       setLoading(false);
@@ -134,7 +156,8 @@ export default function DirectoryPage() {
         .filter(Boolean) as number[];
 
       setAllYears([...new Set(years)].sort((a, b) => b - a));
-    } catch {
+    } catch (error) {
+      console.error("Load years failed:", error);
       setAllYears([]);
     }
   }
@@ -160,6 +183,48 @@ export default function DirectoryPage() {
       <GradientBackground />
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
+        <div className="mb-6 overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/85 shadow-2xl backdrop-blur-xl sm:mb-8 sm:rounded-[2.5rem]">
+          <div className="grid lg:grid-cols-[1.2fr_0.8fr]">
+            <div className="p-5 sm:p-8 lg:p-10">
+              <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-[#F8FFFF] px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#008B8B] shadow-md sm:text-xs">
+                {t.badge}
+              </span>
+
+              <h1 className="mt-5 break-words text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
+                {t.title}
+              </h1>
+
+              <p className="mt-4 max-w-3xl text-sm font-bold leading-7 text-slate-700 sm:text-base sm:leading-8">
+                {t.subtitle}
+              </p>
+            </div>
+
+            <div className="relative flex items-center justify-center bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] p-5 sm:p-8">
+              <div className="absolute left-8 top-8 h-32 w-32 rounded-full bg-white/25 blur-3xl" />
+              <div className="absolute bottom-8 right-8 h-44 w-44 rounded-full bg-white/20 blur-3xl" />
+
+              <div className="relative w-full rounded-[1.5rem] border border-white/40 bg-white/95 p-5 shadow-2xl sm:rounded-[2rem] sm:p-6">
+                <p className="text-xs font-black uppercase tracking-widest text-slate-500">
+                  UCSH Alumni Network
+                </p>
+
+                <h2 className="mt-3 text-5xl font-black text-slate-950">
+                  {users.length}
+                </h2>
+
+                <p className="mt-2 font-bold text-slate-700">
+                  {t.totalAlumni}
+                </p>
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <MiniInfo label={t.department} value={major || t.allMajors} />
+                  <MiniInfo label={t.graduatedYear} value={year || t.allYears} />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-10 sm:rounded-[2rem] sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
             <div className="relative sm:col-span-2 lg:col-span-1">
@@ -265,6 +330,10 @@ export default function DirectoryPage() {
                           {t.classOf} {user.graduatedYear}
                         </Tag>
                       )}
+
+                      {user.contactInfo?.position && (
+                        <Tag>{user.contactInfo.position}</Tag>
+                      )}
                     </div>
 
                     <SocialIcons links={user.socialLinks} />
@@ -289,6 +358,15 @@ export default function DirectoryPage() {
         )}
       </div>
     </section>
+  );
+}
+
+function MiniInfo({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] p-3 shadow-sm">
+      <p className="truncate text-sm font-black text-slate-900">{value}</p>
+      <p className="mt-1 text-xs font-bold text-slate-500">{label}</p>
+    </div>
   );
 }
 
@@ -347,7 +425,7 @@ function GradientBackground() {
       <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
       <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
       <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
+      <div className="absolute left-1/3 top-1/3 -z-10 h-80 w-80 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
       <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8] sm:h-4" />
     </>
   );
