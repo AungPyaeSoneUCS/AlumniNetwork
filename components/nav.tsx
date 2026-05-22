@@ -2,10 +2,11 @@
 
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
-import { Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Menu, UserCircle, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useI18n } from "@/components/providers";
@@ -15,23 +16,29 @@ const navText = {
     brand: "Alumni Network",
     dashboard: "Dashboard",
     directory: "Directory",
-    requests: "Requests",
     register: "Register",
     login: "Login",
     logout: "Logout",
+    profile: "Profile",
     pleaseWait: "Please wait...",
   },
 
   mm: {
-    brand: "ကျောင်းသားဟောင်းများ   ကွန်ယက်",
+    brand: "ကျောင်းသားဟောင်းများ ကွန်ယက်",
     dashboard: "ဒက်ရှ်ဘုတ်",
     directory: "အဖွဲ့ဝင်စာရင်း",
-    requests: "တောင်းဆိုမှုများ",
     register: "စာရင်းသွင်းမည်",
     login: "ဝင်မည်",
     logout: "ထွက်မည်",
+    profile: "ပရိုဖိုင်",
     pleaseWait: "ခဏစောင့်ပါ...",
   },
+};
+
+type MeUser = {
+  _id?: string;
+  name?: string;
+  image?: string;
 };
 
 export default function Nav() {
@@ -42,9 +49,9 @@ export default function Nav() {
 
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [me, setMe] = useState<MeUser | null>(null);
 
   const currentLang = lang === "mm" ? "mm" : "en";
-
   const t = navText[currentLang];
 
   const links = [
@@ -52,21 +59,45 @@ export default function Nav() {
       href: "/dashboard",
       label: t.dashboard,
     },
-
     {
       href: "/directory",
       label: t.directory,
     },
-
-    {
-      href: "/friends",
-      label: t.requests,
-    },
   ];
+
+  const profileHref = me?._id ? `/profile/${me._id}` : "/settings";
+
+  useEffect(() => {
+    if (!data?.user) {
+      setMe(null);
+      return;
+    }
+
+    async function loadMe() {
+      try {
+        const res = await fetch("/api/me", {
+          cache: "no-store",
+        });
+
+        if (!res.ok) return;
+
+        const user = await res.json();
+
+        setMe({
+          _id: user._id,
+          name: user.name,
+          image: user.image,
+        });
+      } catch (error) {
+        console.error("Load current user failed:", error);
+      }
+    }
+
+    loadMe();
+  }, [data?.user]);
 
   async function toggleLang() {
     await setLang(currentLang === "en" ? "mm" : "en");
-
     router.refresh();
   }
 
@@ -123,6 +154,26 @@ export default function Nav() {
               {currentLang === "en" ? "မြန်မာ" : "EN"}
             </button>
 
+            {data?.user && (
+              <Link
+                href={profileHref}
+                title={t.profile}
+                className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white text-[#008B8B] shadow-md transition hover:scale-105"
+              >
+                {me?.image || data.user.image ? (
+                  <Image
+                    src={me?.image || data.user.image || "/avatar.png"}
+                    alt={me?.name || data.user.name || t.profile}
+                    width={40}
+                    height={40}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <UserCircle size={26} />
+                )}
+              </Link>
+            )}
+
             {data?.user ? (
               <>
                 <button
@@ -176,6 +227,15 @@ export default function Nav() {
                   {link.label}
                 </Link>
               ))}
+
+              <Link
+                href={profileHref}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+              >
+                <UserCircle size={20} />
+                {t.profile}
+              </Link>
 
               <button
                 type="button"
