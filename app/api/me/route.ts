@@ -1,3 +1,5 @@
+// file: app/api/me/route.ts
+
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -16,12 +18,24 @@ const ExperienceSchema = z.object({
   description: z.string().optional(),
 });
 
-const ProjectSchema = z.object({
-  title: z.string().optional(),
-  description: z.string().optional(),
-  link: z.string().optional(),
+const ContactInfoSchema = z.object({
+  phone: z.string().optional(),
+  email: z.string().optional(),
+  address: z.string().optional(),
+  telegram: z.string().optional(),
+  viber: z.string().optional(),
+  company: z.string().optional(),
+  position: z.string().optional(),
+});
+
+const SocialLinksSchema = z.object({
+  facebook: z.string().optional(),
+  telegram: z.string().optional(),
+  twitter: z.string().optional(),
+  line: z.string().optional(),
+  linkedin: z.string().optional(),
   github: z.string().optional(),
-  technologies: z.array(z.string()).optional(),
+  website: z.string().optional(),
 });
 
 const ProfileSchema = z.object({
@@ -34,40 +48,9 @@ const ProfileSchema = z.object({
     .enum(["Computer Science", "Computer Technology", ""])
     .optional(),
 
-  batch: z.string().optional(),
-
-  personalContact: z
-    .object({
-      phone: z.string().optional(),
-      email: z.string().optional(),
-      address: z.string().optional(),
-    })
-    .optional(),
-
-  professionalContact: z
-    .object({
-      company: z.string().optional(),
-      position: z.string().optional(),
-      email: z.string().optional(),
-      phone: z.string().optional(),
-    })
-    .optional(),
-
+  contactInfo: ContactInfoSchema.optional(),
   experiences: z.array(ExperienceSchema).optional(),
-  skills: z.array(z.string()).optional(),
-  projects: z.array(ProjectSchema).optional(),
-
-  socialLinks: z
-    .object({
-      facebook: z.string().optional(),
-      telegram: z.string().optional(),
-      twitter: z.string().optional(),
-      line: z.string().optional(),
-      linkedin: z.string().optional(),
-      github: z.string().optional(),
-      website: z.string().optional(),
-    })
-    .optional(),
+  socialLinks: SocialLinksSchema.optional(),
 
   isProfilePublic: z.boolean().optional(),
   profileVisibility: z.enum(["public"]).optional(),
@@ -82,15 +65,19 @@ function removeBase64Image(image?: string) {
   return image;
 }
 
-function cleanSocialLinks(socialLinks?: {
-  facebook?: string;
-  telegram?: string;
-  twitter?: string;
-  line?: string;
-  linkedin?: string;
-  github?: string;
-  website?: string;
-}) {
+function cleanContactInfo(contactInfo?: z.infer<typeof ContactInfoSchema>) {
+  return {
+    phone: contactInfo?.phone || "",
+    email: contactInfo?.email || "",
+    address: contactInfo?.address || "",
+    telegram: contactInfo?.telegram || "",
+    viber: contactInfo?.viber || "",
+    company: contactInfo?.company || "",
+    position: contactInfo?.position || "",
+  };
+}
+
+function cleanSocialLinks(socialLinks?: z.infer<typeof SocialLinksSchema>) {
   return {
     facebook: socialLinks?.facebook || "",
     telegram: socialLinks?.telegram || "",
@@ -128,53 +115,23 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
     );
 }
 
-function cleanSkills(skills?: string[]) {
-  if (!Array.isArray(skills)) return [];
-
-  return skills
-    .map((skill) => skill.trim())
-    .filter(Boolean);
-}
-
-function cleanProjects(projects?: z.infer<typeof ProjectSchema>[]) {
-  if (!Array.isArray(projects)) return [];
-
-  return projects
-    .map((item) => ({
-      title: item.title?.trim() || "",
-      description: item.description?.trim() || "",
-      link: item.link?.trim() || "",
-      github: item.github?.trim() || "",
-      technologies: cleanSkills(item.technologies),
-    }))
-    .filter(
-      (item) =>
-        item.title ||
-        item.description ||
-        item.link ||
-        item.github ||
-        item.technologies.length > 0
-    );
-}
-
 function cleanProfileResponse(userObject: any) {
+  const { password, batch, personalContact, professionalContact, skills, projects, ...safeUser } =
+    userObject;
+
   return {
-    ...userObject,
+    ...safeUser,
 
-    batch: userObject.batch || "",
+    _id: String(userObject._id),
 
-    personalContact: {
-      phone: userObject.personalContact?.phone || "",
-      email: userObject.personalContact?.email || "",
-      address: userObject.personalContact?.address || "",
-    },
+    name: userObject.name || "",
+    email: userObject.email || "",
+    image: userObject.image || "",
+    bio: userObject.bio || "",
+    graduatedYear: userObject.graduatedYear || null,
+    department: userObject.department || "",
 
-    professionalContact: {
-      company: userObject.professionalContact?.company || "",
-      position: userObject.professionalContact?.position || "",
-      email: userObject.professionalContact?.email || "",
-      phone: userObject.professionalContact?.phone || "",
-    },
+    contactInfo: cleanContactInfo(userObject.contactInfo),
 
     experiences: Array.isArray(userObject.experiences)
       ? userObject.experiences.map((item: any) => ({
@@ -186,20 +143,6 @@ function cleanProfileResponse(userObject: any) {
           endDate: item.isCurrent ? "" : item.endDate || "",
           isCurrent: Boolean(item.isCurrent),
           description: item.description || "",
-        }))
-      : [],
-
-    skills: Array.isArray(userObject.skills) ? userObject.skills : [],
-
-    projects: Array.isArray(userObject.projects)
-      ? userObject.projects.map((item: any) => ({
-          title: item.title || "",
-          description: item.description || "",
-          link: item.link || "",
-          github: item.github || "",
-          technologies: Array.isArray(item.technologies)
-            ? item.technologies
-            : [],
         }))
       : [],
 
@@ -216,12 +159,8 @@ export async function GET() {
 
     if (!session?.user?.email) {
       return NextResponse.json(
-        {
-          error: "Unauthorized",
-        },
-        {
-          status: 401,
-        }
+        { error: "Unauthorized" },
+        { status: 401 }
       );
     }
 
@@ -233,12 +172,8 @@ export async function GET() {
 
     if (!user) {
       return NextResponse.json(
-        {
-          error: "User not found",
-        },
-        {
-          status: 404,
-        }
+        { error: "User not found" },
+        { status: 404 }
       );
     }
 
@@ -247,12 +182,8 @@ export async function GET() {
     console.error("Get profile error:", error);
 
     return NextResponse.json(
-      {
-        error: "Failed to load profile",
-      },
-      {
-        status: 500,
-      }
+      { error: "Failed to load profile" },
+      { status: 500 }
     );
   }
 }
@@ -263,12 +194,8 @@ export async function PUT(req: Request) {
 
     if (!session?.user?.email) {
       return NextResponse.json(
-        {
-          error: "Unauthorized",
-        },
-        {
-          status: 401,
-        }
+        { error: "Unauthorized" },
+        { status: 401 }
       );
     }
 
@@ -280,9 +207,7 @@ export async function PUT(req: Request) {
         {
           error: parsed.error.issues[0]?.message || "Invalid profile data",
         },
-        {
-          status: 400,
-        }
+        { status: 400 }
       );
     }
 
@@ -294,39 +219,21 @@ export async function PUT(req: Request) {
     if (data.name !== undefined) updateData.name = data.name;
     if (data.image !== undefined) updateData.image = removeBase64Image(data.image);
     if (data.bio !== undefined) updateData.bio = data.bio;
+
     if (data.graduatedYear !== undefined) {
       updateData.graduatedYear = data.graduatedYear || null;
     }
-    if (data.department !== undefined) updateData.department = data.department || "";
-    if (data.batch !== undefined) updateData.batch = data.batch || "";
 
-    if (data.personalContact !== undefined) {
-      updateData.personalContact = {
-        phone: data.personalContact.phone || "",
-        email: data.personalContact.email || "",
-        address: data.personalContact.address || "",
-      };
+    if (data.department !== undefined) {
+      updateData.department = data.department || "";
     }
 
-    if (data.professionalContact !== undefined) {
-      updateData.professionalContact = {
-        company: data.professionalContact.company || "",
-        position: data.professionalContact.position || "",
-        email: data.professionalContact.email || "",
-        phone: data.professionalContact.phone || "",
-      };
+    if (data.contactInfo !== undefined) {
+      updateData.contactInfo = cleanContactInfo(data.contactInfo);
     }
 
     if (data.experiences !== undefined) {
       updateData.experiences = cleanExperiences(data.experiences);
-    }
-
-    if (data.skills !== undefined) {
-      updateData.skills = cleanSkills(data.skills);
-    }
-
-    if (data.projects !== undefined) {
-      updateData.projects = cleanProjects(data.projects);
     }
 
     if (data.socialLinks !== undefined) {
@@ -345,11 +252,16 @@ export async function PUT(req: Request) {
     }
 
     const user = await User.findOneAndUpdate(
-      {
-        email: session.user.email,
-      },
+      { email: session.user.email },
       {
         $set: updateData,
+        $unset: {
+          batch: "",
+          personalContact: "",
+          professionalContact: "",
+          skills: "",
+          projects: "",
+        },
       },
       {
         new: true,
@@ -359,12 +271,8 @@ export async function PUT(req: Request) {
 
     if (!user) {
       return NextResponse.json(
-        {
-          error: "User not found",
-        },
-        {
-          status: 404,
-        }
+        { error: "User not found" },
+        { status: 404 }
       );
     }
 
@@ -373,12 +281,8 @@ export async function PUT(req: Request) {
     console.error("Update profile error:", error);
 
     return NextResponse.json(
-      {
-        error: "Failed to update profile",
-      },
-      {
-        status: 500,
-      }
+      { error: "Failed to update profile" },
+      { status: 500 }
     );
   }
 }
