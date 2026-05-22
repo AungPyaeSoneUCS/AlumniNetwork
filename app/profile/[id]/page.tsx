@@ -1,8 +1,9 @@
 // file: app/profile/[id]/page.tsx
 
+import type React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import {
   FaBriefcase,
   FaBuilding,
@@ -17,18 +18,16 @@ import {
   FaPhone,
   FaTelegram,
   FaUserTie,
-  FaXTwitter,
 } from "react-icons/fa6";
-import { SiLine } from "react-icons/si";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 
 type Props = {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 };
 
 type Lang = "en" | "mm";
@@ -44,21 +43,30 @@ type Experience = {
   description?: string;
 };
 
+type Project = {
+  title?: string;
+  description?: string;
+  link?: string;
+  github?: string;
+  technologies?: string[];
+};
+
 const text = {
   en: {
     alumniProfile: "Alumni Profile",
     unknownAlumni: "Unknown Alumni",
     classOf: "Class of",
     editProfile: "Edit Profile",
-    connect: "Connect",
-    cancelRequest: "Cancel Request",
-    acceptRequest: "Accept Request",
     about: "About",
     noBio: "No bio added yet.",
     personalContact: "Personal Contact",
     professionalContact: "Professional Contact",
     workExperience: "Work Experience",
     noWorkExperience: "No work experience added yet.",
+    skills: "Skills",
+    noSkills: "No skills added yet.",
+    projects: "Projects",
+    noProjects: "No projects added yet.",
     quickContact: "Quick Contact",
     socialLinks: "Social Links",
     phone: "Phone",
@@ -74,6 +82,8 @@ const text = {
     workPhone: "Work Phone",
     sendEmail: "Send Email",
     callPhone: "Call Phone",
+    viewProject: "View Project",
+    viewGithub: "GitHub",
     notProvided: "Not provided",
     current: "Current",
     unknown: "Unknown",
@@ -84,15 +94,16 @@ const text = {
     unknownAlumni: "အမည်မသိ ကျောင်းသားဟောင်း",
     classOf: "ဘွဲ့ရနှစ်",
     editProfile: "ပရိုဖိုင် ပြင်မည်",
-    connect: "ချိတ်ဆက်မည်",
-    cancelRequest: "တောင်းဆိုမှု ပယ်ဖျက်မည်",
-    acceptRequest: "တောင်းဆိုမှု လက်ခံမည်",
     about: "အကြောင်းအရာ",
     noBio: "Bio မထည့်ရသေးပါ။",
     personalContact: "ကိုယ်ရေးကိုယ်တာ ဆက်သွယ်ရန်",
     professionalContact: "လုပ်ငန်းဆိုင်ရာ ဆက်သွယ်ရန်",
     workExperience: "လုပ်ငန်း အတွေ့အကြုံ",
     noWorkExperience: "လုပ်ငန်းအတွေ့အကြုံ မထည့်ရသေးပါ။",
+    skills: "ကျွမ်းကျင်မှုများ",
+    noSkills: "Skills မထည့်ရသေးပါ။",
+    projects: "Project များ",
+    noProjects: "Project မထည့်ရသေးပါ။",
     quickContact: "အမြန် ဆက်သွယ်ရန်",
     socialLinks: "Social Links များ",
     phone: "ဖုန်း",
@@ -108,6 +119,8 @@ const text = {
     workPhone: "လုပ်ငန်း ဖုန်း",
     sendEmail: "အီးမေးလ် ပို့မည်",
     callPhone: "ဖုန်းခေါ်မည်",
+    viewProject: "Project ကြည့်မည်",
+    viewGithub: "GitHub",
     notProvided: "မထည့်ရသေးပါ",
     current: "လက်ရှိ",
     unknown: "မသိရှိပါ",
@@ -115,66 +128,34 @@ const text = {
 };
 
 export default async function ProfilePage({ params }: Props) {
-  const session = await auth();
+  const { id } = await params;
 
-  if (!session?.user?.email) {
-    redirect("/login");
-  }
+  const session = await auth();
 
   await connectDB();
 
-  const currentUser: any = await User.findOne({
-    email: session.user.email,
-  });
+  const currentUser: any = session?.user?.email
+    ? await User.findOne({ email: session.user.email }).lean()
+    : null;
 
-  if (!currentUser) {
-    redirect("/login");
-  }
-
-  const user: any = await User.findById(params.id).select("-password").lean();
+  const user: any = await User.findById(id).select("-password").lean();
 
   if (!user) {
     notFound();
   }
 
-  const lang: Lang = currentUser.languagePreference === "mm" ? "mm" : "en";
+  const lang: Lang = currentUser?.languagePreference === "mm" ? "mm" : "en";
   const t = text[lang];
 
-  const isOwnProfile = String(currentUser._id) === String(user._id);
-
-  let connectionStatus = "none";
-  let requestId = "";
-
-  if (!isOwnProfile) {
-    const request: any = await FriendRequest.findOne({
-      $or: [
-        {
-          sender: currentUser._id,
-          receiver: user._id,
-        },
-        {
-          sender: user._id,
-          receiver: currentUser._id,
-        },
-      ],
-    }).lean();
-
-    if (request) {
-      requestId = String(request._id);
-
-      if (request.status === "accepted") {
-        connectionStatus = "connected";
-      } else if (String(request.sender) === String(currentUser._id)) {
-        connectionStatus = "sent";
-      } else {
-        connectionStatus = "received";
-      }
-    }
-  }
+  const isOwnProfile =
+    currentUser && String(currentUser._id) === String(user._id);
 
   const experiences: Experience[] = Array.isArray(user.experiences)
     ? user.experiences
     : [];
+
+  const skills: string[] = Array.isArray(user.skills) ? user.skills : [];
+  const projects: Project[] = Array.isArray(user.projects) ? user.projects : [];
 
   return (
     <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
@@ -182,25 +163,13 @@ export default async function ProfilePage({ params }: Props) {
 
       <style>{`
         @keyframes profileFadeUp {
-          from {
-            opacity: 0;
-            transform: translateY(24px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
+          from { opacity: 0; transform: translateY(24px); }
+          to { opacity: 1; transform: translateY(0); }
         }
 
         @keyframes sectionSlide {
-          from {
-            opacity: 0;
-            transform: translateY(-8px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
+          from { opacity: 0; transform: translateY(-8px); }
+          to { opacity: 1; transform: translateY(0); }
         }
 
         .profile-animate {
@@ -252,23 +221,14 @@ export default async function ProfilePage({ params }: Props) {
                 </div>
               </div>
 
-              <div className="flex w-full flex-wrap justify-center gap-3 sm:w-auto lg:justify-end">
-                {isOwnProfile ? (
-                  <Link
-                    href="/settings"
-                    className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-center font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:w-auto"
-                  >
-                    {t.editProfile}
-                  </Link>
-                ) : (
-                  <ConnectionButton
-                    status={connectionStatus}
-                    requestId={requestId}
-                    receiverId={String(user._id)}
-                    t={t}
-                  />
-                )}
-              </div>
+              {isOwnProfile && (
+                <Link
+                  href="/settings"
+                  className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-center font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:w-auto"
+                >
+                  {t.editProfile}
+                </Link>
+              )}
             </div>
 
             <div className="mt-8 grid gap-5 lg:mt-10 lg:grid-cols-3 lg:gap-6">
@@ -373,6 +333,30 @@ export default async function ProfilePage({ params }: Props) {
                     </div>
                   )}
                 </SectionCard>
+
+                <SectionCard title={t.skills}>
+                  {skills.length === 0 ? (
+                    <p className="font-bold text-slate-500">{t.noSkills}</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {skills.map((skill, index) => (
+                        <Badge key={index} text={skill} />
+                      ))}
+                    </div>
+                  )}
+                </SectionCard>
+
+                <SectionCard title={t.projects}>
+                  {projects.length === 0 ? (
+                    <p className="font-bold text-slate-500">{t.noProjects}</p>
+                  ) : (
+                    <div className="space-y-4">
+                      {projects.map((project, index) => (
+                        <ProjectCard key={index} project={project} t={t} />
+                      ))}
+                    </div>
+                  )}
+                </SectionCard>
               </div>
 
               <aside className="space-y-5 lg:col-span-1 lg:space-y-6">
@@ -417,18 +401,6 @@ export default async function ProfilePage({ params }: Props) {
                     />
 
                     <SocialLink
-                      href={user.socialLinks?.twitter}
-                      icon={<FaXTwitter />}
-                      label="X / Twitter"
-                    />
-
-                    <SocialLink
-                      href={user.socialLinks?.line}
-                      icon={<SiLine />}
-                      label="Line"
-                    />
-
-                    <SocialLink
                       href={user.socialLinks?.linkedin}
                       icon={<FaLinkedin />}
                       label="LinkedIn"
@@ -453,56 +425,6 @@ export default async function ProfilePage({ params }: Props) {
         </div>
       </div>
     </section>
-  );
-}
-
-function ConnectionButton({
-  status,
-  requestId,
-  receiverId,
-  t,
-}: {
-  status: string;
-  requestId: string;
-  receiverId: string;
-  t: (typeof text)["en"];
-}) {
-  if (status === "connected") {
-    return null;
-  }
-
-  if (status === "sent") {
-    return (
-      <form action="/api/friends/cancel" method="POST" className="w-full sm:w-auto">
-        <input type="hidden" name="requestId" value={requestId} />
-
-        <button className="w-full rounded-2xl bg-yellow-100 px-5 py-3 font-black text-yellow-700 transition hover:-translate-y-1 hover:bg-yellow-200 sm:w-auto">
-          {t.cancelRequest}
-        </button>
-      </form>
-    );
-  }
-
-  if (status === "received") {
-    return (
-      <form action="/api/friends/accept" method="POST" className="w-full sm:w-auto">
-        <input type="hidden" name="requestId" value={requestId} />
-
-        <button className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:w-auto">
-          {t.acceptRequest}
-        </button>
-      </form>
-    );
-  }
-
-  return (
-    <form action="/api/friends/request" method="POST" className="w-full sm:w-auto">
-      <input type="hidden" name="receiverId" value={receiverId} />
-
-      <button className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 font-black text-white shadow-lg transition hover:-translate-y-1 hover:shadow-xl sm:w-auto">
-        {t.connect}
-      </button>
-    </form>
   );
 }
 
@@ -592,6 +514,59 @@ function ExperienceCard({
             </p>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function ProjectCard({
+  project,
+  t,
+}: {
+  project: Project;
+  t: (typeof text)["en"];
+}) {
+  return (
+    <div className="rounded-[2rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-5 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg">
+      <h3 className="break-words text-xl font-black text-slate-900">
+        {project.title || t.unknown}
+      </h3>
+
+      <p className="mt-3 whitespace-pre-line break-words font-bold leading-7 text-slate-600">
+        {project.description || t.notProvided}
+      </p>
+
+      {Array.isArray(project.technologies) &&
+        project.technologies.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {project.technologies.map((tech, index) => (
+              <Badge key={index} text={tech} />
+            ))}
+          </div>
+        )}
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        {project.link && (
+          <a
+            href={normalizeUrl(project.link)}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-md transition hover:-translate-y-1 hover:shadow-lg"
+          >
+            {t.viewProject}
+          </a>
+        )}
+
+        {project.github && (
+          <a
+            href={normalizeUrl(project.github)}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+          >
+            {t.viewGithub}
+          </a>
+        )}
       </div>
     </div>
   );
@@ -705,9 +680,7 @@ function ContactLink({
             {label}
           </p>
 
-          <p className="mt-2 break-all font-black text-[#008B8B]">
-            {value}
-          </p>
+          <p className="mt-2 break-all font-black text-[#008B8B]">{value}</p>
         </div>
       </div>
     </a>
