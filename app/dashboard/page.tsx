@@ -33,8 +33,8 @@ const text = {
 
     totalAlumni: "Total Alumni",
     totalAlumniSubtitle: "Public alumni profiles",
-    myBatch: "My Batch",
-    myBatchSubtitle: "Your alumni batch",
+    graduatedYear: "Graduated Year",
+    graduatedYearSubtitle: "Your graduation year",
     department: "Department",
     departmentSubtitle: "Your academic department",
     profileStatus: "Profile Status",
@@ -47,12 +47,11 @@ const text = {
     settings: "Settings",
     settingsDescription: "Update your profile and preferences.",
     careerProfile: "Career Profile",
-    careerProfileDescription: "Add work experience, skills, and projects.",
+    careerProfileDescription: "Add contact info and work experience.",
     openPage: "Open Page",
 
     recentActivity: "Recent Alumni",
     noRecentActivity: "No alumni profiles yet.",
-    joinedNetwork: "joined the alumni network",
     unknownAlumni: "An alumni",
 
     quickActions: "Quick Actions",
@@ -75,8 +74,8 @@ const text = {
 
     totalAlumni: "စုစုပေါင်း ကျောင်းသားဟောင်း",
     totalAlumniSubtitle: "Public alumni profiles",
-    myBatch: "ကျွန်ုပ်၏ Batch",
-    myBatchSubtitle: "သင့် Batch",
+    graduatedYear: "ဘွဲ့ရနှစ်",
+    graduatedYearSubtitle: "သင့် ဘွဲ့ရနှစ်",
     department: "ဌာန",
     departmentSubtitle: "သင့် ပညာရေးဌာန",
     profileStatus: "ပရိုဖိုင် အခြေအနေ",
@@ -90,13 +89,11 @@ const text = {
     settings: "ဆက်တင်များ",
     settingsDescription: "ပရိုဖိုင်နှင့် preference များကို ပြင်ဆင်ပါ။",
     careerProfile: "Career Profile",
-    careerProfileDescription:
-      "လုပ်ငန်းအတွေ့အကြုံ၊ skills နှင့် projects များ ထည့်ပါ။",
+    careerProfileDescription: "Contact info နှင့် work experience များ ထည့်ပါ။",
     openPage: "စာမျက်နှာ ဖွင့်မည်",
 
     recentActivity: "နောက်ဆုံး ကျောင်းသားဟောင်းများ",
     noRecentActivity: "ကျောင်းသားဟောင်း ပရိုဖိုင် မရှိသေးပါ။",
-    joinedNetwork: "သည် ကျောင်းသားဟောင်း ကွန်ယက်သို့ ဝင်ရောက်ခဲ့သည်",
     unknownAlumni: "ကျောင်းသားဟောင်းတစ်ဦး",
 
     quickActions: "အမြန်လုပ်ဆောင်ချက်များ",
@@ -130,49 +127,47 @@ export default async function DashboardPage() {
   const t = text[lang];
   const userId = String(currentUser._id);
 
-  const totalAlumni = await User.countDocuments({
-    isProfilePublic: true,
-  });
+  const publicFilter = {
+    $or: [{ isProfilePublic: true }, { isProfilePublic: { $exists: false } }],
+  };
+
+  const totalAlumni = await User.countDocuments(publicFilter);
 
   const recentUsers = await User.find({
-    isProfilePublic: true,
-    _id: {
-      $ne: currentUser._id,
-    },
+    ...publicFilter,
+    _id: { $ne: currentUser._id },
   })
-    .sort({
-      createdAt: -1,
-    })
+    .sort({ createdAt: -1 })
     .limit(5)
     .select("name image department graduatedYear createdAt")
     .lean();
 
   const cards = [
-  {
-    title: t.directory,
-    description: t.directoryDescription,
-    href: "/directory",
-    icon: Users,
-  },
-  {
-    title: t.profile,
-    description: t.profileDescription,
-    href: `/profile/${userId}`,
-    icon: UserIcon,
-  },
-  {
-    title: t.careerProfile,
-    description: t.careerProfileDescription,
-    href: "/settings",
-    icon: Briefcase,
-  },
-  {
-    title: t.settings,
-    description: t.settingsDescription,
-    href: "/settings",
-    icon: Settings,
-  },
-];
+    {
+      title: t.directory,
+      description: t.directoryDescription,
+      href: "/directory",
+      icon: Users,
+    },
+    {
+      title: t.profile,
+      description: t.profileDescription,
+      href: `/profile/${userId}`,
+      icon: UserIcon,
+    },
+    {
+      title: t.careerProfile,
+      description: t.careerProfileDescription,
+      href: "/settings",
+      icon: Briefcase,
+    },
+    {
+      title: t.settings,
+      description: t.settingsDescription,
+      href: "/settings",
+      icon: Settings,
+    },
+  ];
 
   return (
     <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
@@ -245,13 +240,10 @@ export default async function DashboardPage() {
 
                 <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4">
                   <HeroMiniCard label={t.totalAlumni} value={totalAlumni} />
+                  <HeroMiniCard label={t.profileStatus} value={t.public} />
                   <HeroMiniCard
-                    label={t.profileStatus}
-                    value={t.public}
-                  />
-                  <HeroMiniCard
-                    label={t.myBatch}
-                    value={currentUser.batch || t.notProvided}
+                    label={t.graduatedYear}
+                    value={currentUser.graduatedYear || t.notProvided}
                   />
                   <HeroMiniCard
                     label={t.department}
@@ -273,9 +265,9 @@ export default async function DashboardPage() {
 
           <StatCard
             icon={GraduationCap}
-            title={t.myBatch}
-            value={currentUser.batch || "-"}
-            subtitle={t.myBatchSubtitle}
+            title={t.graduatedYear}
+            value={String(currentUser.graduatedYear || "-")}
+            subtitle={t.graduatedYearSubtitle}
           />
 
           <StatCard
@@ -343,9 +335,7 @@ export default async function DashboardPage() {
 
                       <p className="mt-1 break-words text-xs font-bold text-slate-500 sm:text-sm">
                         {user.department || t.notProvided}
-                        {user.graduatedYear
-                          ? ` • ${user.graduatedYear}`
-                          : ""}
+                        {user.graduatedYear ? ` • ${user.graduatedYear}` : ""}
                       </p>
                     </div>
 
@@ -483,13 +473,7 @@ function StatCard({
   );
 }
 
-function QuickLink({
-  href,
-  label,
-}: {
-  href: string;
-  label: string;
-}) {
+function QuickLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
