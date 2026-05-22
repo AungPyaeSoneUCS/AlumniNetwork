@@ -12,6 +12,10 @@ const ExperienceSchema = z.object({
   position: z.string().optional(),
   employmentType: z.string().optional(),
   location: z.string().optional(),
+  phone: z.string().optional(),
+  email: z.string().optional(),
+  salary: z.string().optional(),
+  website: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   isCurrent: z.boolean().optional(),
@@ -22,8 +26,6 @@ const ContactInfoSchema = z.object({
   phone: z.string().optional(),
   email: z.string().optional(),
   address: z.string().optional(),
-  telegram: z.string().optional(),
-  viber: z.string().optional(),
   company: z.string().optional(),
   position: z.string().optional(),
 });
@@ -31,11 +33,15 @@ const ContactInfoSchema = z.object({
 const SocialLinksSchema = z.object({
   facebook: z.string().optional(),
   telegram: z.string().optional(),
-  twitter: z.string().optional(),
-  line: z.string().optional(),
+  instagram: z.string().optional(),
+  youtube: z.string().optional(),
   linkedin: z.string().optional(),
   github: z.string().optional(),
-  website: z.string().optional(),
+  tiktok: z.string().optional(),
+  viber: z.string().optional(),
+  line: z.string().optional(),
+  x: z.string().optional(),
+  whatsapp: z.string().optional(),
 });
 
 const ProfileSchema = z.object({
@@ -70,8 +76,6 @@ function cleanContactInfo(contactInfo?: z.infer<typeof ContactInfoSchema>) {
     phone: contactInfo?.phone || "",
     email: contactInfo?.email || "",
     address: contactInfo?.address || "",
-    telegram: contactInfo?.telegram || "",
-    viber: contactInfo?.viber || "",
     company: contactInfo?.company || "",
     position: contactInfo?.position || "",
   };
@@ -81,11 +85,15 @@ function cleanSocialLinks(socialLinks?: z.infer<typeof SocialLinksSchema>) {
   return {
     facebook: socialLinks?.facebook || "",
     telegram: socialLinks?.telegram || "",
-    twitter: socialLinks?.twitter || "",
-    line: socialLinks?.line || "",
+    instagram: socialLinks?.instagram || "",
+    youtube: socialLinks?.youtube || "",
     linkedin: socialLinks?.linkedin || "",
     github: socialLinks?.github || "",
-    website: socialLinks?.website || "",
+    tiktok: socialLinks?.tiktok || "",
+    viber: socialLinks?.viber || "",
+    line: socialLinks?.line || "",
+    x: socialLinks?.x || "",
+    whatsapp: socialLinks?.whatsapp || "",
   };
 }
 
@@ -98,6 +106,10 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
       position: item.position?.trim() || "",
       employmentType: item.employmentType?.trim() || "",
       location: item.location?.trim() || "",
+      phone: item.phone?.trim() || "",
+      email: item.email?.trim() || "",
+      salary: item.salary?.trim() || "",
+      website: item.website?.trim() || "",
       startDate: item.startDate || "",
       endDate: item.isCurrent ? "" : item.endDate || "",
       isCurrent: Boolean(item.isCurrent),
@@ -109,6 +121,10 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
         item.position ||
         item.employmentType ||
         item.location ||
+        item.phone ||
+        item.email ||
+        item.salary ||
+        item.website ||
         item.startDate ||
         item.endDate ||
         item.description
@@ -116,8 +132,15 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
 }
 
 function cleanProfileResponse(userObject: any) {
-  const { password, batch, personalContact, professionalContact, skills, projects, ...safeUser } =
-    userObject;
+  const {
+    password,
+    batch,
+    personalContact,
+    professionalContact,
+    skills,
+    projects,
+    ...safeUser
+  } = userObject;
 
   return {
     ...safeUser,
@@ -139,6 +162,10 @@ function cleanProfileResponse(userObject: any) {
           position: item.position || "",
           employmentType: item.employmentType || "",
           location: item.location || "",
+          phone: item.phone || "",
+          email: item.email || "",
+          salary: item.salary || "",
+          website: item.website || "",
           startDate: item.startDate || "",
           endDate: item.isCurrent ? "" : item.endDate || "",
           isCurrent: Boolean(item.isCurrent),
@@ -158,10 +185,7 @@ export async function GET() {
     const session = await auth();
 
     if (!session?.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     await connectDB();
@@ -171,10 +195,7 @@ export async function GET() {
     }).select("-password");
 
     if (!user) {
-      return NextResponse.json(
-        { error: "User not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     return NextResponse.json(cleanProfileResponse(user.toObject()));
@@ -193,10 +214,7 @@ export async function PUT(req: Request) {
     const session = await auth();
 
     if (!session?.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await req.json();
@@ -217,7 +235,11 @@ export async function PUT(req: Request) {
     const updateData: Record<string, any> = {};
 
     if (data.name !== undefined) updateData.name = data.name;
-    if (data.image !== undefined) updateData.image = removeBase64Image(data.image);
+
+    if (data.image !== undefined) {
+      updateData.image = removeBase64Image(data.image);
+    }
+
     if (data.bio !== undefined) updateData.bio = data.bio;
 
     if (data.graduatedYear !== undefined) {
@@ -261,6 +283,10 @@ export async function PUT(req: Request) {
           professionalContact: "",
           skills: "",
           projects: "",
+          "contactInfo.telegram": "",
+          "contactInfo.viber": "",
+          "socialLinks.twitter": "",
+          "socialLinks.website": "",
         },
       },
       {
@@ -270,10 +296,7 @@ export async function PUT(req: Request) {
     ).select("-password");
 
     if (!user) {
-      return NextResponse.json(
-        { error: "User not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     return NextResponse.json(cleanProfileResponse(user.toObject()));
