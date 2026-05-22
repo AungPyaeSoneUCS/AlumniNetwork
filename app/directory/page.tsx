@@ -8,10 +8,9 @@ import Link from "next/link";
 import {
   FaFacebook,
   FaGithub,
-  FaGlobe,
   FaLinkedin,
   FaMagnifyingGlass,
-  FaXTwitter,
+  FaTelegram,
 } from "react-icons/fa6";
 
 import { useI18n } from "@/components/providers";
@@ -24,14 +23,11 @@ type User = {
   bio?: string;
   graduatedYear?: number;
   department?: string;
-  connectionStatus?: "none" | "sent" | "received" | "connected";
-  requestId?: string | null;
   socialLinks?: {
     facebook?: string;
+    telegram?: string;
     linkedin?: string;
     github?: string;
-    twitter?: string;
-    website?: string;
   };
 };
 
@@ -40,67 +36,47 @@ const text = {
     search: "Search name or email...",
     allMajors: "All Majors",
     allYears: "All Years",
-    allStatus: "All Status",
     cs: "Computer Science",
     ct: "Computer Technology",
-    connected: "Connected",
-    sent: "Pending",
-    received: "Received",
-    none: "Not Connected",
     loading: "Loading alumni directory...",
     empty: "No alumni found",
     emptyText: "Try another search or filter.",
     classOf: "Batch of",
     noBio: "No bio added yet.",
     viewProfile: "View Profile",
-    connect: "Connect",
-    sending: "Sending...",
-    cancelRequest: "Cancel",
-    cancelling: "Cancelling...",
-    accept: "Accept",
-    accepting: "Accepting...",
     clear: "Clear Filters",
+    publicProfile: "Public Profile",
   },
+
   mm: {
     search: "အမည် သို့မဟုတ် Email ဖြင့် ရှာမည်...",
     allMajors: "မေဂျာ အားလုံး",
     allYears: "ဘွဲ့ရနှစ် အားလုံး",
-    allStatus: "အခြေအနေ အားလုံး",
     cs: "Computer Science",
     ct: "Computer Technology",
-    connected: "ချိတ်ဆက်ပြီး",
-    sent: "စောင့်ဆိုင်းနေသည်",
-    received: "လက်ခံရန်ရှိသည်",
-    none: "မချိတ်ဆက်ရသေး",
     loading: "ကျောင်းသားဟောင်းစာရင်း ဖွင့်နေသည်...",
     empty: "ကျောင်းသားဟောင်း မတွေ့ပါ",
     emptyText: "အခြားရှာဖွေမှု သို့မဟုတ် Filter ဖြင့် ထပ်စမ်းပါ။",
     classOf: "ဘွဲ့ရနှစ်",
     noBio: "Bio မထည့်ရသေးပါ။",
     viewProfile: "ပရိုဖိုင် ကြည့်မည်",
-    connect: "ချိတ်ဆက်မည်",
-    sending: "ပို့နေသည်...",
-    cancelRequest: "ပယ်ဖျက်မည်",
-    cancelling: "ပယ်ဖျက်နေသည်...",
-    accept: "လက်ခံမည်",
-    accepting: "လက်ခံနေသည်...",
     clear: "Filter ရှင်းမည်",
+    publicProfile: "Public Profile",
   },
 };
 
 export default function DirectoryPage() {
   const { lang } = useI18n();
-  const t = text[lang];
+  const currentLang = lang === "mm" ? "mm" : "en";
+  const t = text[currentLang];
 
   const [users, setUsers] = useState<User[]>([]);
   const [allYears, setAllYears] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState("");
 
   const [search, setSearch] = useState("");
   const [major, setMajor] = useState("");
   const [year, setYear] = useState("");
-  const [status, setStatus] = useState("all");
 
   const registeredYears = useMemo(() => {
     const yearsFromUsers = users
@@ -121,7 +97,6 @@ export default function DirectoryPage() {
       if (search.trim()) params.set("q", search.trim());
       if (major) params.set("major", major);
       if (year) params.set("year", year);
-      if (status !== "all") params.set("status", status);
 
       const res = await fetch(`/api/users?${params.toString()}`, {
         cache: "no-store",
@@ -133,6 +108,7 @@ export default function DirectoryPage() {
       }
 
       const data = await res.json();
+
       setUsers(Array.isArray(data) ? data : []);
     } catch {
       setUsers([]);
@@ -169,78 +145,14 @@ export default function DirectoryPage() {
 
   useEffect(() => {
     const timer = setTimeout(loadUsers, 300);
+
     return () => clearTimeout(timer);
-  }, [search, major, year, status]);
-
-  async function connectUser(userId: string) {
-    setBusyId(userId);
-
-    try {
-      await fetch("/api/friends/request", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          receiverId: userId,
-        }),
-      });
-
-      await loadUsers();
-    } finally {
-      setBusyId("");
-    }
-  }
-
-  async function cancelRequest(requestId?: string | null) {
-    if (!requestId) return;
-
-    setBusyId(requestId);
-
-    try {
-      await fetch("/api/friends/cancel", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          requestId,
-        }),
-      });
-
-      await loadUsers();
-    } finally {
-      setBusyId("");
-    }
-  }
-
-  async function acceptRequest(requestId?: string | null) {
-    if (!requestId) return;
-
-    setBusyId(requestId);
-
-    try {
-      await fetch("/api/friends/accept", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          requestId,
-        }),
-      });
-
-      await loadUsers();
-    } finally {
-      setBusyId("");
-    }
-  }
+  }, [search, major, year]);
 
   function clearFilters() {
     setSearch("");
     setMajor("");
     setYear("");
-    setStatus("all");
   }
 
   return (
@@ -249,7 +161,7 @@ export default function DirectoryPage() {
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
         <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-10 sm:rounded-[2rem] sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:gap-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
             <div className="relative sm:col-span-2 lg:col-span-1">
               <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
 
@@ -278,23 +190,12 @@ export default function DirectoryPage() {
               className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
             >
               <option value="">{t.allYears}</option>
+
               {registeredYears.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
               ))}
-            </select>
-
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-            >
-              <option value="all">{t.allStatus}</option>
-              <option value="connected">{t.connected}</option>
-              <option value="sent">{t.sent}</option>
-              <option value="received">{t.received}</option>
-              <option value="none">{t.none}</option>
             </select>
 
             <button
@@ -344,7 +245,11 @@ export default function DirectoryPage() {
                   </div>
 
                   <div className="mt-4 text-center sm:mt-5">
-                    <h2 className="break-words text-xl font-black text-slate-950 sm:text-2xl">
+                    <span className="inline-flex rounded-full bg-[#94EFEE]/60 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+                      {t.publicProfile}
+                    </span>
+
+                    <h2 className="mt-3 break-words text-xl font-black text-slate-950 sm:text-2xl">
                       {user.name}
                     </h2>
 
@@ -369,24 +274,13 @@ export default function DirectoryPage() {
                     </p>
                   </div>
 
-                  <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                    <ConnectionButton
-                      user={user}
-                      busyId={busyId}
-                      t={t}
-                      onConnect={() => connectUser(user._id)}
-                      onCancel={() => cancelRequest(user.requestId)}
-                      onAccept={() => acceptRequest(user.requestId)}
-                    />
-
-                    {user.connectionStatus === "connected" && (
-                      <Link
-                        href={`/profile/${user._id}`}
-                        className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 text-center text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-[#F8FFFF] hover:shadow-lg sm:flex-1 sm:text-base"
-                      >
-                        {t.viewProfile}
-                      </Link>
-                    )}
+                  <div className="mt-6">
+                    <Link
+                      href={`/profile/${user._id}`}
+                      className="block w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-center text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl sm:text-base"
+                    >
+                      {t.viewProfile}
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -395,73 +289,6 @@ export default function DirectoryPage() {
         )}
       </div>
     </section>
-  );
-}
-
-function ConnectionButton({
-  user,
-  busyId,
-  t,
-  onConnect,
-  onCancel,
-  onAccept,
-}: {
-  user: User;
-  busyId: string;
-  t: (typeof text)["en"];
-  onConnect: () => void;
-  onCancel: () => void;
-  onAccept: () => void;
-}) {
-  const loading = busyId === user._id || busyId === user.requestId;
-
-  if (user.connectionStatus === "connected") {
-    return (
-      <button
-        type="button"
-        disabled
-        className="w-full rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-black text-emerald-700 sm:flex-1 sm:text-base"
-      >
-        {t.connected}
-      </button>
-    );
-  }
-
-  if (user.connectionStatus === "sent") {
-    return (
-      <button
-        type="button"
-        onClick={onCancel}
-        disabled={loading}
-        className="w-full rounded-2xl bg-yellow-100 px-4 py-3 text-sm font-black text-yellow-700 transition hover:bg-yellow-200 disabled:opacity-60 sm:flex-1 sm:text-base"
-      >
-        {loading ? t.cancelling : t.cancelRequest}
-      </button>
-    );
-  }
-
-  if (user.connectionStatus === "received") {
-    return (
-      <button
-        type="button"
-        onClick={onAccept}
-        disabled={loading}
-        className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-60 sm:flex-1 sm:text-base"
-      >
-        {loading ? t.accepting : t.accept}
-      </button>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={onConnect}
-      disabled={loading}
-      className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:opacity-60 sm:flex-1 sm:text-base"
-    >
-      {loading ? t.sending : t.connect}
-    </button>
   );
 }
 
@@ -476,10 +303,9 @@ function Tag({ children }: { children: React.ReactNode }) {
 function SocialIcons({ links }: { links?: User["socialLinks"] }) {
   const items = [
     { href: links?.facebook, icon: <FaFacebook />, label: "Facebook" },
+    { href: links?.telegram, icon: <FaTelegram />, label: "Telegram" },
     { href: links?.linkedin, icon: <FaLinkedin />, label: "LinkedIn" },
     { href: links?.github, icon: <FaGithub />, label: "GitHub" },
-    { href: links?.twitter, icon: <FaXTwitter />, label: "X" },
-    { href: links?.website, icon: <FaGlobe />, label: "Website" },
   ].filter((item) => item.href);
 
   if (items.length === 0) return null;
@@ -489,7 +315,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
       {items.map((item) => (
         <a
           key={item.label}
-          href={item.href}
+          href={normalizeUrl(item.href || "")}
           target="_blank"
           rel="noreferrer"
           aria-label={item.label}
@@ -500,6 +326,19 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
       ))}
     </div>
   );
+}
+
+function normalizeUrl(url: string) {
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("mailto:") ||
+    url.startsWith("tel:")
+  ) {
+    return url;
+  }
+
+  return `https://${url}`;
 }
 
 function GradientBackground() {
