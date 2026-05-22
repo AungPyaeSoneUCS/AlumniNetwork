@@ -1,5 +1,4 @@
 // file: app/settings/page.tsx
-// Complete version with show/hide sections + multiple LinkedIn-style work experiences
 
 "use client";
 
