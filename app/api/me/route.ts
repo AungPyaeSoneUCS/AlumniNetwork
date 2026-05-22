@@ -1,5 +1,3 @@
-// file: app/api/me/route.ts
-
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -18,6 +16,14 @@ const ExperienceSchema = z.object({
   description: z.string().optional(),
 });
 
+const ProjectSchema = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  link: z.string().optional(),
+  github: z.string().optional(),
+  technologies: z.array(z.string()).optional(),
+});
+
 const ProfileSchema = z.object({
   name: z.string().min(2).optional(),
   image: z.string().optional(),
@@ -27,6 +33,8 @@ const ProfileSchema = z.object({
   department: z
     .enum(["Computer Science", "Computer Technology", ""])
     .optional(),
+
+  batch: z.string().optional(),
 
   personalContact: z
     .object({
@@ -46,6 +54,8 @@ const ProfileSchema = z.object({
     .optional(),
 
   experiences: z.array(ExperienceSchema).optional(),
+  skills: z.array(z.string()).optional(),
+  projects: z.array(ProjectSchema).optional(),
 
   socialLinks: z
     .object({
@@ -58,6 +68,9 @@ const ProfileSchema = z.object({
       website: z.string().optional(),
     })
     .optional(),
+
+  isProfilePublic: z.boolean().optional(),
+  profileVisibility: z.enum(["public"]).optional(),
 
   languagePreference: z.enum(["en", "mm"]).optional(),
   themePreference: z.enum(["light", "dark"]).optional(),
@@ -103,8 +116,8 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
       isCurrent: Boolean(item.isCurrent),
       description: item.description?.trim() || "",
     }))
-    .filter((item) => {
-      return (
+    .filter(
+      (item) =>
         item.company ||
         item.position ||
         item.employmentType ||
@@ -112,13 +125,43 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
         item.startDate ||
         item.endDate ||
         item.description
-      );
-    });
+    );
+}
+
+function cleanSkills(skills?: string[]) {
+  if (!Array.isArray(skills)) return [];
+
+  return skills
+    .map((skill) => skill.trim())
+    .filter(Boolean);
+}
+
+function cleanProjects(projects?: z.infer<typeof ProjectSchema>[]) {
+  if (!Array.isArray(projects)) return [];
+
+  return projects
+    .map((item) => ({
+      title: item.title?.trim() || "",
+      description: item.description?.trim() || "",
+      link: item.link?.trim() || "",
+      github: item.github?.trim() || "",
+      technologies: cleanSkills(item.technologies),
+    }))
+    .filter(
+      (item) =>
+        item.title ||
+        item.description ||
+        item.link ||
+        item.github ||
+        item.technologies.length > 0
+    );
 }
 
 function cleanProfileResponse(userObject: any) {
   return {
     ...userObject,
+
+    batch: userObject.batch || "",
 
     personalContact: {
       phone: userObject.personalContact?.phone || "",
@@ -146,7 +189,24 @@ function cleanProfileResponse(userObject: any) {
         }))
       : [],
 
+    skills: Array.isArray(userObject.skills) ? userObject.skills : [],
+
+    projects: Array.isArray(userObject.projects)
+      ? userObject.projects.map((item: any) => ({
+          title: item.title || "",
+          description: item.description || "",
+          link: item.link || "",
+          github: item.github || "",
+          technologies: Array.isArray(item.technologies)
+            ? item.technologies
+            : [],
+        }))
+      : [],
+
     socialLinks: cleanSocialLinks(userObject.socialLinks),
+
+    isProfilePublic: true,
+    profileVisibility: "public",
   };
 }
 
@@ -231,25 +291,14 @@ export async function PUT(req: Request) {
     const data = parsed.data;
     const updateData: Record<string, any> = {};
 
-    if (data.name !== undefined) {
-      updateData.name = data.name;
-    }
-
-    if (data.image !== undefined) {
-      updateData.image = removeBase64Image(data.image);
-    }
-
-    if (data.bio !== undefined) {
-      updateData.bio = data.bio;
-    }
-
+    if (data.name !== undefined) updateData.name = data.name;
+    if (data.image !== undefined) updateData.image = removeBase64Image(data.image);
+    if (data.bio !== undefined) updateData.bio = data.bio;
     if (data.graduatedYear !== undefined) {
       updateData.graduatedYear = data.graduatedYear || null;
     }
-
-    if (data.department !== undefined) {
-      updateData.department = data.department || "";
-    }
+    if (data.department !== undefined) updateData.department = data.department || "";
+    if (data.batch !== undefined) updateData.batch = data.batch || "";
 
     if (data.personalContact !== undefined) {
       updateData.personalContact = {
@@ -272,9 +321,20 @@ export async function PUT(req: Request) {
       updateData.experiences = cleanExperiences(data.experiences);
     }
 
+    if (data.skills !== undefined) {
+      updateData.skills = cleanSkills(data.skills);
+    }
+
+    if (data.projects !== undefined) {
+      updateData.projects = cleanProjects(data.projects);
+    }
+
     if (data.socialLinks !== undefined) {
       updateData.socialLinks = cleanSocialLinks(data.socialLinks);
     }
+
+    updateData.isProfilePublic = true;
+    updateData.profileVisibility = "public";
 
     if (data.languagePreference !== undefined) {
       updateData.languagePreference = data.languagePreference;
