@@ -42,17 +42,6 @@ const ExperienceSchema = new Schema(
   { _id: false }
 );
 
-const ProjectSchema = new Schema(
-  {
-    title: { type: String, default: "" },
-    description: { type: String, default: "" },
-    link: { type: String, default: "" },
-    github: { type: String, default: "" },
-    technologies: { type: [String], default: [] },
-  },
-  { _id: false }
-);
-
 const UserSchema = new Schema(
   {
     name: {
@@ -95,38 +84,13 @@ const UserSchema = new Schema(
       default: "",
     },
 
-    batch: {
-      type: String,
-      default: "",
-    },
-
     contactInfo: {
-      type: ContactSchema,
-      default: () => ({}),
-    },
-
-    personalContact: {
-      type: ContactSchema,
-      default: () => ({}),
-    },
-
-    professionalContact: {
       type: ContactSchema,
       default: () => ({}),
     },
 
     experiences: {
       type: [ExperienceSchema],
-      default: [],
-    },
-
-    skills: {
-      type: [String],
-      default: [],
-    },
-
-    projects: {
-      type: [ProjectSchema],
       default: [],
     },
 
