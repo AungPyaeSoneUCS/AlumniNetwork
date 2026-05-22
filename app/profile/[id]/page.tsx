@@ -24,7 +24,6 @@ import { SiLine } from "react-icons/si";
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
-import FriendRequest from "@/models/FriendRequest";
 
 type Props = {
   params: {

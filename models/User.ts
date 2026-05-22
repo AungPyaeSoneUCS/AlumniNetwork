@@ -42,6 +42,17 @@ const ExperienceSchema = new Schema(
   { _id: false }
 );
 
+const ProjectSchema = new Schema(
+  {
+    title: { type: String, default: "" },
+    description: { type: String, default: "" },
+    link: { type: String, default: "" },
+    github: { type: String, default: "" },
+    technologies: { type: [String], default: [] },
+  },
+  { _id: false }
+);
+
 const UserSchema = new Schema(
   {
     name: {
@@ -109,9 +120,30 @@ const UserSchema = new Schema(
       default: [],
     },
 
+    skills: {
+      type: [String],
+      default: [],
+    },
+
+    projects: {
+      type: [ProjectSchema],
+      default: [],
+    },
+
     socialLinks: {
       type: SocialLinksSchema,
       default: () => ({}),
+    },
+
+    isProfilePublic: {
+      type: Boolean,
+      default: true,
+    },
+
+    profileVisibility: {
+      type: String,
+      enum: ["public"],
+      default: "public",
     },
 
     languagePreference: {
