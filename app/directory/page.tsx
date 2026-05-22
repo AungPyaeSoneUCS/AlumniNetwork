@@ -7,11 +7,14 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  FaEnvelope,
   FaFacebook,
   FaGithub,
   FaLinkedin,
   FaMagnifyingGlass,
+  FaPhone,
   FaTelegram,
+  FaTiktok,
 } from "react-icons/fa6";
 
 import { useI18n } from "@/components/providers";
@@ -21,10 +24,11 @@ type User = {
   name: string;
   email: string;
   image?: string;
-  bio?: string;
   graduatedYear?: number | null;
   department?: string;
   contactInfo?: {
+    phone?: string;
+    email?: string;
     company?: string;
     position?: string;
   };
@@ -33,55 +37,44 @@ type User = {
     telegram?: string;
     linkedin?: string;
     github?: string;
+    tiktok?: string;
   };
 };
 
+const degrees = [
+  "B.C.Sc",
+  "B.C.Tech",
+  "M.C.Sc",
+  "M.C.Tech",
+  "D.C.Sc",
+  "M.I.Sc",
+  "Ph.D",
+];
+
 const text = {
   en: {
-    badge: "Alumni Directory",
-    title: "Explore Alumni",
-    subtitle:
-      "Browse all public alumni profiles freely. Search by name, email, department, company, or position.",
-    search: "Search name, email, company...",
-    allMajors: "All Majors",
+    search: "Search name or email...",
+    allDegrees: "All Degrees",
     allYears: "All Years",
-    cs: "Computer Science",
-    ct: "Computer Technology",
     loading: "Loading alumni directory...",
     empty: "No alumni found",
     emptyText: "Try another search or filter.",
     classOf: "Class of",
-    noBio: "No bio added yet.",
-    viewProfile: "View Profile",
-    clear: "Clear Filters",
-    publicProfile: "Public Profile",
-    department: "Department",
-    graduatedYear: "Graduated Year",
-    totalAlumni: "Total Alumni",
+    viewProfile: "View",
+    clear: "Clear",
     notProvided: "Not provided",
   },
 
   mm: {
-    badge: "ကျောင်းသားဟောင်း စာရင်း",
-    title: "ကျောင်းသားဟောင်းများ ရှာဖွေမည်",
-    subtitle:
-      "Public alumni profiles များကို လွတ်လပ်စွာ ကြည့်ရှုနိုင်ပါသည်။ အမည်၊ email၊ ဌာန၊ company သို့မဟုတ် position ဖြင့် ရှာနိုင်ပါသည်။",
-    search: "အမည်၊ Email၊ Company ဖြင့် ရှာမည်...",
-    allMajors: "မေဂျာ အားလုံး",
+    search: "အမည် သို့မဟုတ် Email ဖြင့် ရှာမည်...",
+    allDegrees: "Degree အားလုံး",
     allYears: "ဘွဲ့ရနှစ် အားလုံး",
-    cs: "Computer Science",
-    ct: "Computer Technology",
     loading: "ကျောင်းသားဟောင်းစာရင်း ဖွင့်နေသည်...",
     empty: "ကျောင်းသားဟောင်း မတွေ့ပါ",
     emptyText: "အခြားရှာဖွေမှု သို့မဟုတ် Filter ဖြင့် ထပ်စမ်းပါ။",
     classOf: "ဘွဲ့ရနှစ်",
-    noBio: "Bio မထည့်ရသေးပါ။",
-    viewProfile: "ပရိုဖိုင် ကြည့်မည်",
-    clear: "Filter ရှင်းမည်",
-    publicProfile: "Public Profile",
-    department: "ဌာန",
-    graduatedYear: "ဘွဲ့ရနှစ်",
-    totalAlumni: "စုစုပေါင်း",
+    viewProfile: "ကြည့်မည်",
+    clear: "ရှင်းမည်",
     notProvided: "မထည့်ရသေးပါ",
   },
 };
@@ -96,7 +89,7 @@ export default function DirectoryPage() {
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState("");
-  const [major, setMajor] = useState("");
+  const [degree, setDegree] = useState("");
   const [year, setYear] = useState("");
 
   const registeredYears = useMemo(() => {
@@ -104,9 +97,7 @@ export default function DirectoryPage() {
       .map((user) => user.graduatedYear)
       .filter(Boolean) as number[];
 
-    const merged = [...allYears, ...yearsFromUsers];
-
-    return [...new Set(merged)].sort((a, b) => b - a);
+    return [...new Set([...allYears, ...yearsFromUsers])].sort((a, b) => b - a);
   }, [allYears, users]);
 
   async function loadUsers() {
@@ -116,7 +107,7 @@ export default function DirectoryPage() {
       const params = new URLSearchParams();
 
       if (search.trim()) params.set("q", search.trim());
-      if (major) params.set("major", major);
+      if (degree) params.set("major", degree);
       if (year) params.set("year", year);
 
       const res = await fetch(`/api/users?${params.toString()}`, {
@@ -129,7 +120,6 @@ export default function DirectoryPage() {
       }
 
       const data = await res.json();
-
       setUsers(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error("Load users failed:", error);
@@ -148,7 +138,6 @@ export default function DirectoryPage() {
       if (!res.ok) return;
 
       const data = await res.json();
-
       if (!Array.isArray(data)) return;
 
       const years = data
@@ -168,13 +157,12 @@ export default function DirectoryPage() {
 
   useEffect(() => {
     const timer = setTimeout(loadUsers, 300);
-
     return () => clearTimeout(timer);
-  }, [search, major, year]);
+  }, [search, degree, year]);
 
   function clearFilters() {
     setSearch("");
-    setMajor("");
+    setDegree("");
     setYear("");
   }
 
@@ -183,49 +171,7 @@ export default function DirectoryPage() {
       <GradientBackground />
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
-        <div className="mb-6 overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/85 shadow-2xl backdrop-blur-xl sm:mb-8 sm:rounded-[2.5rem]">
-          <div className="grid lg:grid-cols-[1.2fr_0.8fr]">
-            <div className="p-5 sm:p-8 lg:p-10">
-              <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-[#F8FFFF] px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#008B8B] shadow-md sm:text-xs">
-                {t.badge}
-              </span>
-
-              <h1 className="mt-5 break-words text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
-                {t.title}
-              </h1>
-
-              <p className="mt-4 max-w-3xl text-sm font-bold leading-7 text-slate-700 sm:text-base sm:leading-8">
-                {t.subtitle}
-              </p>
-            </div>
-
-            <div className="relative flex items-center justify-center bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] p-5 sm:p-8">
-              <div className="absolute left-8 top-8 h-32 w-32 rounded-full bg-white/25 blur-3xl" />
-              <div className="absolute bottom-8 right-8 h-44 w-44 rounded-full bg-white/20 blur-3xl" />
-
-              <div className="relative w-full rounded-[1.5rem] border border-white/40 bg-white/95 p-5 shadow-2xl sm:rounded-[2rem] sm:p-6">
-                <p className="text-xs font-black uppercase tracking-widest text-slate-500">
-                  UCSH Alumni Network
-                </p>
-
-                <h2 className="mt-3 text-5xl font-black text-slate-950">
-                  {users.length}
-                </h2>
-
-                <p className="mt-2 font-bold text-slate-700">
-                  {t.totalAlumni}
-                </p>
-
-                <div className="mt-5 grid grid-cols-2 gap-3">
-                  <MiniInfo label={t.department} value={major || t.allMajors} />
-                  <MiniInfo label={t.graduatedYear} value={year || t.allYears} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-10 sm:rounded-[2rem] sm:p-5">
+        <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
             <div className="relative sm:col-span-2 lg:col-span-1">
               <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
@@ -240,13 +186,17 @@ export default function DirectoryPage() {
             </div>
 
             <select
-              value={major}
-              onChange={(event) => setMajor(event.target.value)}
+              value={degree}
+              onChange={(event) => setDegree(event.target.value)}
               className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
             >
-              <option value="">{t.allMajors}</option>
-              <option value="Computer Science">{t.cs}</option>
-              <option value="Computer Technology">{t.ct}</option>
+              <option value="">{t.allDegrees}</option>
+
+              {degrees.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
             </select>
 
             <select
@@ -290,70 +240,75 @@ export default function DirectoryPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
-            {users.map((user) => (
-              <div
-                key={user._id}
-                className="group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/85 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem] sm:hover:-translate-y-2"
-              >
-                <div className="h-20 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2] sm:h-24" />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {users.map((user) => {
+              const email = user.contactInfo?.email || user.email || "";
+              const phone = user.contactInfo?.phone || "";
 
-                <div className="px-4 pb-5 sm:px-6 sm:pb-6">
-                  <div className="-mt-10 flex justify-center sm:-mt-12">
-                    <Image
-                      src={user.image || "/avatar.png"}
-                      alt={user.name || "Alumni"}
-                      width={96}
-                      height={96}
-                      className="h-20 w-20 rounded-3xl border-4 border-white object-cover shadow-2xl sm:h-24 sm:w-24"
-                    />
-                  </div>
+              return (
+                <article
+                  key={user._id}
+                  className="group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
+                >
+                  <div className="h-16 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
-                  <div className="mt-4 text-center sm:mt-5">
-                    <span className="inline-flex rounded-full bg-[#94EFEE]/60 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#008B8B] ring-1 ring-[#25C9C8]/30">
-                      {t.publicProfile}
-                    </span>
-
-                    <h2 className="mt-3 break-words text-xl font-black text-slate-950 sm:text-2xl">
-                      {user.name}
-                    </h2>
-
-                    <p className="mt-1 break-all text-xs font-bold text-slate-500 sm:text-sm">
-                      {user.email}
-                    </p>
-
-                    <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      {user.department && <Tag>{user.department}</Tag>}
-
-                      {user.graduatedYear && (
-                        <Tag>
-                          {t.classOf} {user.graduatedYear}
-                        </Tag>
-                      )}
-
-                      {user.contactInfo?.position && (
-                        <Tag>{user.contactInfo.position}</Tag>
-                      )}
+                  <div className="px-4 pb-5">
+                    <div className="-mt-10 flex justify-center">
+                      <Image
+                        src={user.image || "/avatar.png"}
+                        alt={user.name || "Alumni"}
+                        width={92}
+                        height={92}
+                        className="h-20 w-20 rounded-3xl border-4 border-white object-cover shadow-2xl"
+                      />
                     </div>
 
-                    <SocialIcons links={user.socialLinks} />
+                    <div className="mt-4 text-center">
+                      <h2 className="line-clamp-1 break-words text-xl font-black text-slate-950">
+                        {user.name || "Alumni"}
+                      </h2>
 
-                    <p className="mt-5 line-clamp-3 break-words text-sm font-bold leading-7 text-slate-600">
-                      {user.bio || t.noBio}
-                    </p>
-                  </div>
+                      <p className="mt-1 line-clamp-1 break-all text-xs font-bold text-slate-500">
+                        {user.email}
+                      </p>
 
-                  <div className="mt-6">
-                    <Link
-                      href={`/profile/${user._id}`}
-                      className="block w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-center text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl sm:text-base"
-                    >
-                      {t.viewProfile}
-                    </Link>
+                      <div className="mt-4 flex flex-wrap justify-center gap-2">
+                        {user.department && <Tag>{user.department}</Tag>}
+
+                        {user.graduatedYear && (
+                          <Tag>
+                            {t.classOf} {user.graduatedYear}
+                          </Tag>
+                        )}
+                      </div>
+
+                      <SocialIcons links={user.socialLinks} />
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-[44px_44px_1fr] gap-2">
+                      <IconAction
+                        href={phone ? `tel:${phone}` : ""}
+                        icon={<FaPhone />}
+                        label="Call"
+                      />
+
+                      <IconAction
+                        href={email ? `mailto:${email}` : ""}
+                        icon={<FaEnvelope />}
+                        label="Email"
+                      />
+
+                      <Link
+                        href={`/profile/${user._id}`}
+                        className="flex items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+                      >
+                        {t.viewProfile}
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
@@ -361,62 +316,150 @@ export default function DirectoryPage() {
   );
 }
 
-function MiniInfo({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] p-3 shadow-sm">
-      <p className="truncate text-sm font-black text-slate-900">{value}</p>
-      <p className="mt-1 text-xs font-bold text-slate-500">{label}</p>
-    </div>
-  );
-}
-
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="max-w-full rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+    <span className="max-w-full rounded-full bg-[#F8FFFF] px-3 py-1 text-[11px] font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
       <span className="break-words">{children}</span>
     </span>
   );
 }
 
-function SocialIcons({ links }: { links?: User["socialLinks"] }) {
-  const items = [
-    { href: links?.facebook, icon: <FaFacebook />, label: "Facebook" },
-    { href: links?.telegram, icon: <FaTelegram />, label: "Telegram" },
-    { href: links?.linkedin, icon: <FaLinkedin />, label: "LinkedIn" },
-    { href: links?.github, icon: <FaGithub />, label: "GitHub" },
-  ].filter((item) => item.href);
-
-  if (items.length === 0) return null;
+function IconAction({
+  href,
+  icon,
+  label,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  if (!href) {
+    return (
+      <div
+        aria-label={label}
+        className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"
+      >
+        {icon}
+      </div>
+    );
+  }
 
   return (
-    <div className="mt-4 flex flex-wrap justify-center gap-2 sm:gap-3">
-      {items.map((item) => (
-        <a
-          key={item.label}
-          href={normalizeUrl(item.href || "")}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={item.label}
-          className="rounded-xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-2 text-base text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:text-lg"
-        >
-          {item.icon}
-        </a>
-      ))}
+    <a
+      href={href}
+      aria-label={label}
+      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+    >
+      {icon}
+    </a>
+  );
+}
+
+function SocialIcons({ links }: { links?: User["socialLinks"] }) {
+  const items = [
+    {
+      href: links?.facebook,
+      icon: <FaFacebook />,
+      label: "Facebook",
+      url: (value: string) => socialUrl("facebook", value),
+    },
+    {
+      href: links?.telegram,
+      icon: <FaTelegram />,
+      label: "Telegram",
+      url: (value: string) => socialUrl("telegram", value),
+    },
+    {
+      href: links?.linkedin,
+      icon: <FaLinkedin />,
+      label: "LinkedIn",
+      url: (value: string) => socialUrl("linkedin", value),
+    },
+    {
+      href: links?.github,
+      icon: <FaGithub />,
+      label: "GitHub",
+      url: (value: string) => socialUrl("github", value),
+    },
+    {
+      href: links?.tiktok,
+      icon: <FaTiktok />,
+      label: "TikTok",
+      url: (value: string) => socialUrl("tiktok", value),
+    },
+  ];
+
+  return (
+    <div className="mt-4 flex justify-center gap-2">
+      {items.map((item) => {
+        const active = Boolean(item.href);
+
+        if (!active) {
+          return (
+            <span
+              key={item.label}
+              aria-label={item.label}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-300"
+            >
+              {item.icon}
+            </span>
+          );
+        }
+
+        return (
+          <a
+            key={item.label}
+            href={item.url(item.href || "")}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={item.label}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#25C9C8]/20 bg-[#F8FFFF] text-sm text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+          >
+            {item.icon}
+          </a>
+        );
+      })}
     </div>
   );
 }
 
-function normalizeUrl(url: string) {
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("mailto:") ||
-    url.startsWith("tel:")
-  ) {
-    return url;
+function cleanUsername(value: string) {
+  return value
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/^facebook\.com\//i, "")
+    .replace(/^t\.me\//i, "")
+    .replace(/^linkedin\.com\/in\//i, "")
+    .replace(/^github\.com\//i, "")
+    .replace(/^tiktok\.com\/@?/i, "")
+    .replace(/^@/, "")
+    .replace(/\/$/, "");
+}
+
+function socialUrl(type: string, value: string) {
+  const username = cleanUsername(value);
+
+  if (!username) return "#";
+
+  if (value.startsWith("http://") || value.startsWith("https://")) {
+    return value;
   }
 
-  return `https://${url}`;
+  switch (type) {
+    case "facebook":
+      return `https://facebook.com/${username}`;
+    case "telegram":
+      return `https://t.me/${username}`;
+    case "linkedin":
+      return `https://linkedin.com/in/${username}`;
+    case "github":
+      return `https://github.com/${username}`;
+    case "tiktok":
+      return `https://tiktok.com/@${username}`;
+    default:
+      return `https://${username}`;
+  }
 }
 
 function GradientBackground() {

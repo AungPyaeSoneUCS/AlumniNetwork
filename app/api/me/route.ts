@@ -7,6 +7,17 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 
+const degreeValues = [
+  "B.C.Sc",
+  "B.C.Tech",
+  "M.C.Sc",
+  "M.C.Tech",
+  "D.C.Sc",
+  "M.I.Sc",
+  "Ph.D",
+  "",
+] as const;
+
 const ExperienceSchema = z.object({
   company: z.string().optional(),
   position: z.string().optional(),
@@ -49,10 +60,7 @@ const ProfileSchema = z.object({
   image: z.string().optional(),
   bio: z.string().optional(),
   graduatedYear: z.number().optional().nullable(),
-
-  department: z
-    .enum(["Computer Science", "Computer Technology", ""])
-    .optional(),
+  department: z.enum(degreeValues).optional(),
 
   contactInfo: ContactInfoSchema.optional(),
   experiences: z.array(ExperienceSchema).optional(),
@@ -71,29 +79,49 @@ function removeBase64Image(image?: string) {
   return image;
 }
 
+function cleanUsername(value?: string) {
+  return (value || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/^facebook\.com\//i, "")
+    .replace(/^t\.me\//i, "")
+    .replace(/^instagram\.com\//i, "")
+    .replace(/^youtube\.com\/@?/i, "")
+    .replace(/^linkedin\.com\/in\//i, "")
+    .replace(/^github\.com\//i, "")
+    .replace(/^tiktok\.com\/@?/i, "")
+    .replace(/^x\.com\//i, "")
+    .replace(/^twitter\.com\//i, "")
+    .replace(/^wa\.me\//i, "")
+    .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
+    .replace(/^@/, "")
+    .replace(/\/$/, "");
+}
+
 function cleanContactInfo(contactInfo?: z.infer<typeof ContactInfoSchema>) {
   return {
-    phone: contactInfo?.phone || "",
-    email: contactInfo?.email || "",
-    address: contactInfo?.address || "",
-    company: contactInfo?.company || "",
-    position: contactInfo?.position || "",
+    phone: contactInfo?.phone?.trim() || "",
+    email: contactInfo?.email?.trim() || "",
+    address: contactInfo?.address?.trim() || "",
+    company: contactInfo?.company?.trim() || "",
+    position: contactInfo?.position?.trim() || "",
   };
 }
 
 function cleanSocialLinks(socialLinks?: z.infer<typeof SocialLinksSchema>) {
   return {
-    facebook: socialLinks?.facebook || "",
-    telegram: socialLinks?.telegram || "",
-    instagram: socialLinks?.instagram || "",
-    youtube: socialLinks?.youtube || "",
-    linkedin: socialLinks?.linkedin || "",
-    github: socialLinks?.github || "",
-    tiktok: socialLinks?.tiktok || "",
-    viber: socialLinks?.viber || "",
-    line: socialLinks?.line || "",
-    x: socialLinks?.x || "",
-    whatsapp: socialLinks?.whatsapp || "",
+    facebook: cleanUsername(socialLinks?.facebook),
+    telegram: cleanUsername(socialLinks?.telegram),
+    instagram: cleanUsername(socialLinks?.instagram),
+    youtube: cleanUsername(socialLinks?.youtube),
+    linkedin: cleanUsername(socialLinks?.linkedin),
+    github: cleanUsername(socialLinks?.github),
+    tiktok: cleanUsername(socialLinks?.tiktok),
+    viber: cleanUsername(socialLinks?.viber),
+    line: cleanUsername(socialLinks?.line),
+    x: cleanUsername(socialLinks?.x),
+    whatsapp: cleanUsername(socialLinks?.whatsapp),
   };
 }
 
@@ -234,13 +262,13 @@ export async function PUT(req: Request) {
     const data = parsed.data;
     const updateData: Record<string, any> = {};
 
-    if (data.name !== undefined) updateData.name = data.name;
+    if (data.name !== undefined) updateData.name = data.name.trim();
 
     if (data.image !== undefined) {
       updateData.image = removeBase64Image(data.image);
     }
 
-    if (data.bio !== undefined) updateData.bio = data.bio;
+    if (data.bio !== undefined) updateData.bio = data.bio.trim();
 
     if (data.graduatedYear !== undefined) {
       updateData.graduatedYear = data.graduatedYear || null;
