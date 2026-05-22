@@ -11,11 +11,18 @@ import {
   FaEnvelope,
   FaFacebook,
   FaGithub,
-  FaGlobe,
   FaGraduationCap,
+  FaInstagram,
+  FaLine,
   FaLinkedin,
   FaLocationDot,
   FaPhone,
+  FaTiktok,
+  FaWhatsapp,
+  FaXTwitter,
+  FaYoutube,
+  FaMoneyBillWave,
+  FaGlobe,
   FaTelegram,
   FaUserTie,
 } from "react-icons/fa6";
@@ -37,6 +44,10 @@ type Experience = {
   position?: string;
   employmentType?: string;
   location?: string;
+  phone?: string;
+  email?: string;
+  salary?: string;
+  website?: string;
   startDate?: string;
   endDate?: string;
   isCurrent?: boolean;
@@ -59,11 +70,12 @@ const text = {
     phone: "Phone",
     email: "Email",
     address: "Address",
-    telegram: "Telegram",
     company: "Company",
     position: "Position",
     employmentType: "Employment Type",
     location: "Location",
+    salary: "Salary",
+    website: "Website",
     duration: "Duration",
     description: "Description",
     sendEmail: "Send Email",
@@ -88,11 +100,12 @@ const text = {
     phone: "ဖုန်း",
     email: "အီးမေးလ်",
     address: "လိပ်စာ",
-    telegram: "Telegram",
     company: "ကုမ္ပဏီ",
     position: "ရာထူး",
     employmentType: "အလုပ်အမျိုးအစား",
     location: "တည်နေရာ",
+    salary: "လစာ",
+    website: "Website",
     duration: "ကာလ",
     description: "ဖော်ပြချက်",
     sendEmail: "အီးမေးလ် ပို့မည်",
@@ -118,7 +131,9 @@ export default async function ProfilePage({ params }: Props) {
     _id: id,
     $or: [{ isProfilePublic: true }, { isProfilePublic: { $exists: false } }],
   })
-    .select("-password -batch -personalContact -professionalContact -skills -projects")
+    .select(
+      "-password -batch -personalContact -professionalContact -skills -projects"
+    )
     .lean();
 
   if (!user) {
@@ -189,7 +204,10 @@ export default async function ProfilePage({ params }: Props) {
 
                   <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
                     {user.department && (
-                      <Badge icon={<FaGraduationCap />} text={user.department} />
+                      <Badge
+                        icon={<FaGraduationCap />}
+                        text={user.department}
+                      />
                     )}
 
                     {user.graduatedYear && (
@@ -265,14 +283,6 @@ export default async function ProfilePage({ params }: Props) {
                       value={user.contactInfo?.position}
                       emptyText={t.notProvided}
                     />
-
-                    <ContactLink
-                      icon={<FaTelegram />}
-                      label={t.telegram}
-                      value={user.contactInfo?.telegram}
-                      href={user.contactInfo?.telegram || ""}
-                      emptyText={t.notProvided}
-                    />
                   </div>
                 </SectionCard>
 
@@ -337,6 +347,18 @@ export default async function ProfilePage({ params }: Props) {
                     />
 
                     <SocialLink
+                      href={user.socialLinks?.instagram}
+                      icon={<FaInstagram />}
+                      label="Instagram"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.youtube}
+                      icon={<FaYoutube />}
+                      label="YouTube"
+                    />
+
+                    <SocialLink
                       href={user.socialLinks?.linkedin}
                       icon={<FaLinkedin />}
                       label="LinkedIn"
@@ -349,9 +371,33 @@ export default async function ProfilePage({ params }: Props) {
                     />
 
                     <SocialLink
-                      href={user.socialLinks?.website}
-                      icon={<FaGlobe />}
-                      label="Website"
+                      href={user.socialLinks?.tiktok}
+                      icon={<FaTiktok />}
+                      label="TikTok"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.viber}
+                      icon={<FaPhone />}
+                      label="Viber"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.line}
+                      icon={<FaLine />}
+                      label="Line"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.x}
+                      icon={<FaXTwitter />}
+                      label="X"
+                    />
+
+                    <SocialLink
+                      href={user.socialLinks?.whatsapp}
+                      icon={<FaWhatsapp />}
+                      label="WhatsApp"
                     />
                   </div>
                 </SectionCard>
@@ -431,6 +477,36 @@ function ExperienceCard({
           <WorkInfo
             label={t.location}
             value={experience.location}
+            emptyText={t.notProvided}
+          />
+
+          <ContactLink
+            icon={<FaPhone />}
+            label={t.phone}
+            value={experience.phone}
+            href={experience.phone ? `tel:${experience.phone}` : ""}
+            emptyText={t.notProvided}
+          />
+
+          <ContactLink
+            icon={<FaEnvelope />}
+            label={t.email}
+            value={experience.email}
+            href={experience.email ? `mailto:${experience.email}` : ""}
+            emptyText={t.notProvided}
+          />
+
+          <WorkInfo
+            label={t.salary}
+            value={experience.salary}
+            emptyText={t.notProvided}
+          />
+
+          <ContactLink
+            icon={<FaGlobe />}
+            label={t.website}
+            value={experience.website}
+            href={experience.website || ""}
             emptyText={t.notProvided}
           />
 
