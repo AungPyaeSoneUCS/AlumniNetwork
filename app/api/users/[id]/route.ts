@@ -7,36 +7,33 @@ import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 
 function cleanUserResponse(userObject: any) {
+  const { password, batch, personalContact, professionalContact, skills, projects, ...safeUser } =
+    userObject;
+
   return {
-    ...userObject,
+    ...safeUser,
     _id: String(userObject._id),
 
-    batch: userObject.batch || "",
+    name: userObject.name || "",
+    email: userObject.email || "",
     bio: userObject.bio || "",
     department: userObject.department || "",
     graduatedYear: userObject.graduatedYear || null,
     image: userObject.image || "",
 
-    personalContact: {
-      phone: userObject.personalContact?.phone || "",
-      email: userObject.personalContact?.email || "",
-      address: userObject.personalContact?.address || "",
-    },
-
-    professionalContact: {
-      company: userObject.professionalContact?.company || "",
-      position: userObject.professionalContact?.position || "",
-      email: userObject.professionalContact?.email || "",
-      phone: userObject.professionalContact?.phone || "",
+    contactInfo: {
+      phone: userObject.contactInfo?.phone || "",
+      email: userObject.contactInfo?.email || "",
+      address: userObject.contactInfo?.address || "",
+      telegram: userObject.contactInfo?.telegram || "",
+      viber: userObject.contactInfo?.viber || "",
+      company: userObject.contactInfo?.company || "",
+      position: userObject.contactInfo?.position || "",
     },
 
     experiences: Array.isArray(userObject.experiences)
       ? userObject.experiences
       : [],
-
-    skills: Array.isArray(userObject.skills) ? userObject.skills : [],
-
-    projects: Array.isArray(userObject.projects) ? userObject.projects : [],
 
     socialLinks: {
       facebook: userObject.socialLinks?.facebook || "",
@@ -71,9 +68,12 @@ export async function GET(
 
     const user = await User.findOne({
       _id: id,
-      isProfilePublic: true,
+      $or: [
+        { isProfilePublic: true },
+        { isProfilePublic: { $exists: false } },
+      ],
     })
-      .select("-password")
+      .select("-password -batch -personalContact -professionalContact -skills -projects")
       .lean();
 
     if (!user) {
