@@ -11,11 +11,8 @@ import {
   Building,
   DollarSign,
   Filter,
-  Mail,
   MapPin,
-  Phone,
   Search,
-  User,
 } from "lucide-react";
 
 type Experience = {
@@ -58,9 +55,7 @@ export default function JobsPage() {
   useEffect(() => {
     async function loadJobs() {
       try {
-        const res = await fetch("/api/users", {
-          cache: "no-store",
-        });
+        const res = await fetch("/api/users", { cache: "no-store" });
 
         if (res.status === 401) {
           window.location.href = "/login";
@@ -76,12 +71,22 @@ export default function JobsPage() {
 
         const jobItems: JobItem[] = data.flatMap((user: AlumniUser) =>
           Array.isArray(user.experiences)
-            ? user.experiences.map((experience) => ({
-                ...experience,
-                userId: user._id,
-                userName: user.name || "Unknown Alumni",
-                userEmail: user.email,
-              }))
+            ? user.experiences
+                .filter(
+                  (experience) =>
+                    experience.company ||
+                    experience.position ||
+                    experience.employmentType ||
+                    experience.location ||
+                    experience.salary ||
+                    experience.description
+                )
+                .map((experience) => ({
+                  ...experience,
+                  userId: user._id,
+                  userName: user.name || "Unknown Alumni",
+                  userEmail: user.email,
+                }))
             : []
         );
 
@@ -120,22 +125,16 @@ export default function JobsPage() {
         job.location,
         job.salary,
         job.description,
-        job.phone,
-        job.email,
-        job.website,
         job.userName,
       ]
         .join(" ")
         .toLowerCase();
 
       const matchSearch = q ? searchableText.includes(q) : true;
-
       const matchType = employmentType
         ? job.employmentType === employmentType
         : true;
-
       const matchLocation = location ? job.location === location : true;
-
       const matchSalary = salary ? job.salary === salary : true;
 
       return matchSearch && matchType && matchLocation && matchSalary;
@@ -165,23 +164,23 @@ export default function JobsPage() {
       `}</style>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
-        <div className="job-animate mb-6 rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr_auto]">
-            <div className="relative md:col-span-2 xl:col-span-1">
+        <div className="job-animate mb-6 rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:gap-4">
+            <div className="relative sm:col-span-2 lg:col-span-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
 
               <input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search company, position, type, location, salary..."
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search company, position, type, location..."
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
               />
             </div>
 
             <select
               value={employmentType}
-              onChange={(e) => setEmploymentType(e.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              onChange={(event) => setEmploymentType(event.target.value)}
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
             >
               <option value="">All Types</option>
 
@@ -194,8 +193,8 @@ export default function JobsPage() {
 
             <select
               value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              onChange={(event) => setLocation(event.target.value)}
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
             >
               <option value="">All Locations</option>
 
@@ -208,8 +207,8 @@ export default function JobsPage() {
 
             <select
               value={salary}
-              onChange={(e) => setSalary(e.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              onChange={(event) => setSalary(event.target.value)}
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
             >
               <option value="">All Salaries</option>
 
@@ -223,7 +222,7 @@ export default function JobsPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg xl:w-auto"
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg sm:text-base lg:w-auto"
             >
               Clear
             </button>
@@ -231,107 +230,94 @@ export default function JobsPage() {
         </div>
 
         {loading ? (
-          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-10 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
-            <p className="text-lg font-black text-[#008B8B]">
+          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
+            <p className="text-lg font-black text-[#008B8B] sm:text-xl">
               Loading jobs...
             </p>
           </div>
         ) : filteredJobs.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-10 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
+          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
             <Filter className="mx-auto text-[#008B8B]" size={36} />
 
-            <h2 className="mt-4 text-2xl font-black text-slate-950">
+            <h2 className="mt-4 text-xl font-black text-slate-950 sm:text-2xl">
               No jobs found
             </h2>
 
-            <p className="mt-2 font-bold text-slate-500">
+            <p className="mt-2 text-sm font-bold text-slate-500 sm:text-base">
               Try another search or filter.
             </p>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredJobs.map((job, index) => (
               <article
                 key={`${job.userId}-${index}`}
-                className="job-animate overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/90 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
+                className="job-animate group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
                 style={{
                   animationDelay: `${Math.min(index, 12) * 45}ms`,
                 }}
               >
-                <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+                <div className="h-16 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
-                <div className="p-5 sm:p-6">
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
-                      <Briefcase />
-                    </div>
-
-                    <div className="min-w-0">
-                      <h2 className="break-words text-xl font-black text-slate-950">
-                        {job.position || "Position not provided"}
-                      </h2>
-
-                      <p className="mt-1 break-words text-sm font-bold text-slate-500">
-                        Posted by {job.userName}
-                      </p>
+                <div className="px-4 pb-5">
+                  <div className="-mt-10 flex justify-center">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-2xl">
+                      <Briefcase size={32} />
                     </div>
                   </div>
 
-                  <div className="mt-5 space-y-3">
+                  <div className="mt-4 text-center">
+                    <h2 className="line-clamp-1 break-words text-xl font-black text-slate-950">
+                      {job.position || "Position not provided"}
+                    </h2>
+
+                    <p className="mt-1 line-clamp-1 break-words text-xs font-bold text-slate-500">
+                      {job.company || "Company not provided"}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      {job.employmentType && <Tag>{job.employmentType}</Tag>}
+                      {job.location && <Tag>{job.location}</Tag>}
+                    </div>
+                  </div>
+
+                  <div className="mt-5 space-y-2">
                     <JobInfo
-                      icon={<Building size={18} />}
+                      icon={<Building size={17} />}
                       label="Company"
                       value={job.company || "Not provided"}
                     />
 
                     <JobInfo
-                      icon={<MapPin size={18} />}
+                      icon={<MapPin size={17} />}
                       label="Location"
                       value={job.location || "Not provided"}
                     />
 
                     <JobInfo
-                      icon={<Briefcase size={18} />}
-                      label="Employment Type"
+                      icon={<Briefcase size={17} />}
+                      label="Type"
                       value={job.employmentType || "Not provided"}
                     />
 
                     <JobInfo
-                      icon={<DollarSign size={18} />}
+                      icon={<DollarSign size={17} />}
                       label="Salary"
                       value={job.salary || "Not provided"}
-                    />
-
-                    <JobInfo
-                      icon={<User size={18} />}
-                      label="Duration"
-                      value={getDuration(job)}
-                    />
-
-                    <JobInfo
-                      icon={<Phone size={18} />}
-                      label="Company Phone"
-                      value={job.phone || "Not provided"}
-                    />
-
-                    <JobInfo
-                      icon={<Mail size={18} />}
-                      label="Company Email"
-                      value={job.email || "Not provided"}
                     />
                   </div>
 
                   {job.description && (
-                    <p className="mt-5 line-clamp-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 text-sm font-bold leading-7 text-slate-600">
+                    <p className="mt-4 line-clamp-2 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 text-sm font-bold leading-6 text-slate-600">
                       {job.description}
                     </p>
                   )}
 
                   <Link
                     href={`/profile/${job.userId}`}
-                    className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+                    className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
                   >
-                    View Alumni Profile
+                    View
                     <ArrowRight size={18} />
                   </Link>
                 </div>
@@ -354,6 +340,14 @@ function getUniqueValues(values: Array<string | undefined>) {
   ].sort((a, b) => a.localeCompare(b));
 }
 
+function Tag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="max-w-full rounded-full bg-[#F8FFFF] px-3 py-1 text-[11px] font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+      <span className="break-words">{children}</span>
+    </span>
+  );
+}
+
 function JobInfo({
   icon,
   label,
@@ -368,26 +362,16 @@ function JobInfo({
       <span className="mt-0.5 shrink-0 text-[#008B8B]">{icon}</span>
 
       <div className="min-w-0">
-        <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
           {label}
         </p>
 
-        <p className="mt-1 break-words text-sm font-black text-slate-700">
+        <p className="mt-1 line-clamp-1 break-words text-sm font-black text-slate-700">
           {value}
         </p>
       </div>
     </div>
   );
-}
-
-function getDuration(job: JobItem) {
-  const start = job.startDate || "Unknown";
-
-  if (job.isCurrent) {
-    return `${start} - Current`;
-  }
-
-  return `${start} - ${job.endDate || "Unknown"}`;
 }
 
 function GradientBackground() {
