@@ -2,6 +2,27 @@
 
 import mongoose, { Schema, models, model } from "mongoose";
 
+const CommentSchema = new Schema(
+  {
+    author: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+
+    content: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 1000,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
 const PostSchema = new Schema(
   {
     author: {
@@ -20,13 +41,7 @@ const PostSchema = new Schema(
 
     category: {
       type: String,
-      enum: [
-        "General",
-        "Job",
-        "Event",
-        "Announcement",
-        "Question",
-      ],
+      enum: ["General", "Job", "Event", "Announcement", "Question"],
       default: "General",
       index: true,
     },
@@ -36,16 +51,19 @@ const PostSchema = new Schema(
       default: "",
     },
 
-    likes: [
-      {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-      },
-    ],
+    likes: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
+      ],
+      default: [],
+    },
 
-    commentsCount: {
-      type: Number,
-      default: 0,
+    comments: {
+      type: [CommentSchema],
+      default: [],
     },
 
     isEdited: {
