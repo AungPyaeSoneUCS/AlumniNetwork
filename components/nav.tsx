@@ -16,6 +16,9 @@ const navText = {
     brand: "Alumni Network",
     dashboard: "Dashboard",
     directory: "Directory",
+    feeds: "Feeds",
+    jobs: "Jobs",
+    contact: "Contact",
     register: "Register",
     login: "Login",
     logout: "Logout",
@@ -27,6 +30,9 @@ const navText = {
     brand: "ကျောင်းသားဟောင်းများ ကွန်ယက်",
     dashboard: "ဒက်ရှ်ဘုတ်",
     directory: "အဖွဲ့ဝင်စာရင်း",
+    feeds: "Feeds",
+    jobs: "အလုပ်အကိုင်",
+    contact: "ဆက်သွယ်ရန်",
     register: "စာရင်းသွင်းမည်",
     login: "ဝင်မည်",
     logout: "ထွက်မည်",
@@ -62,6 +68,18 @@ export default function Nav() {
     {
       href: "/directory",
       label: t.directory,
+    },
+    {
+      href: "/feeds",
+      label: t.feeds,
+    },
+    {
+      href: "/jobs",
+      label: t.jobs,
+    },
+    {
+      href: "/contact",
+      label: t.contact,
     },
   ];
 
@@ -132,12 +150,12 @@ export default function Nav() {
           </Link>
 
           {data?.user && (
-            <div className="hidden items-center gap-2 rounded-2xl border border-white/50 bg-white/70 p-1 shadow-sm backdrop-blur md:flex">
+            <div className="hidden items-center gap-1 rounded-2xl border border-white/50 bg-white/70 p-1 shadow-sm backdrop-blur lg:flex">
               {links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className="rounded-xl px-4 py-2 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                  className="rounded-xl px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B] xl:px-4"
                 >
                   {link.label}
                 </Link>
@@ -188,7 +206,7 @@ export default function Nav() {
                 <button
                   type="button"
                   onClick={() => setOpen((value) => !value)}
-                  className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm md:hidden"
+                  className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm lg:hidden"
                   aria-label="Open menu"
                 >
                   {open ? <X size={20} /> : <Menu size={20} />}
@@ -215,7 +233,7 @@ export default function Nav() {
         </div>
 
         {open && data?.user && (
-          <div className="mt-4 rounded-[2rem] border border-white/60 bg-white/90 p-4 shadow-xl backdrop-blur-xl md:hidden">
+          <div className="mt-4 rounded-[2rem] border border-white/60 bg-white/90 p-4 shadow-xl backdrop-blur-xl lg:hidden">
             <div className="space-y-2">
               {links.map((link) => (
                 <Link
