@@ -44,6 +44,7 @@ function cleanComment(comment: any) {
 function cleanPost(post: any, currentUserId?: string) {
   const author = post?.author || {};
   const comments = Array.isArray(post?.comments) ? post.comments : [];
+  const likes = Array.isArray(post?.likes) ? post.likes.map(String) : [];
 
   return {
     _id: String(post?._id || ""),
@@ -51,7 +52,8 @@ function cleanPost(post: any, currentUserId?: string) {
     category: post?.category || "General",
     image: post?.image || "",
 
-    likes: Array.isArray(post?.likes) ? post.likes.map(String) : [],
+    likes,
+    likedByMe: currentUserId ? likes.includes(String(currentUserId)) : false,
 
     comments: comments.map(cleanComment),
     commentsCount: comments.length,
