@@ -2,6 +2,7 @@
 
 "use client";
 
+import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -10,7 +11,9 @@ import {
   Building,
   DollarSign,
   Filter,
+  Mail,
   MapPin,
+  Phone,
   Search,
   User,
 } from "lucide-react";
@@ -20,7 +23,10 @@ type Experience = {
   position?: string;
   employmentType?: string;
   location?: string;
+  phone?: string;
+  email?: string;
   salary?: string;
+  website?: string;
   startDate?: string;
   endDate?: string;
   isCurrent?: boolean;
@@ -47,13 +53,14 @@ export default function JobsPage() {
   const [search, setSearch] = useState("");
   const [employmentType, setEmploymentType] = useState("");
   const [location, setLocation] = useState("");
-  const [minSalary, setMinSalary] = useState("");
-  const [maxSalary, setMaxSalary] = useState("");
+  const [salary, setSalary] = useState("");
 
   useEffect(() => {
     async function loadJobs() {
       try {
-        const res = await fetch("/api/users", { cache: "no-store" });
+        const res = await fetch("/api/users", {
+          cache: "no-store",
+        });
 
         if (res.status === 401) {
           window.location.href = "/login";
@@ -91,25 +98,15 @@ export default function JobsPage() {
   }, []);
 
   const employmentTypes = useMemo(() => {
-    return [
-      ...new Set(
-        jobs
-          .map((job) => job.employmentType)
-          .filter(Boolean)
-          .map((item) => String(item))
-      ),
-    ];
+    return getUniqueValues(jobs.map((job) => job.employmentType));
   }, [jobs]);
 
   const locations = useMemo(() => {
-    return [
-      ...new Set(
-        jobs
-          .map((job) => job.location)
-          .filter(Boolean)
-          .map((item) => String(item))
-      ),
-    ];
+    return getUniqueValues(jobs.map((job) => job.location));
+  }, [jobs]);
+
+  const salaries = useMemo(() => {
+    return getUniqueValues(jobs.map((job) => job.salary));
   }, [jobs]);
 
   const filteredJobs = useMemo(() => {
@@ -121,32 +118,35 @@ export default function JobsPage() {
         job.position,
         job.employmentType,
         job.location,
+        job.salary,
         job.description,
+        job.phone,
+        job.email,
+        job.website,
         job.userName,
       ]
         .join(" ")
         .toLowerCase();
 
-      const salary = getSalaryNumber(job.salary);
-
       const matchSearch = q ? searchableText.includes(q) : true;
+
       const matchType = employmentType
         ? job.employmentType === employmentType
         : true;
-      const matchLocation = location ? job.location === location : true;
-      const matchMin = minSalary ? salary >= Number(minSalary) : true;
-      const matchMax = maxSalary ? salary <= Number(maxSalary) : true;
 
-      return matchSearch && matchType && matchLocation && matchMin && matchMax;
+      const matchLocation = location ? job.location === location : true;
+
+      const matchSalary = salary ? job.salary === salary : true;
+
+      return matchSearch && matchType && matchLocation && matchSalary;
     });
-  }, [jobs, search, employmentType, location, minSalary, maxSalary]);
+  }, [jobs, search, employmentType, location, salary]);
 
   function clearFilters() {
     setSearch("");
     setEmploymentType("");
     setLocation("");
-    setMinSalary("");
-    setMaxSalary("");
+    setSalary("");
   }
 
   return (
@@ -166,14 +166,14 @@ export default function JobsPage() {
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
         <div className="job-animate mb-6 rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
-          <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr_1fr_0.8fr_0.8fr_auto]">
-            <div className="relative">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr_auto]">
+            <div className="relative md:col-span-2 xl:col-span-1">
               <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
 
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search company, position, type, location..."
+                placeholder="Search company, position, type, location, salary..."
                 className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
               />
             </div>
@@ -181,9 +181,10 @@ export default function JobsPage() {
             <select
               value={employmentType}
               onChange={(e) => setEmploymentType(e.target.value)}
-              className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
             >
               <option value="">All Types</option>
+
               {employmentTypes.map((type) => (
                 <option key={type} value={type}>
                   {type}
@@ -194,9 +195,10 @@ export default function JobsPage() {
             <select
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
             >
               <option value="">All Locations</option>
+
               {locations.map((item) => (
                 <option key={item} value={item}>
                   {item}
@@ -204,26 +206,24 @@ export default function JobsPage() {
               ))}
             </select>
 
-            <input
-              type="number"
-              value={minSalary}
-              onChange={(e) => setMinSalary(e.target.value)}
-              placeholder="Min salary"
-              className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-            />
+            <select
+              value={salary}
+              onChange={(e) => setSalary(e.target.value)}
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+            >
+              <option value="">All Salaries</option>
 
-            <input
-              type="number"
-              value={maxSalary}
-              onChange={(e) => setMaxSalary(e.target.value)}
-              placeholder="Max salary"
-              className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-            />
+              {salaries.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
 
             <button
               type="button"
               onClick={clearFilters}
-              className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
+              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg xl:w-auto"
             >
               Clear
             </button>
@@ -239,9 +239,11 @@ export default function JobsPage() {
         ) : filteredJobs.length === 0 ? (
           <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-10 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
             <Filter className="mx-auto text-[#008B8B]" size={36} />
+
             <h2 className="mt-4 text-2xl font-black text-slate-950">
               No jobs found
             </h2>
+
             <p className="mt-2 font-bold text-slate-500">
               Try another search or filter.
             </p>
@@ -252,7 +254,9 @@ export default function JobsPage() {
               <article
                 key={`${job.userId}-${index}`}
                 className="job-animate overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/90 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
-                style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
+                style={{
+                  animationDelay: `${Math.min(index, 12) * 45}ms`,
+                }}
               >
                 <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
@@ -303,6 +307,18 @@ export default function JobsPage() {
                       label="Duration"
                       value={getDuration(job)}
                     />
+
+                    <JobInfo
+                      icon={<Phone size={18} />}
+                      label="Company Phone"
+                      value={job.phone || "Not provided"}
+                    />
+
+                    <JobInfo
+                      icon={<Mail size={18} />}
+                      label="Company Email"
+                      value={job.email || "Not provided"}
+                    />
                   </div>
 
                   {job.description && (
@@ -326,6 +342,16 @@ export default function JobsPage() {
       </div>
     </section>
   );
+}
+
+function getUniqueValues(values: Array<string | undefined>) {
+  return [
+    ...new Set(
+      values
+        .map((value) => value?.trim())
+        .filter((value): value is string => Boolean(value))
+    ),
+  ].sort((a, b) => a.localeCompare(b));
 }
 
 function JobInfo({
@@ -352,15 +378,6 @@ function JobInfo({
       </div>
     </div>
   );
-}
-
-function getSalaryNumber(value?: string) {
-  if (!value) return 0;
-
-  const numbers = value.match(/\d+/g);
-  if (!numbers?.length) return 0;
-
-  return Number(numbers.join(""));
 }
 
 function getDuration(job: JobItem) {
