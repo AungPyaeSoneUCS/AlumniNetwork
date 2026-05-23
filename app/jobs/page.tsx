@@ -13,7 +13,12 @@ import {
   Filter,
   MapPin,
   Search,
+  User,
 } from "lucide-react";
+
+import { useI18n } from "@/components/providers";
+
+type Lang = "en" | "mm";
 
 type Experience = {
   company?: string;
@@ -43,7 +48,55 @@ type JobItem = Experience & {
   userEmail?: string;
 };
 
+const text = {
+  en: {
+    searchPlaceholder: "Search company, position, type, location...",
+    allTypes: "All Types",
+    allLocations: "All Locations",
+    allSalaries: "All Salaries",
+    clear: "Clear",
+    loading: "Loading jobs...",
+    noJobs: "No jobs found",
+    noJobsText: "Try another search or filter.",
+    unknownAlumni: "Unknown Alumni",
+    positionNotProvided: "Position not provided",
+    postedBy: "Posted by",
+    company: "Company",
+    location: "Location",
+    type: "Type",
+    salary: "Salary",
+    notProvided: "Not provided",
+    view: "View",
+    alumniProfile: "Alumni Profile",
+  },
+
+  mm: {
+    searchPlaceholder: "ကုမ္ပဏီ၊ ရာထူး၊ အမျိုးအစား၊ တည်နေရာဖြင့် ရှာမည်...",
+    allTypes: "အမျိုးအစား အားလုံး",
+    allLocations: "တည်နေရာ အားလုံး",
+    allSalaries: "လစာ အားလုံး",
+    clear: "ရှင်းမည်",
+    loading: "အလုပ်အကိုင်များ ဖွင့်နေသည်...",
+    noJobs: "အလုပ်အကိုင် မတွေ့ပါ",
+    noJobsText: "အခြားရှာဖွေမှု သို့မဟုတ် Filter ဖြင့် ထပ်စမ်းပါ။",
+    unknownAlumni: "အမည်မသိ ကျောင်းသားဟောင်း",
+    positionNotProvided: "ရာထူး မထည့်ရသေးပါ",
+    postedBy: "တင်ထားသူ",
+    company: "ကုမ္ပဏီ",
+    location: "တည်နေရာ",
+    type: "အမျိုးအစား",
+    salary: "လစာ",
+    notProvided: "မထည့်ရသေးပါ",
+    view: "ကြည့်မည်",
+    alumniProfile: "ကျောင်းသားဟောင်း ပရိုဖိုင်",
+  },
+};
+
 export default function JobsPage() {
+  const { lang } = useI18n();
+  const currentLang: Lang = lang === "mm" ? "mm" : "en";
+  const t = text[currentLang];
+
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -97,7 +150,7 @@ export default function JobsPage() {
                 .map((experience) => ({
                   ...experience,
                   userId: user._id,
-                  userName: user.name || "Unknown Alumni",
+                  userName: user.name || t.unknownAlumni,
                   userEmail: user.email,
                 }))
             : []
@@ -113,7 +166,7 @@ export default function JobsPage() {
     }
 
     loadJobs();
-  }, []);
+  }, [t.unknownAlumni]);
 
   const employmentTypes = useMemo(() => {
     return getUniqueValues(jobs.map((job) => job.employmentType));
@@ -162,7 +215,7 @@ export default function JobsPage() {
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-5 text-slate-950 sm:px-4 sm:py-8">
       <GradientBackground />
 
       <style>{`
@@ -195,17 +248,18 @@ export default function JobsPage() {
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search company, position, type, location..."
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+                  placeholder={t.searchPlaceholder}
+                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
                 />
               </div>
 
               <select
                 value={employmentType}
                 onChange={(event) => setEmploymentType(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
               >
-                <option value="">All Types</option>
+                <option value="">{t.allTypes}</option>
+
                 {employmentTypes.map((type) => (
                   <option key={type} value={type}>
                     {type}
@@ -216,9 +270,10 @@ export default function JobsPage() {
               <select
                 value={location}
                 onChange={(event) => setLocation(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
               >
-                <option value="">All Locations</option>
+                <option value="">{t.allLocations}</option>
+
                 {locations.map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -229,9 +284,10 @@ export default function JobsPage() {
               <select
                 value={salary}
                 onChange={(event) => setSalary(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
               >
-                <option value="">All Salaries</option>
+                <option value="">{t.allSalaries}</option>
+
                 {salaries.map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -244,7 +300,7 @@ export default function JobsPage() {
                 onClick={clearFilters}
                 className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg sm:text-base lg:w-auto"
               >
-                Clear
+                {t.clear}
               </button>
             </div>
           </div>
@@ -253,7 +309,7 @@ export default function JobsPage() {
         {loading ? (
           <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
             <p className="text-lg font-black text-[#008B8B] sm:text-xl">
-              Loading jobs...
+              {t.loading}
             </p>
           </div>
         ) : filteredJobs.length === 0 ? (
@@ -261,86 +317,104 @@ export default function JobsPage() {
             <Filter className="mx-auto text-[#008B8B]" size={36} />
 
             <h2 className="mt-4 text-xl font-black text-slate-950 sm:text-2xl">
-              No jobs found
+              {t.noJobs}
             </h2>
 
             <p className="mt-2 text-sm font-bold text-slate-500 sm:text-base">
-              Try another search or filter.
+              {t.noJobsText}
             </p>
           </div>
         ) : (
           <div className="grid gap-5 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredJobs.map((job, index) => (
-              <article
+              <JobCard
                 key={`${job.userId}-${index}`}
-                className="job-animate group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
-                style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
-              >
-                <div className="h-16 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
-
-                <div className="px-4 pb-5">
-                  <div className="-mt-10 flex justify-center">
-                    <div className="flex h-20 w-20 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-2xl">
-                      <Briefcase size={30} />
-                    </div>
-                  </div>
-
-                  <div className="mt-4 text-center">
-                    <h2 className="line-clamp-1 break-words text-xl font-black text-slate-950">
-                      {job.position || "Position not provided"}
-                    </h2>
-
-                    <p className="mt-1 line-clamp-1 break-words text-xs font-bold text-slate-500">
-                      Posted by {job.userName}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 space-y-2">
-                    <JobInfo
-                      icon={<Building size={17} />}
-                      label="Company"
-                      value={job.company || "Not provided"}
-                    />
-
-                    <JobInfo
-                      icon={<MapPin size={17} />}
-                      label="Location"
-                      value={job.location || "Not provided"}
-                    />
-
-                    <JobInfo
-                      icon={<Briefcase size={17} />}
-                      label="Type"
-                      value={job.employmentType || "Not provided"}
-                    />
-
-                    <JobInfo
-                      icon={<DollarSign size={17} />}
-                      label="Salary"
-                      value={job.salary || "Not provided"}
-                    />
-                  </div>
-
-                  {job.description && (
-                    <p className="mt-4 line-clamp-2 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 text-sm font-bold leading-6 text-slate-600">
-                      {job.description}
-                    </p>
-                  )}
-
-                  <Link
-                    href={`/profile/${job.userId}`}
-                    className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
-                  >
-                    View
-                    <ArrowRight size={18} />
-                  </Link>
-                </div>
-              </article>
+                job={job}
+                index={index}
+                t={t}
+              />
             ))}
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+function JobCard({
+  job,
+  index,
+  t,
+}: {
+  job: JobItem;
+  index: number;
+  t: (typeof text)["en"];
+}) {
+  return (
+    <article
+      className="job-animate group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
+      style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
+    >
+      <div className="h-16 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+
+      <div className="px-4 pb-5">
+        <div className="-mt-10 flex justify-center">
+          <div className="flex h-20 w-20 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-2xl">
+            <Briefcase size={30} />
+          </div>
+        </div>
+
+        <div className="mt-4 text-center">
+          <h2 className="line-clamp-1 break-words text-xl font-black text-slate-950">
+            {job.position || t.positionNotProvided}
+          </h2>
+
+          <p className="mt-1 line-clamp-1 break-words text-xs font-bold text-slate-500">
+            {t.postedBy} {job.userName}
+          </p>
+        </div>
+
+        <div className="mt-5 space-y-2">
+          <JobInfo
+            icon={<Building size={17} />}
+            label={t.company}
+            value={job.company || t.notProvided}
+          />
+
+          <JobInfo
+            icon={<MapPin size={17} />}
+            label={t.location}
+            value={job.location || t.notProvided}
+          />
+
+          <JobInfo
+            icon={<Briefcase size={17} />}
+            label={t.type}
+            value={job.employmentType || t.notProvided}
+          />
+
+          <JobInfo
+            icon={<DollarSign size={17} />}
+            label={t.salary}
+            value={job.salary || t.notProvided}
+          />
+        </div>
+
+        {job.description && (
+          <p className="mt-4 line-clamp-2 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 text-sm font-bold leading-6 text-slate-600">
+            {job.description}
+          </p>
+        )}
+
+        <Link
+          href={`/profile/${job.userId}`}
+          className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+        >
+          {t.view}
+          <ArrowRight size={18} />
+        </Link>
+      </div>
+    </article>
   );
 }
 
