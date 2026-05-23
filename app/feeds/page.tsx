@@ -3,7 +3,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Edit,
@@ -56,8 +56,9 @@ export default function FeedsPage() {
 
   const [showFilters, setShowFilters] = useState(false);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
+  const [filterCategory, setFilterCategory] = useState("");
 
+  const [composerActive, setComposerActive] = useState(false);
   const [content, setContent] = useState("");
   const [postCategory, setPostCategory] = useState<Category>("General");
 
@@ -84,7 +85,7 @@ export default function FeedsPage() {
       const params = new URLSearchParams();
 
       if (search.trim()) params.set("q", search.trim());
-      if (category) params.set("category", category);
+      if (filterCategory) params.set("category", filterCategory);
 
       const res = await fetch(`/api/posts?${params.toString()}`, {
         cache: "no-store",
@@ -108,7 +109,7 @@ export default function FeedsPage() {
   useEffect(() => {
     const timer = setTimeout(loadPosts, 300);
     return () => clearTimeout(timer);
-  }, [search, category]);
+  }, [search, filterCategory]);
 
   async function createPost() {
     if (!content.trim() || saving) return;
@@ -138,6 +139,7 @@ export default function FeedsPage() {
       setPosts((prev) => [newPost, ...prev]);
       setContent("");
       setPostCategory("General");
+      setComposerActive(false);
     } catch (error) {
       console.error("Create post failed:", error);
       alert("Failed to create post");
@@ -194,8 +196,7 @@ export default function FeedsPage() {
   }
 
   async function deletePost(postId: string) {
-    const confirmDelete = confirm("Delete this post?");
-    if (!confirmDelete) return;
+    if (!confirm("Delete this post?")) return;
 
     try {
       const res = await fetch(`/api/posts/${postId}`, {
@@ -215,18 +216,51 @@ export default function FeedsPage() {
     }
   }
 
+  async function toggleLike(postId: string) {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post._id !== postId) return post;
+
+        return {
+          ...post,
+          likes: post.likes?.includes("me")
+            ? post.likes.filter((id) => id !== "me")
+            : [...(post.likes || []), "me"],
+        };
+      })
+    );
+
+    try {
+      const res = await fetch(`/api/posts/${postId}/like`, {
+        method: "PATCH",
+      });
+
+      if (!res.ok) return;
+
+      const data = await res.json();
+
+      setPosts((prev) =>
+        prev.map((post) =>
+          post._id === postId ? { ...post, likes: data.likes || [] } : post
+        )
+      );
+    } catch (error) {
+      console.error("Like failed:", error);
+    }
+  }
+
   function clearFilters() {
     setSearch("");
-    setCategory("");
+    setFilterCategory("");
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-5 text-slate-950 sm:px-4 sm:py-8">
       <GradientBackground />
 
       <style>{`
         @keyframes feedFadeUp {
-          from { opacity: 0; transform: translateY(20px); }
+          from { opacity: 0; transform: translateY(18px); }
           to { opacity: 1; transform: translateY(0); }
         }
 
@@ -236,7 +270,7 @@ export default function FeedsPage() {
         }
 
         .feed-animate {
-          animation: feedFadeUp 0.45s ease-out both;
+          animation: feedFadeUp 0.42s ease-out both;
         }
 
         .filter-animate {
@@ -244,135 +278,117 @@ export default function FeedsPage() {
         }
       `}</style>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl gap-6 lg:grid-cols-[1fr_2fr_1fr]">
-        <aside className="hidden lg:block">
-          <SideCard title="Alumni Network">
-            <div className="space-y-3">
-              <MiniItem text="Latest updates" />
-              <MiniItem text="Career posts" />
-              <MiniItem text="Events" />
-              <MiniItem text="Questions" />
-            </div>
-          </SideCard>
-        </aside>
+      <div className="relative z-10 mx-auto w-full max-w-3xl space-y-5">
+        {showFilters && (
+          <div className="filter-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
 
-        <main className="space-y-5">
-          {showFilters && (
-            <div className="filter-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
-              <div className="grid gap-3 sm:grid-cols-[1fr_180px_auto]">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
-
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search posts..."
-                    className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                  />
-                </div>
-
-                <select
-                  value={category}
-                  onChange={(event) => setCategory(event.target.value)}
-                  className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                >
-                  <option value="">All Categories</option>
-                  {categories.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
-                >
-                  Clear
-                </button>
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search posts..."
+                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                />
               </div>
-            </div>
-          )}
 
-          <div className="feed-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
-            <div className="space-y-4">
-              <textarea
-                value={content}
-                onChange={(event) => setContent(event.target.value)}
-                rows={4}
-                placeholder="Share an update with alumni..."
-                className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <CategoryButton
+                active={!filterCategory}
+                label="All"
+                onClick={() => setFilterCategory("")}
               />
 
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <select
-                  value={postCategory}
-                  onChange={(event) =>
-                    setPostCategory(event.target.value as Category)
-                  }
-                  className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:w-48"
-                >
-                  {categories.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  onClick={createPost}
-                  disabled={!content.trim() || saving}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Send size={18} />
-                  {saving ? "Posting..." : "Post"}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
-              <p className="text-lg font-black text-[#008B8B]">
-                Loading posts...
-              </p>
-            </div>
-          ) : posts.length === 0 ? (
-            <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
-              <Filter className="mx-auto text-[#008B8B]" size={34} />
-
-              <h2 className="mt-4 text-xl font-black text-slate-950">
-                No posts found
-              </h2>
-
-              <p className="mt-2 text-sm font-bold text-slate-500">
-                Create a post or try another search.
-              </p>
-            </div>
-          ) : (
-            posts.map((post, index) => (
-              <PostCard
-                key={post._id}
-                post={post}
-                index={index}
-                onEdit={startEdit}
-                onDelete={deletePost}
-              />
-            ))
-          )}
-        </main>
-
-        <aside className="hidden lg:block">
-          <SideCard title="Categories">
-            <div className="flex flex-wrap gap-2">
               {categories.map((item) => (
-                <Tag key={item}>{item}</Tag>
+                <CategoryButton
+                  key={item}
+                  active={filterCategory === item}
+                  label={item}
+                  onClick={() => setFilterCategory(item)}
+                />
               ))}
             </div>
-          </SideCard>
-        </aside>
+          </div>
+        )}
+
+        <div className="feed-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
+          <textarea
+            value={content}
+            onFocus={() => setComposerActive(true)}
+            onChange={(event) => {
+              setContent(event.target.value);
+              setComposerActive(true);
+            }}
+            rows={composerActive || content ? 5 : 1}
+            placeholder="Share an update with alumni..."
+            className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition-all duration-300 placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+          />
+
+          {(composerActive || content) && (
+            <div className="filter-animate mt-4 flex flex-col gap-3 sm:flex-row">
+              <select
+                value={postCategory}
+                onChange={(event) =>
+                  setPostCategory(event.target.value as Category)
+                }
+                className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:w-48"
+              >
+                {categories.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={createPost}
+                disabled={!content.trim() || saving}
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Send size={18} />
+                {saving ? "Posting..." : "Post"}
+              </button>
+
+              {!content && (
+                <button
+                  type="button"
+                  onClick={() => setComposerActive(false)}
+                  className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-500 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {loading ? (
+          <EmptyState text="Loading posts..." />
+        ) : posts.length === 0 ? (
+          <EmptyState text="No posts found" subText="Create a post or try another search." />
+        ) : (
+          posts.map((post, index) => (
+            <PostCard
+              key={post._id}
+              post={post}
+              index={index}
+              onEdit={startEdit}
+              onDelete={deletePost}
+              onLike={toggleLike}
+            />
+          ))
+        )}
       </div>
 
       {editingPost && (
@@ -435,13 +451,19 @@ function PostCard({
   index,
   onEdit,
   onDelete,
+  onLike,
 }: {
   post: Post;
   index: number;
   onEdit: (post: Post) => void;
   onDelete: (id: string) => void;
+  onLike: (id: string) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  const needsReadMore = post.content.length > 420;
+  const liked = Boolean(post.likes?.includes("me"));
 
   return (
     <article
@@ -457,7 +479,7 @@ function PostCard({
             alt={post.author?.name || "Alumni"}
             width={52}
             height={52}
-            className="h-13 w-13 rounded-2xl object-cover"
+            className="h-[52px] w-[52px] rounded-2xl object-cover"
           />
 
           <div className="min-w-0 flex-1">
@@ -523,13 +545,37 @@ function PostCard({
           )}
         </div>
 
-        <p className="mt-5 whitespace-pre-line break-words text-sm font-bold leading-7 text-slate-700 sm:text-base">
+        <p
+          className={`mt-5 whitespace-pre-line break-words text-sm font-bold leading-7 text-slate-700 sm:text-base ${
+            expanded ? "" : "line-clamp-5"
+          }`}
+        >
           {post.content}
         </p>
 
+        {needsReadMore && (
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="mt-2 text-sm font-black text-[#008B8B] hover:underline"
+          >
+            {expanded ? "Show less" : "Read more"}
+          </button>
+        )}
+
         <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[#25C9C8]/20 pt-4">
-          <ActionButton icon={<Heart size={18} />} label="Like" />
-          <ActionButton icon={<MessageCircle size={18} />} label="Comment" />
+          <ActionButton
+            active={liked}
+            icon={<Heart size={18} fill={liked ? "currentColor" : "none"} />}
+            label={`${post.likes?.length || 0}`}
+            onClick={() => onLike(post._id)}
+          />
+
+          <ActionButton
+            icon={<MessageCircle size={18} />}
+            label={`${post.commentsCount || 0}`}
+          />
+
           <ActionButton icon={<Share2 size={18} />} label="Share" />
         </div>
       </div>
@@ -537,40 +583,50 @@ function PostCard({
   );
 }
 
-function SideCard({
-  title,
-  children,
+function CategoryButton({
+  active,
+  label,
+  onClick,
 }: {
-  title: string;
-  children: React.ReactNode;
+  active: boolean;
+  label: string;
+  onClick: () => void;
 }) {
   return (
-    <div className="sticky top-24 rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-xl backdrop-blur-xl">
-      <h2 className="text-xl font-black text-slate-950">{title}</h2>
-      <div className="mt-5">{children}</div>
-    </div>
-  );
-}
-
-function MiniItem({ text }: { text: string }) {
-  return (
-    <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 font-black text-slate-700">
-      {text}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full px-4 py-2 text-xs font-black transition ${
+        active
+          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
+          : "bg-[#F8FFFF] text-[#008B8B] ring-1 ring-[#25C9C8]/30 hover:bg-white"
+      }`}
+    >
+      {label}
+    </button>
   );
 }
 
 function ActionButton({
   icon,
   label,
+  active,
+  onClick,
 }: {
   icon: React.ReactNode;
   label: string;
+  active?: boolean;
+  onClick?: () => void;
 }) {
   return (
     <button
       type="button"
-      className="flex items-center justify-center gap-2 rounded-2xl bg-[#F8FFFF] px-3 py-3 text-sm font-black text-slate-600 transition hover:-translate-y-0.5 hover:bg-white hover:text-[#008B8B] hover:shadow-md"
+      onClick={onClick}
+      className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-black transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md ${
+        active
+          ? "bg-[#94EFEE]/70 text-[#008B8B]"
+          : "bg-[#F8FFFF] text-slate-600 hover:text-[#008B8B]"
+      }`}
     >
       {icon}
       {label}
@@ -578,11 +634,17 @@ function ActionButton({
   );
 }
 
-function Tag({ children }: { children: React.ReactNode }) {
+function EmptyState({ text, subText }: { text: string; subText?: string }) {
   return (
-    <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
-      {children}
-    </span>
+    <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
+      <Filter className="mx-auto text-[#008B8B]" size={34} />
+
+      <h2 className="mt-4 text-xl font-black text-slate-950">{text}</h2>
+
+      {subText && (
+        <p className="mt-2 text-sm font-bold text-slate-500">{subText}</p>
+      )}
+    </div>
   );
 }
 
@@ -603,7 +665,7 @@ function GradientBackground() {
       <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
       <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
       <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8] sm:h-4" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8]" />
     </>
   );
 }
