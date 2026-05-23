@@ -156,43 +156,45 @@ export default function JobsPage() {
 
       <style>{`
         @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(22px); }
+          from { opacity: 0; transform: translateY(18px); }
           to { opacity: 1; transform: translateY(0); }
         }
 
         @keyframes filterDrop {
-          from { opacity: 0; transform: translateY(-18px) scale(0.97); max-height: 0; }
-          to { opacity: 1; transform: translateY(0) scale(1); max-height: 300px; }
+          from { opacity: 0; transform: translateY(-14px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         @keyframes floatMove {
           0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-8px); }
+          50% { transform: translateY(-6px); }
         }
 
         .job-animate {
-          animation: fadeUp 0.45s ease-out both;
+          animation: fadeUp 0.42s ease-out both;
         }
 
         .filter-animate {
-          animation: filterDrop 0.35s ease-out both;
+          animation: filterDrop 0.28s ease-out both;
         }
 
         .floating-search {
-          animation: floatMove 2.4s ease-in-out infinite;
+          animation: floatMove 2.2s ease-in-out infinite;
         }
       `}</style>
 
-      <button
-        type="button"
-        onClick={() => setShowFilters((value) => !value)}
-        aria-label="Toggle search"
-        className="floating-search fixed bottom-6 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/70 bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-2xl transition hover:scale-110 active:scale-95 sm:bottom-8 sm:right-8 sm:h-16 sm:w-16"
-      >
-        {showFilters ? <X size={24} /> : <Search size={24} />}
-      </button>
-
       <div className="relative z-10 mx-auto w-full max-w-7xl">
+        <div className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setShowFilters((value) => !value)}
+            aria-label="Toggle search filters"
+            className="floating-search flex h-12 w-12 items-center justify-center rounded-2xl border border-white/70 bg-white/90 text-[#008B8B] shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:bg-white hover:shadow-2xl active:scale-95"
+          >
+            {showFilters ? <X size={22} /> : <Search size={22} />}
+          </button>
+        </div>
+
         {showFilters && (
           <div className="filter-animate mb-6 rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:gap-4">
@@ -213,7 +215,6 @@ export default function JobsPage() {
                 className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
               >
                 <option value="">All Types</option>
-
                 {employmentTypes.map((type) => (
                   <option key={type} value={type}>
                     {type}
@@ -227,7 +228,6 @@ export default function JobsPage() {
                 className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
               >
                 <option value="">All Locations</option>
-
                 {locations.map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -241,7 +241,6 @@ export default function JobsPage() {
                 className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
               >
                 <option value="">All Salaries</option>
-
                 {salaries.map((item) => (
                   <option key={item} value={item}>
                     {item}
@@ -279,21 +278,19 @@ export default function JobsPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-5 pb-20 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-5 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredJobs.map((job, index) => (
               <article
                 key={`${job.userId}-${index}`}
                 className="job-animate group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
-                style={{
-                  animationDelay: `${Math.min(index, 12) * 45}ms`,
-                }}
+                style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
               >
                 <div className="h-16 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
                 <div className="px-4 pb-5">
                   <div className="-mt-10 flex justify-center">
                     <div className="flex h-20 w-20 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-2xl">
-                      <Briefcase size={32} />
+                      <Briefcase size={30} />
                     </div>
                   </div>
 
@@ -303,13 +300,8 @@ export default function JobsPage() {
                     </h2>
 
                     <p className="mt-1 line-clamp-1 break-words text-xs font-bold text-slate-500">
-                      {job.company || "Company not provided"}
+                      Posted by {job.userName}
                     </p>
-
-                    <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      {job.employmentType && <Tag>{job.employmentType}</Tag>}
-                      {job.location && <Tag>{job.location}</Tag>}
-                    </div>
                   </div>
 
                   <div className="mt-5 space-y-2">
@@ -369,14 +361,6 @@ function getUniqueValues(values: Array<string | undefined>) {
         .filter((value): value is string => Boolean(value))
     ),
   ].sort((a, b) => a.localeCompare(b));
-}
-
-function Tag({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="max-w-full rounded-full bg-[#F8FFFF] px-3 py-1 text-[11px] font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
-      <span className="break-words">{children}</span>
-    </span>
-  );
 }
 
 function JobInfo({
