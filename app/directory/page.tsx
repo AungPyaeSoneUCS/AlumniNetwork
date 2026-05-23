@@ -10,12 +10,17 @@ import {
   FaEnvelope,
   FaFacebook,
   FaGithub,
+  FaInstagram,
   FaLinkedin,
   FaMagnifyingGlass,
   FaPhone,
   FaTelegram,
   FaTiktok,
+  FaWhatsapp,
+  FaXTwitter,
+  FaYoutube,
 } from "react-icons/fa6";
+import { SiLine } from "react-icons/si";
 
 import { useI18n } from "@/components/providers";
 
@@ -24,6 +29,9 @@ type User = {
   name: string;
   email: string;
   image?: string;
+  googleImage?: string;
+  googleProfileImage?: string;
+  profileImage?: string;
   graduatedYear?: number | null;
   department?: string;
   contactInfo?: {
@@ -35,9 +43,15 @@ type User = {
   socialLinks?: {
     facebook?: string;
     telegram?: string;
+    instagram?: string;
+    youtube?: string;
     linkedin?: string;
     github?: string;
     tiktok?: string;
+    viber?: string;
+    line?: string;
+    x?: string;
+    whatsapp?: string;
   };
 };
 
@@ -51,8 +65,25 @@ const degrees = [
   "Ph.D",
 ];
 
+const socialPrefixes = {
+  facebook: "facebook.com/",
+  telegram: "t.me/",
+  instagram: "instagram.com/",
+  youtube: "youtube.com/@",
+  linkedin: "linkedin.com/in/",
+  github: "github.com/",
+  tiktok: "tiktok.com/@",
+  line: "line.me/R/ti/p/@",
+  x: "x.com/",
+  whatsapp: "wa.me/",
+};
+
+type SocialType = keyof typeof socialPrefixes;
+
 const text = {
   en: {
+    title: "Alumni Directory",
+    subtitle: "Find alumni by name, email, degree, or graduation year.",
     search: "Search name or email...",
     allDegrees: "All Degrees",
     allYears: "All Years",
@@ -66,6 +97,8 @@ const text = {
   },
 
   mm: {
+    title: "ကျောင်းသားဟောင်း စာရင်း",
+    subtitle: "အမည်၊ Email၊ Degree သို့မဟုတ် ဘွဲ့ရနှစ်ဖြင့် ရှာဖွေနိုင်ပါသည်။",
     search: "အမည် သို့မဟုတ် Email ဖြင့် ရှာမည်...",
     allDegrees: "Degree အားလုံး",
     allYears: "ဘွဲ့ရနှစ် အားလုံး",
@@ -171,8 +204,16 @@ export default function DirectoryPage() {
       <GradientBackground />
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
-        <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
+        <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-5 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-7">
+          <h1 className="text-3xl font-black text-slate-950 sm:text-5xl">
+            {t.title}
+          </h1>
+
+          <p className="mt-3 max-w-2xl text-sm font-bold leading-7 text-slate-600 sm:text-base">
+            {t.subtitle}
+          </p>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
             <div className="relative sm:col-span-2 lg:col-span-1">
               <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
 
@@ -244,6 +285,7 @@ export default function DirectoryPage() {
             {users.map((user) => {
               const email = user.contactInfo?.email || user.email || "";
               const phone = user.contactInfo?.phone || "";
+              const image = getUserImage(user);
 
               return (
                 <article
@@ -255,7 +297,7 @@ export default function DirectoryPage() {
                   <div className="px-4 pb-5">
                     <div className="-mt-10 flex justify-center">
                       <Image
-                        src={user.image || "/avatar.png"}
+                        src={image}
                         alt={user.name || "Alumni"}
                         width={92}
                         height={92}
@@ -316,6 +358,16 @@ export default function DirectoryPage() {
   );
 }
 
+function getUserImage(user: User) {
+  return (
+    user.profileImage ||
+    user.image ||
+    user.googleImage ||
+    user.googleProfileImage ||
+    "/avatar.png"
+  );
+}
+
 function Tag({ children }: { children: React.ReactNode }) {
   return (
     <span className="max-w-full rounded-full bg-[#F8FFFF] px-3 py-1 text-[11px] font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
@@ -356,41 +408,76 @@ function IconAction({
 }
 
 function SocialIcons({ links }: { links?: User["socialLinks"] }) {
-  const items = [
+  const items: {
+    href?: string;
+    icon: React.ReactNode;
+    label: string;
+    type: SocialType;
+  }[] = [
     {
       href: links?.facebook,
       icon: <FaFacebook />,
       label: "Facebook",
-      url: (value: string) => socialUrl("facebook", value),
+      type: "facebook",
     },
     {
       href: links?.telegram,
       icon: <FaTelegram />,
       label: "Telegram",
-      url: (value: string) => socialUrl("telegram", value),
+      type: "telegram",
+    },
+    {
+      href: links?.instagram,
+      icon: <FaInstagram />,
+      label: "Instagram",
+      type: "instagram",
+    },
+    {
+      href: links?.youtube,
+      icon: <FaYoutube />,
+      label: "YouTube",
+      type: "youtube",
     },
     {
       href: links?.linkedin,
       icon: <FaLinkedin />,
       label: "LinkedIn",
-      url: (value: string) => socialUrl("linkedin", value),
+      type: "linkedin",
     },
     {
       href: links?.github,
       icon: <FaGithub />,
       label: "GitHub",
-      url: (value: string) => socialUrl("github", value),
+      type: "github",
     },
     {
       href: links?.tiktok,
       icon: <FaTiktok />,
       label: "TikTok",
-      url: (value: string) => socialUrl("tiktok", value),
+      type: "tiktok",
+    },
+    {
+      href: links?.line,
+      icon: <SiLine />,
+      label: "Line",
+      type: "line",
+    },
+    {
+      href: links?.x,
+      icon: <FaXTwitter />,
+      label: "X",
+      type: "x",
+    },
+    {
+      href: links?.whatsapp,
+      icon: <FaWhatsapp />,
+      label: "WhatsApp",
+      type: "whatsapp",
     },
   ];
 
   return (
-    <div className="mt-4 flex justify-center gap-2">
+    <div className="mt-4 flex flex-wrap justify-center gap-2">
       {items.map((item) => {
         const active = Boolean(item.href);
 
@@ -409,7 +496,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
         return (
           <a
             key={item.label}
-            href={item.url(item.href || "")}
+            href={socialUrl(item.type, item.href || "")}
             target="_blank"
             rel="noreferrer"
             aria-label={item.label}
@@ -430,36 +517,34 @@ function cleanUsername(value: string) {
     .replace(/^www\./i, "")
     .replace(/^facebook\.com\//i, "")
     .replace(/^t\.me\//i, "")
+    .replace(/^telegram\.me\//i, "")
+    .replace(/^instagram\.com\//i, "")
+    .replace(/^youtube\.com\/@?/i, "")
     .replace(/^linkedin\.com\/in\//i, "")
     .replace(/^github\.com\//i, "")
     .replace(/^tiktok\.com\/@?/i, "")
+    .replace(/^x\.com\//i, "")
+    .replace(/^twitter\.com\//i, "")
+    .replace(/^wa\.me\//i, "")
+    .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
     .replace(/^@/, "")
     .replace(/\/$/, "");
 }
 
-function socialUrl(type: string, value: string) {
+function cleanPhone(value: string) {
+  return value.replace(/[^\d+]/g, "");
+}
+
+function socialUrl(type: SocialType, value: string) {
   const username = cleanUsername(value);
 
   if (!username) return "#";
 
-  if (value.startsWith("http://") || value.startsWith("https://")) {
-    return value;
+  if (type === "whatsapp") {
+    return `https://wa.me/${cleanPhone(username)}`;
   }
 
-  switch (type) {
-    case "facebook":
-      return `https://facebook.com/${username}`;
-    case "telegram":
-      return `https://t.me/${username}`;
-    case "linkedin":
-      return `https://linkedin.com/in/${username}`;
-    case "github":
-      return `https://github.com/${username}`;
-    case "tiktok":
-      return `https://tiktok.com/@${username}`;
-    default:
-      return `https://${username}`;
-  }
+  return `https://${socialPrefixes[type]}${username}`;
 }
 
 function GradientBackground() {
