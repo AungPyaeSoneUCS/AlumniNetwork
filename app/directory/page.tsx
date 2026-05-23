@@ -7,8 +7,10 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  FaChevronDown,
   FaEnvelope,
   FaFacebook,
+  FaFilter,
   FaGithub,
   FaLinkedin,
   FaMagnifyingGlass,
@@ -66,8 +68,6 @@ type SocialType = keyof typeof socialPrefixes;
 
 const text = {
   en: {
-    title: "Alumni Directory",
-    subtitle: "Find alumni by name, email, degree, or graduation year.",
     search: "Search name or email...",
     allDegrees: "All Degrees",
     allYears: "All Years",
@@ -77,11 +77,11 @@ const text = {
     classOf: "Class of",
     viewProfile: "View",
     clear: "Clear",
+    showSearch: "Show Search & Filter",
+    hideSearch: "Hide Search & Filter",
   },
 
   mm: {
-    title: "ကျောင်းသားဟောင်း စာရင်း",
-    subtitle: "အမည်၊ Email၊ Degree သို့မဟုတ် ဘွဲ့ရနှစ်ဖြင့် ရှာဖွေနိုင်ပါသည်။",
     search: "အမည် သို့မဟုတ် Email ဖြင့် ရှာမည်...",
     allDegrees: "Degree အားလုံး",
     allYears: "ဘွဲ့ရနှစ် အားလုံး",
@@ -91,6 +91,8 @@ const text = {
     classOf: "ဘွဲ့ရနှစ်",
     viewProfile: "ကြည့်မည်",
     clear: "ရှင်းမည်",
+    showSearch: "ရှာဖွေ / Filter ပြမည်",
+    hideSearch: "ရှာဖွေ / Filter ဖျောက်မည်",
   },
 };
 
@@ -102,6 +104,7 @@ export default function DirectoryPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [allYears, setAllYears] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
 
   const [search, setSearch] = useState("");
   const [degree, setDegree] = useState("");
@@ -186,64 +189,75 @@ export default function DirectoryPage() {
       <GradientBackground />
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
-        <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-5 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-7">
-          <h1 className="text-3xl font-black text-slate-950 sm:text-5xl">
-            {t.title}
-          </h1>
+        <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
+          <button
+            type="button"
+            onClick={() => setShowFilters((value) => !value)}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg"
+          >
+            <span className="flex items-center gap-3">
+              <FaFilter />
+              {showFilters ? t.hideSearch : t.showSearch}
+            </span>
 
-          <p className="mt-3 max-w-2xl text-sm font-bold leading-7 text-slate-600 sm:text-base">
-            {t.subtitle}
-          </p>
+            <FaChevronDown
+              className={`transition duration-300 ${
+                showFilters ? "rotate-180" : ""
+              }`}
+            />
+          </button>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
-            <div className="relative sm:col-span-2 lg:col-span-1">
-              <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
+          {showFilters && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
+              <div className="relative sm:col-span-2 lg:col-span-1">
+                <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
 
-              <input
-                type="text"
-                placeholder={t.search}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-              />
+                <input
+                  type="text"
+                  placeholder={t.search}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+                />
+              </div>
+
+              <select
+                value={degree}
+                onChange={(event) => setDegree(event.target.value)}
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+              >
+                <option value="">{t.allDegrees}</option>
+
+                {degrees.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={year}
+                onChange={(event) => setYear(event.target.value)}
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+              >
+                <option value="">{t.allYears}</option>
+
+                {registeredYears.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg sm:text-base lg:w-auto"
+              >
+                {t.clear}
+              </button>
             </div>
-
-            <select
-              value={degree}
-              onChange={(event) => setDegree(event.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-            >
-              <option value="">{t.allDegrees}</option>
-
-              {degrees.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={year}
-              onChange={(event) => setYear(event.target.value)}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-            >
-              <option value="">{t.allYears}</option>
-
-              {registeredYears.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg sm:text-base lg:w-auto"
-            >
-              {t.clear}
-            </button>
-          </div>
+          )}
         </div>
 
         {loading ? (
