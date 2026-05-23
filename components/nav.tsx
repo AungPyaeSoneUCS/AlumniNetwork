@@ -5,39 +5,48 @@
 import Image from "next/image";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
-import { Menu, UserCircle, X } from "lucide-react";
+import {
+  Briefcase,
+  Mail,
+  Menu,
+  Newspaper,
+  Search,
+  UserCircle,
+  Users,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { useI18n } from "@/components/providers";
 
 const navText = {
   en: {
     brand: "Alumni Network",
-    dashboard: "Dashboard",
-    directory: "Directory",
-    feeds: "Feeds",
+    feeds: "Feed",
     jobs: "Jobs",
+    directory: "Directory",
     contact: "Contact",
     register: "Register",
     login: "Login",
     logout: "Logout",
     profile: "Profile",
     pleaseWait: "Please wait...",
+    search: "Search",
   },
 
   mm: {
     brand: "ကျောင်းသားဟောင်းများ ကွန်ယက်",
-    dashboard: "ဒက်ရှ်ဘုတ်",
-    directory: "အဖွဲ့ဝင်စာရင်း",
-    feeds: "Feeds",
+    feeds: "Feed",
     jobs: "အလုပ်အကိုင်",
+    directory: "အဖွဲ့ဝင်စာရင်း",
     contact: "ဆက်သွယ်ရန်",
     register: "စာရင်းသွင်းမည်",
     login: "ဝင်မည်",
     logout: "ထွက်မည်",
     profile: "ပရိုဖိုင်",
     pleaseWait: "ခဏစောင့်ပါ...",
+    search: "ရှာမည်",
   },
 };
 
@@ -52,6 +61,7 @@ export default function Nav() {
   const { lang, setLang } = useI18n();
 
   const router = useRouter();
+  const pathname = usePathname();
 
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -60,27 +70,14 @@ export default function Nav() {
   const currentLang = lang === "mm" ? "mm" : "en";
   const t = navText[currentLang];
 
+  const showPageSearch =
+    pathname.startsWith("/jobs") || pathname.startsWith("/directory");
+
   const links = [
-    {
-      href: "/dashboard",
-      label: t.dashboard,
-    },
-    {
-      href: "/directory",
-      label: t.directory,
-    },
-    {
-      href: "/feeds",
-      label: t.feeds,
-    },
-    {
-      href: "/jobs",
-      label: t.jobs,
-    },
-    {
-      href: "/contact",
-      label: t.contact,
-    },
+    { href: "/feeds", label: t.feeds, icon: Newspaper },
+    { href: "/jobs", label: t.jobs, icon: Briefcase },
+    { href: "/directory", label: t.directory, icon: Users },
+    { href: "/contact", label: t.contact, icon: Mail },
   ];
 
   const profileHref = me?._id ? `/profile/${me._id}` : "/settings";
@@ -93,10 +90,7 @@ export default function Nav() {
 
     async function loadMe() {
       try {
-        const res = await fetch("/api/me", {
-          cache: "no-store",
-        });
-
+        const res = await fetch("/api/me", { cache: "no-store" });
         if (!res.ok) return;
 
         const user = await res.json();
@@ -119,6 +113,10 @@ export default function Nav() {
     router.refresh();
   }
 
+  function togglePageSearch() {
+    window.dispatchEvent(new CustomEvent("alumni-search-toggle"));
+  }
+
   async function handleLogout() {
     if (loggingOut) return;
 
@@ -132,38 +130,64 @@ export default function Nav() {
     } catch (error) {
       console.error("Logout mail failed:", error);
     } finally {
-      await signOut({
-        callbackUrl: "/login",
-      });
+      await signOut({ callbackUrl: "/login" });
     }
   }
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/40 bg-[#94EFEE]/85 px-4 py-3 shadow-lg backdrop-blur-xl">
+    <nav className="sticky top-0 z-50 border-b border-white/50 bg-[#94EFEE]/80 px-3 py-3 shadow-lg backdrop-blur-2xl sm:px-4">
       <div className="mx-auto max-w-7xl">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-3">
           <Link
-            href={data?.user ? "/dashboard" : "/"}
-            className="rounded-2xl bg-white/75 px-4 py-2 text-lg font-black text-[#008B8B] shadow-sm transition hover:bg-white md:text-xl"
+            href={data?.user ? "/feeds" : "/"}
+            className="flex items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:px-4"
           >
-            {t.brand}
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-md">
+              A
+            </span>
+
+            <span className="hidden text-base font-black text-[#008B8B] sm:inline md:text-lg">
+              {t.brand}
+            </span>
           </Link>
 
           {data?.user && (
-            <div className="hidden items-center gap-1 rounded-2xl border border-white/50 bg-white/70 p-1 shadow-sm backdrop-blur lg:flex">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="rounded-xl px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B] xl:px-4"
-                >
-                  {link.label}
-                </Link>
-              ))}
+            <div className="hidden items-center gap-1 rounded-2xl border border-white/60 bg-white/70 p-1 shadow-sm backdrop-blur-xl lg:flex">
+              {links.map((link) => {
+                const Icon = link.icon;
+                const active =
+                  pathname === link.href || pathname.startsWith(`${link.href}/`);
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-black transition xl:px-4 ${
+                      active
+                        ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
+                        : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                    }`}
+                  >
+                    <Icon size={16} />
+                    {link.label}
+                  </Link>
+                );
+              })}
             </div>
           )}
 
           <div className="flex items-center gap-2">
+            {data?.user && showPageSearch && (
+              <button
+                type="button"
+                onClick={togglePageSearch}
+                title={t.search}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+              >
+                <Search size={19} />
+              </button>
+            )}
+
             <button
               type="button"
               onClick={toggleLang}
@@ -207,7 +231,6 @@ export default function Nav() {
                   type="button"
                   onClick={() => setOpen((value) => !value)}
                   className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm lg:hidden"
-                  aria-label="Open menu"
                 >
                   {open ? <X size={20} /> : <Menu size={20} />}
                 </button>
@@ -233,18 +256,29 @@ export default function Nav() {
         </div>
 
         {open && data?.user && (
-          <div className="mt-4 rounded-[2rem] border border-white/60 bg-white/90 p-4 shadow-xl backdrop-blur-xl lg:hidden">
+          <div className="mt-4 rounded-[2rem] border border-white/60 bg-white/95 p-4 shadow-xl backdrop-blur-xl lg:hidden">
             <div className="space-y-2">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {links.map((link) => {
+                const Icon = link.icon;
+                const active =
+                  pathname === link.href || pathname.startsWith(`${link.href}/`);
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${
+                      active
+                        ? "bg-[#94EFEE]/70 text-[#008B8B]"
+                        : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                    }`}
+                  >
+                    <Icon size={20} />
+                    {link.label}
+                  </Link>
+                );
+              })}
 
               <Link
                 href={profileHref}
