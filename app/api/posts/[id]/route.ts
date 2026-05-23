@@ -22,19 +22,43 @@ const UpdatePostSchema = z.object({
   image: z.string().optional(),
 });
 
-function cleanPost(post: any, currentUserId?: string) {
-  const author = post.author || {};
+function cleanComment(comment: any) {
+  const author = comment.author || {};
 
   return {
-    _id: String(post._id),
-    content: post.content || "",
-    category: post.category || "General",
-    image: post.image || "",
-    likes: Array.isArray(post.likes) ? post.likes.map(String) : [],
-    commentsCount: post.commentsCount || 0,
-    isEdited: Boolean(post.isEdited),
-    createdAt: post.createdAt,
-    updatedAt: post.updatedAt,
+    _id: String(comment._id || ""),
+    content: comment.content || "",
+    createdAt: comment.createdAt || null,
+    updatedAt: comment.updatedAt || null,
+
+    author: {
+      _id: String(author._id || ""),
+      name: author.name || "Unknown Alumni",
+      image: author.image || "",
+      department: author.department || "",
+      graduatedYear: author.graduatedYear || null,
+    },
+  };
+}
+
+function cleanPost(post: any, currentUserId?: string) {
+  const author = post?.author || {};
+  const comments = Array.isArray(post?.comments) ? post.comments : [];
+
+  return {
+    _id: String(post?._id || ""),
+    content: post?.content || "",
+    category: post?.category || "General",
+    image: post?.image || "",
+
+    likes: Array.isArray(post?.likes) ? post.likes.map(String) : [],
+
+    comments: comments.map(cleanComment),
+    commentsCount: comments.length,
+
+    isEdited: Boolean(post?.isEdited),
+    createdAt: post?.createdAt || null,
+    updatedAt: post?.updatedAt || null,
 
     author: {
       _id: String(author._id || ""),
@@ -115,6 +139,7 @@ export async function PUT(req: Request, { params }: Props) {
       }
     )
       .populate("author", "name email image department graduatedYear")
+      .populate("comments.author", "name image department graduatedYear")
       .lean();
 
     return NextResponse.json(cleanPost(updatedPost, String(currentUser._id)));
