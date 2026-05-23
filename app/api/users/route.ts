@@ -7,8 +7,15 @@ import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 
 function cleanUser(user: any) {
-  const { password, batch, personalContact, professionalContact, skills, projects, ...safeUser } =
-    user;
+  const {
+    password,
+    batch,
+    personalContact,
+    professionalContact,
+    skills,
+    projects,
+    ...safeUser
+  } = user;
 
   return {
     ...safeUser,
@@ -25,22 +32,39 @@ function cleanUser(user: any) {
       phone: user.contactInfo?.phone || "",
       email: user.contactInfo?.email || "",
       address: user.contactInfo?.address || "",
-      telegram: user.contactInfo?.telegram || "",
-      viber: user.contactInfo?.viber || "",
       company: user.contactInfo?.company || "",
       position: user.contactInfo?.position || "",
     },
 
-    experiences: Array.isArray(user.experiences) ? user.experiences : [],
+    experiences: Array.isArray(user.experiences)
+      ? user.experiences.map((item: any) => ({
+          company: item.company || "",
+          position: item.position || "",
+          employmentType: item.employmentType || "",
+          location: item.location || "",
+          phone: item.phone || "",
+          email: item.email || "",
+          salary: item.salary || "",
+          website: item.website || "",
+          startDate: item.startDate || "",
+          endDate: item.isCurrent ? "" : item.endDate || "",
+          isCurrent: Boolean(item.isCurrent),
+          description: item.description || "",
+        }))
+      : [],
 
     socialLinks: {
       facebook: user.socialLinks?.facebook || "",
       telegram: user.socialLinks?.telegram || "",
-      twitter: user.socialLinks?.twitter || "",
-      line: user.socialLinks?.line || "",
+      instagram: user.socialLinks?.instagram || "",
+      youtube: user.socialLinks?.youtube || "",
       linkedin: user.socialLinks?.linkedin || "",
       github: user.socialLinks?.github || "",
-      website: user.socialLinks?.website || "",
+      tiktok: user.socialLinks?.tiktok || "",
+      viber: user.socialLinks?.viber || "",
+      line: user.socialLinks?.line || "",
+      x: user.socialLinks?.x || "",
+      whatsapp: user.socialLinks?.whatsapp || "",
     },
 
     isProfilePublic: true,
@@ -86,9 +110,6 @@ export async function GET(req: Request) {
           $or: [
             { name: { $regex: q, $options: "i" } },
             { email: { $regex: q, $options: "i" } },
-            { department: { $regex: q, $options: "i" } },
-            { "contactInfo.company": { $regex: q, $options: "i" } },
-            { "contactInfo.position": { $regex: q, $options: "i" } },
           ],
         },
       ];
@@ -103,7 +124,9 @@ export async function GET(req: Request) {
     }
 
     const users = await User.find(query)
-      .select("-password -batch -personalContact -professionalContact -skills -projects")
+      .select(
+        "-password -batch -personalContact -professionalContact -skills -projects"
+      )
       .sort({ createdAt: -1 })
       .lean();
 
