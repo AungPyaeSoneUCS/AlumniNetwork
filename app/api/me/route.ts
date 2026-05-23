@@ -73,19 +73,26 @@ const ProfileSchema = z.object({
   themePreference: z.enum(["light", "dark"]).optional(),
 });
 
+function trimValue(value?: string) {
+  return value?.trim() || "";
+}
+
 function removeBase64Image(image?: string) {
-  if (!image) return "";
-  if (image.startsWith("data:")) return "";
-  return image;
+  const cleanImage = trimValue(image);
+
+  if (!cleanImage) return "";
+  if (cleanImage.startsWith("data:")) return "";
+
+  return cleanImage;
 }
 
 function cleanUsername(value?: string) {
-  return (value || "")
-    .trim()
+  return trimValue(value)
     .replace(/^https?:\/\//i, "")
     .replace(/^www\./i, "")
     .replace(/^facebook\.com\//i, "")
     .replace(/^t\.me\//i, "")
+    .replace(/^telegram\.me\//i, "")
     .replace(/^instagram\.com\//i, "")
     .replace(/^youtube\.com\/@?/i, "")
     .replace(/^linkedin\.com\/in\//i, "")
@@ -95,17 +102,18 @@ function cleanUsername(value?: string) {
     .replace(/^twitter\.com\//i, "")
     .replace(/^wa\.me\//i, "")
     .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
+    .replace(/^viber:\/\/chat\?number=/i, "")
     .replace(/^@/, "")
     .replace(/\/$/, "");
 }
 
 function cleanContactInfo(contactInfo?: z.infer<typeof ContactInfoSchema>) {
   return {
-    phone: contactInfo?.phone?.trim() || "",
-    email: contactInfo?.email?.trim() || "",
-    address: contactInfo?.address?.trim() || "",
-    company: contactInfo?.company?.trim() || "",
-    position: contactInfo?.position?.trim() || "",
+    phone: trimValue(contactInfo?.phone),
+    email: trimValue(contactInfo?.email),
+    address: trimValue(contactInfo?.address),
+    company: trimValue(contactInfo?.company),
+    position: trimValue(contactInfo?.position),
   };
 }
 
@@ -130,18 +138,18 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
 
   return experiences
     .map((item) => ({
-      company: item.company?.trim() || "",
-      position: item.position?.trim() || "",
-      employmentType: item.employmentType?.trim() || "",
-      location: item.location?.trim() || "",
-      phone: item.phone?.trim() || "",
-      email: item.email?.trim() || "",
-      salary: item.salary?.trim() || "",
-      website: item.website?.trim() || "",
-      startDate: item.startDate || "",
-      endDate: item.isCurrent ? "" : item.endDate || "",
+      company: trimValue(item.company),
+      position: trimValue(item.position),
+      employmentType: trimValue(item.employmentType),
+      location: trimValue(item.location),
+      phone: trimValue(item.phone),
+      email: trimValue(item.email),
+      salary: trimValue(item.salary),
+      website: trimValue(item.website),
+      startDate: trimValue(item.startDate),
+      endDate: item.isCurrent ? "" : trimValue(item.endDate),
       isCurrent: Boolean(item.isCurrent),
-      description: item.description?.trim() || "",
+      description: trimValue(item.description),
     }))
     .filter(
       (item) =>
@@ -172,7 +180,6 @@ function cleanProfileResponse(userObject: any) {
 
   return {
     ...safeUser,
-
     _id: String(userObject._id),
 
     name: userObject.name || "",
@@ -185,26 +192,15 @@ function cleanProfileResponse(userObject: any) {
     contactInfo: cleanContactInfo(userObject.contactInfo),
 
     experiences: Array.isArray(userObject.experiences)
-      ? userObject.experiences.map((item: any) => ({
-          company: item.company || "",
-          position: item.position || "",
-          employmentType: item.employmentType || "",
-          location: item.location || "",
-          phone: item.phone || "",
-          email: item.email || "",
-          salary: item.salary || "",
-          website: item.website || "",
-          startDate: item.startDate || "",
-          endDate: item.isCurrent ? "" : item.endDate || "",
-          isCurrent: Boolean(item.isCurrent),
-          description: item.description || "",
-        }))
+      ? cleanExperiences(userObject.experiences)
       : [],
 
     socialLinks: cleanSocialLinks(userObject.socialLinks),
 
     isProfilePublic: true,
     profileVisibility: "public",
+    languagePreference: userObject.languagePreference || "en",
+    themePreference: userObject.themePreference || "light",
   };
 }
 
@@ -218,17 +214,17 @@ export async function GET() {
 
     await connectDB();
 
-    const user = await User.findOne({
-      email: session.user.email,
-    }).select("-password");
+    const user = await User.findOne({ email: session.user.email })
+      .select("-password")
+      .lean();
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json(cleanProfileResponse(user.toObject()));
+    return NextResponse.json(cleanProfileResponse(user));
   } catch (error) {
-    console.error("Get profile error:", error);
+    console.error("GET /api/me error:", error);
 
     return NextResponse.json(
       { error: "Failed to load profile" },
@@ -252,6 +248,7 @@ export async function PUT(req: Request) {
       return NextResponse.json(
         {
           error: parsed.error.issues[0]?.message || "Invalid profile data",
+          issues: parsed.error.flatten(),
         },
         { status: 400 }
       );
@@ -262,13 +259,9 @@ export async function PUT(req: Request) {
     const data = parsed.data;
     const updateData: Record<string, any> = {};
 
-    if (data.name !== undefined) updateData.name = data.name.trim();
-
-    if (data.image !== undefined) {
-      updateData.image = removeBase64Image(data.image);
-    }
-
-    if (data.bio !== undefined) updateData.bio = data.bio.trim();
+    if (data.name !== undefined) updateData.name = trimValue(data.name);
+    if (data.image !== undefined) updateData.image = removeBase64Image(data.image);
+    if (data.bio !== undefined) updateData.bio = trimValue(data.bio);
 
     if (data.graduatedYear !== undefined) {
       updateData.graduatedYear = data.graduatedYear || null;
@@ -290,9 +283,6 @@ export async function PUT(req: Request) {
       updateData.socialLinks = cleanSocialLinks(data.socialLinks);
     }
 
-    updateData.isProfilePublic = true;
-    updateData.profileVisibility = "public";
-
     if (data.languagePreference !== undefined) {
       updateData.languagePreference = data.languagePreference;
     }
@@ -300,6 +290,9 @@ export async function PUT(req: Request) {
     if (data.themePreference !== undefined) {
       updateData.themePreference = data.themePreference;
     }
+
+    updateData.isProfilePublic = true;
+    updateData.profileVisibility = "public";
 
     const user = await User.findOneAndUpdate(
       { email: session.user.email },
@@ -321,15 +314,17 @@ export async function PUT(req: Request) {
         new: true,
         runValidators: true,
       }
-    ).select("-password");
+    )
+      .select("-password")
+      .lean();
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json(cleanProfileResponse(user.toObject()));
+    return NextResponse.json(cleanProfileResponse(user));
   } catch (error) {
-    console.error("Update profile error:", error);
+    console.error("PUT /api/me error:", error);
 
     return NextResponse.json(
       { error: "Failed to update profile" },
