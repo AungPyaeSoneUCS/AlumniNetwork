@@ -10,17 +10,12 @@ import {
   FaEnvelope,
   FaFacebook,
   FaGithub,
-  FaInstagram,
   FaLinkedin,
   FaMagnifyingGlass,
   FaPhone,
-  FaTelegram,
   FaTiktok,
-  FaWhatsapp,
-  FaXTwitter,
   FaYoutube,
 } from "react-icons/fa6";
-import { SiLine } from "react-icons/si";
 
 import { useI18n } from "@/components/providers";
 
@@ -29,9 +24,9 @@ type User = {
   name: string;
   email: string;
   image?: string;
+  profileImage?: string;
   googleImage?: string;
   googleProfileImage?: string;
-  profileImage?: string;
   graduatedYear?: number | null;
   department?: string;
   contactInfo?: {
@@ -42,16 +37,10 @@ type User = {
   };
   socialLinks?: {
     facebook?: string;
-    telegram?: string;
-    instagram?: string;
     youtube?: string;
     linkedin?: string;
     github?: string;
     tiktok?: string;
-    viber?: string;
-    line?: string;
-    x?: string;
-    whatsapp?: string;
   };
 };
 
@@ -67,15 +56,10 @@ const degrees = [
 
 const socialPrefixes = {
   facebook: "facebook.com/",
-  telegram: "t.me/",
-  instagram: "instagram.com/",
-  youtube: "youtube.com/@",
   linkedin: "linkedin.com/in/",
-  github: "github.com/",
   tiktok: "tiktok.com/@",
-  line: "line.me/R/ti/p/@",
-  x: "x.com/",
-  whatsapp: "wa.me/",
+  youtube: "youtube.com/@",
+  github: "github.com/",
 };
 
 type SocialType = keyof typeof socialPrefixes;
@@ -93,7 +77,6 @@ const text = {
     classOf: "Class of",
     viewProfile: "View",
     clear: "Clear",
-    notProvided: "Not provided",
   },
 
   mm: {
@@ -108,7 +91,6 @@ const text = {
     classOf: "ဘွဲ့ရနှစ်",
     viewProfile: "ကြည့်မည်",
     clear: "ရှင်းမည်",
-    notProvided: "မထည့်ရသေးပါ",
   },
 };
 
@@ -421,34 +403,10 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
       type: "facebook",
     },
     {
-      href: links?.telegram,
-      icon: <FaTelegram />,
-      label: "Telegram",
-      type: "telegram",
-    },
-    {
-      href: links?.instagram,
-      icon: <FaInstagram />,
-      label: "Instagram",
-      type: "instagram",
-    },
-    {
-      href: links?.youtube,
-      icon: <FaYoutube />,
-      label: "YouTube",
-      type: "youtube",
-    },
-    {
       href: links?.linkedin,
       icon: <FaLinkedin />,
       label: "LinkedIn",
       type: "linkedin",
-    },
-    {
-      href: links?.github,
-      icon: <FaGithub />,
-      label: "GitHub",
-      type: "github",
     },
     {
       href: links?.tiktok,
@@ -457,27 +415,21 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
       type: "tiktok",
     },
     {
-      href: links?.line,
-      icon: <SiLine />,
-      label: "Line",
-      type: "line",
+      href: links?.youtube,
+      icon: <FaYoutube />,
+      label: "YouTube",
+      type: "youtube",
     },
     {
-      href: links?.x,
-      icon: <FaXTwitter />,
-      label: "X",
-      type: "x",
-    },
-    {
-      href: links?.whatsapp,
-      icon: <FaWhatsapp />,
-      label: "WhatsApp",
-      type: "whatsapp",
+      href: links?.github,
+      icon: <FaGithub />,
+      label: "GitHub",
+      type: "github",
     },
   ];
 
   return (
-    <div className="mt-4 flex flex-wrap justify-center gap-2">
+    <div className="mt-4 flex justify-center gap-2">
       {items.map((item) => {
         const active = Boolean(item.href);
 
@@ -486,6 +438,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
             <span
               key={item.label}
               aria-label={item.label}
+              title={item.label}
               className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-300"
             >
               {item.icon}
@@ -500,6 +453,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
             target="_blank"
             rel="noreferrer"
             aria-label={item.label}
+            title={item.label}
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#25C9C8]/20 bg-[#F8FFFF] text-sm text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
           >
             {item.icon}
@@ -516,33 +470,18 @@ function cleanUsername(value: string) {
     .replace(/^https?:\/\//i, "")
     .replace(/^www\./i, "")
     .replace(/^facebook\.com\//i, "")
-    .replace(/^t\.me\//i, "")
-    .replace(/^telegram\.me\//i, "")
-    .replace(/^instagram\.com\//i, "")
-    .replace(/^youtube\.com\/@?/i, "")
     .replace(/^linkedin\.com\/in\//i, "")
-    .replace(/^github\.com\//i, "")
     .replace(/^tiktok\.com\/@?/i, "")
-    .replace(/^x\.com\//i, "")
-    .replace(/^twitter\.com\//i, "")
-    .replace(/^wa\.me\//i, "")
-    .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
+    .replace(/^youtube\.com\/@?/i, "")
+    .replace(/^github\.com\//i, "")
     .replace(/^@/, "")
     .replace(/\/$/, "");
-}
-
-function cleanPhone(value: string) {
-  return value.replace(/[^\d+]/g, "");
 }
 
 function socialUrl(type: SocialType, value: string) {
   const username = cleanUsername(value);
 
   if (!username) return "#";
-
-  if (type === "whatsapp") {
-    return `https://wa.me/${cleanPhone(username)}`;
-  }
 
   return `https://${socialPrefixes[type]}${username}`;
 }
