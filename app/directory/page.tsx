@@ -7,15 +7,14 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  FaChevronDown,
   FaEnvelope,
   FaFacebook,
-  FaFilter,
   FaGithub,
   FaLinkedin,
   FaMagnifyingGlass,
   FaPhone,
   FaTiktok,
+  FaXmark,
   FaYoutube,
 } from "react-icons/fa6";
 
@@ -77,8 +76,8 @@ const text = {
     classOf: "Class of",
     viewProfile: "View",
     clear: "Clear",
-    showSearch: "Show Search & Filter",
-    hideSearch: "Hide Search & Filter",
+    openSearch: "Open search",
+    closeSearch: "Close search",
   },
 
   mm: {
@@ -91,8 +90,8 @@ const text = {
     classOf: "ဘွဲ့ရနှစ်",
     viewProfile: "ကြည့်မည်",
     clear: "ရှင်းမည်",
-    showSearch: "ရှာဖွေ / Filter ပြမည်",
-    hideSearch: "ရှာဖွေ / Filter ဖျောက်မည်",
+    openSearch: "ရှာဖွေရန် ဖွင့်မည်",
+    closeSearch: "ရှာဖွေရန် ပိတ်မည်",
   },
 };
 
@@ -104,7 +103,7 @@ export default function DirectoryPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [allYears, setAllYears] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showFilters, setShowFilters] = useState(false);
+  const [showSearchBar, setShowSearchBar] = useState(false);
 
   const [search, setSearch] = useState("");
   const [degree, setDegree] = useState("");
@@ -188,27 +187,42 @@ export default function DirectoryPage() {
     <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
       <GradientBackground />
 
+      <style>{`
+        @keyframes searchBarDown {
+          from { opacity: 0; transform: translateY(-18px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes cardFall {
+          from { opacity: 0; transform: translateY(-22px) scale(0.97); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .search-bar-show {
+          animation: searchBarDown 0.28s ease-out both;
+        }
+
+        .directory-card-fall {
+          animation: cardFall 0.42s ease-out both;
+        }
+      `}</style>
+
       <div className="relative z-10 mx-auto w-full max-w-7xl">
-        <div className="mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
+        <div className="mb-5 flex justify-end">
           <button
             type="button"
-            onClick={() => setShowFilters((value) => !value)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg"
+            onClick={() => setShowSearchBar((value) => !value)}
+            aria-label={showSearchBar ? t.closeSearch : t.openSearch}
+            title={showSearchBar ? t.closeSearch : t.openSearch}
+            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/70 bg-white/90 text-[#008B8B] shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:bg-[#F8FFFF] hover:shadow-2xl"
           >
-            <span className="flex items-center gap-3">
-              <FaFilter />
-              {showFilters ? t.hideSearch : t.showSearch}
-            </span>
-
-            <FaChevronDown
-              className={`transition duration-300 ${
-                showFilters ? "rotate-180" : ""
-              }`}
-            />
+            {showSearchBar ? <FaXmark /> : <FaMagnifyingGlass />}
           </button>
+        </div>
 
-          {showFilters && (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
+        {showSearchBar && (
+          <div className="search-bar-show mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
               <div className="relative sm:col-span-2 lg:col-span-1">
                 <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
 
@@ -257,8 +271,8 @@ export default function DirectoryPage() {
                 {t.clear}
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {loading ? (
           <div className="rounded-[1.5rem] border border-white/60 bg-white/85 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
@@ -278,7 +292,7 @@ export default function DirectoryPage() {
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {users.map((user) => {
+            {users.map((user, index) => {
               const email = user.contactInfo?.email || user.email || "";
               const phone = user.contactInfo?.phone || "";
               const image = getUserImage(user);
@@ -286,7 +300,8 @@ export default function DirectoryPage() {
               return (
                 <article
                   key={user._id}
-                  className="group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
+                  className="directory-card-fall group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
+                  style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
                 >
                   <div className="h-16 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
