@@ -14,7 +14,6 @@ import {
   FaMagnifyingGlass,
   FaPhone,
   FaTiktok,
-  FaXmark,
   FaYoutube,
 } from "react-icons/fa6";
 
@@ -76,8 +75,6 @@ const text = {
     classOf: "Class of",
     viewProfile: "View",
     clear: "Clear",
-    openSearch: "Open search",
-    closeSearch: "Close search",
   },
 
   mm: {
@@ -90,8 +87,6 @@ const text = {
     classOf: "ဘွဲ့ရနှစ်",
     viewProfile: "ကြည့်မည်",
     clear: "ရှင်းမည်",
-    openSearch: "ရှာဖွေရန် ဖွင့်မည်",
-    closeSearch: "ရှာဖွေရန် ပိတ်မည်",
   },
 };
 
@@ -116,6 +111,18 @@ export default function DirectoryPage() {
 
     return [...new Set([...allYears, ...yearsFromUsers])].sort((a, b) => b - a);
   }, [allYears, users]);
+
+  useEffect(() => {
+    function handleSearchToggle() {
+      setShowSearchBar((value) => !value);
+    }
+
+    window.addEventListener("alumni-search-toggle", handleSearchToggle);
+
+    return () => {
+      window.removeEventListener("alumni-search-toggle", handleSearchToggle);
+    };
+  }, []);
 
   async function loadUsers() {
     setLoading(true);
@@ -208,20 +215,8 @@ export default function DirectoryPage() {
       `}</style>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
-        <div className="mb-5 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setShowSearchBar((value) => !value)}
-            aria-label={showSearchBar ? t.closeSearch : t.openSearch}
-            title={showSearchBar ? t.closeSearch : t.openSearch}
-            className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/70 bg-white/90 text-[#008B8B] shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:bg-[#F8FFFF] hover:shadow-2xl"
-          >
-            {showSearchBar ? <FaXmark /> : <FaMagnifyingGlass />}
-          </button>
-        </div>
-
         {showSearchBar && (
-          <div className="search-bar-show mb-6 rounded-[1.5rem] border border-white/60 bg-white/85 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
+          <div className="search-bar-show mb-6 rounded-[1.5rem] border border-white/60 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
               <div className="relative sm:col-span-2 lg:col-span-1">
                 <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />

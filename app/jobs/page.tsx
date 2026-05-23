@@ -13,7 +13,6 @@ import {
   Filter,
   MapPin,
   Search,
-  X,
 } from "lucide-react";
 
 type Experience = {
@@ -53,6 +52,18 @@ export default function JobsPage() {
   const [employmentType, setEmploymentType] = useState("");
   const [location, setLocation] = useState("");
   const [salary, setSalary] = useState("");
+
+  useEffect(() => {
+    function handleSearchToggle() {
+      setShowFilters((value) => !value);
+    }
+
+    window.addEventListener("alumni-search-toggle", handleSearchToggle);
+
+    return () => {
+      window.removeEventListener("alumni-search-toggle", handleSearchToggle);
+    };
+  }, []);
 
   useEffect(() => {
     async function loadJobs() {
@@ -165,11 +176,6 @@ export default function JobsPage() {
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
-        @keyframes floatMove {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-6px); }
-        }
-
         .job-animate {
           animation: fadeUp 0.42s ease-out both;
         }
@@ -177,24 +183,9 @@ export default function JobsPage() {
         .filter-animate {
           animation: filterDrop 0.28s ease-out both;
         }
-
-        .floating-search {
-          animation: floatMove 2.2s ease-in-out infinite;
-        }
       `}</style>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl">
-        <div className="mb-4 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setShowFilters((value) => !value)}
-            aria-label="Toggle search filters"
-            className="floating-search flex h-12 w-12 items-center justify-center rounded-2xl border border-white/70 bg-white/90 text-[#008B8B] shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:bg-white hover:shadow-2xl active:scale-95"
-          >
-            {showFilters ? <X size={22} /> : <Search size={22} />}
-          </button>
-        </div>
-
         {showFilters && (
           <div className="filter-animate mb-6 rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:gap-4">
