@@ -13,12 +13,24 @@ import {
   MoreVertical,
   Search,
   Send,
-  Share2,
   Trash2,
   X,
 } from "lucide-react";
 
 type Category = "General" | "Job" | "Event" | "Announcement" | "Question";
+
+type Comment = {
+  _id: string;
+  content: string;
+  createdAt?: string;
+  author: {
+    _id: string;
+    name: string;
+    image?: string;
+    department?: string;
+    graduatedYear?: number | null;
+  };
+};
 
 type Post = {
   _id: string;
@@ -26,6 +38,8 @@ type Post = {
   category: Category;
   image?: string;
   likes?: string[];
+  likedByMe?: boolean;
+  comments?: Comment[];
   commentsCount?: number;
   isEdited?: boolean;
   createdAt?: string;
@@ -217,19 +231,6 @@ export default function FeedsPage() {
   }
 
   async function toggleLike(postId: string) {
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post._id !== postId) return post;
-
-        return {
-          ...post,
-          likes: post.likes?.includes("me")
-            ? post.likes.filter((id) => id !== "me")
-            : [...(post.likes || []), "me"],
-        };
-      })
-    );
-
     try {
       const res = await fetch(`/api/posts/${postId}/like`, {
         method: "PATCH",
@@ -241,12 +242,32 @@ export default function FeedsPage() {
 
       setPosts((prev) =>
         prev.map((post) =>
-          post._id === postId ? { ...post, likes: data.likes || [] } : post
+          post._id === postId
+            ? {
+                ...post,
+                likes: data.likes || [],
+                likedByMe: Boolean(data.liked),
+              }
+            : post
         )
       );
     } catch (error) {
       console.error("Like failed:", error);
     }
+  }
+
+  function updatePostComments(postId: string, comments: Comment[]) {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post._id === postId
+          ? {
+              ...post,
+              comments,
+              commentsCount: comments.length,
+            }
+          : post
+      )
+    );
   }
 
   function clearFilters() {
@@ -376,7 +397,10 @@ export default function FeedsPage() {
         {loading ? (
           <EmptyState text="Loading posts..." />
         ) : posts.length === 0 ? (
-          <EmptyState text="No posts found" subText="Create a post or try another search." />
+          <EmptyState
+            text="No posts found"
+            subText="Create a post or try another search."
+          />
         ) : (
           posts.map((post, index) => (
             <PostCard
@@ -386,6 +410,7 @@ export default function FeedsPage() {
               onEdit={startEdit}
               onDelete={deletePost}
               onLike={toggleLike}
+              onCommentsChange={updatePostComments}
             />
           ))
         )}
@@ -452,18 +477,69 @@ function PostCard({
   onEdit,
   onDelete,
   onLike,
+  onCommentsChange,
 }: {
   post: Post;
   index: number;
   onEdit: (post: Post) => void;
   onDelete: (id: string) => void;
   onLike: (id: string) => void;
+  onCommentsChange: (postId: string, comments: Comment[]) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [commenting, setCommenting] = useState(false);
+
+  const [localComments, setLocalComments] = useState<Comment[]>(
+    post.comments || []
+  );
+
+  useEffect(() => {
+    setLocalComments(post.comments || []);
+  }, [post.comments]);
 
   const needsReadMore = post.content.length > 420;
-  const liked = Boolean(post.likes?.includes("me"));
+  const liked = Boolean(post.likedByMe);
+  const commentsCount = localComments.length || post.commentsCount || 0;
+
+  async function submitComment() {
+    if (!commentText.trim() || commenting) return;
+
+    setCommenting(true);
+
+    try {
+      const res = await fetch(`/api/posts/${post._id}/comments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          content: commentText,
+        }),
+      });
+
+      if (!res.ok) {
+        const error = await res.json();
+        alert(error.error || "Failed to comment");
+        return;
+      }
+
+      const newComment = await res.json();
+      const nextComments = [...localComments, newComment];
+
+      setLocalComments(nextComments);
+      onCommentsChange(post._id, nextComments);
+      setCommentText("");
+      setShowComments(true);
+    } catch (error) {
+      console.error("Comment failed:", error);
+      alert("Failed to comment");
+    } finally {
+      setCommenting(false);
+    }
+  }
 
   return (
     <article
@@ -563,21 +639,87 @@ function PostCard({
           </button>
         )}
 
-        <div className="mt-5 grid grid-cols-3 gap-2 border-t border-[#25C9C8]/20 pt-4">
+        <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[#25C9C8]/20 pt-4">
           <ActionButton
             active={liked}
-            icon={<Heart size={18} fill={liked ? "currentColor" : "none"} />}
+            icon={
+              <Heart
+                size={18}
+                className={liked ? "fill-rose-500 text-rose-500" : ""}
+              />
+            }
             label={`${post.likes?.length || 0}`}
             onClick={() => onLike(post._id)}
           />
 
           <ActionButton
+            active={showComments}
             icon={<MessageCircle size={18} />}
-            label={`${post.commentsCount || 0}`}
+            label={`${commentsCount}`}
+            onClick={() => setShowComments((value) => !value)}
           />
-
-          <ActionButton icon={<Share2 size={18} />} label="Share" />
         </div>
+
+        {showComments && (
+          <div className="mt-4 space-y-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3">
+            <div className="flex gap-2">
+              <input
+                value={commentText}
+                onChange={(event) => setCommentText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") submitComment();
+                }}
+                placeholder="Write a comment..."
+                className="min-w-0 flex-1 rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              />
+
+              <button
+                type="button"
+                onClick={submitComment}
+                disabled={!commentText.trim() || commenting}
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] font-black text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Send size={17} />
+              </button>
+            </div>
+
+            {localComments.length === 0 ? (
+              <p className="px-2 text-sm font-bold text-slate-500">
+                No comments yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {localComments.map((comment) => (
+                  <div key={comment._id} className="flex items-start gap-3">
+                    <Image
+                      src={comment.author.image || "/avatar.png"}
+                      alt={comment.author.name || "Alumni"}
+                      width={36}
+                      height={36}
+                      className="h-9 w-9 rounded-xl object-cover"
+                    />
+
+                    <div className="min-w-0 flex-1 rounded-2xl bg-white px-4 py-3 shadow-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-black text-slate-900">
+                          {comment.author.name || "Unknown Alumni"}
+                        </p>
+
+                        <span className="text-xs font-bold text-slate-400">
+                          {formatDate(comment.createdAt)}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 whitespace-pre-line break-words text-sm font-bold leading-6 text-slate-600">
+                        {comment.content}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );
