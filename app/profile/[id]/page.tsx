@@ -13,7 +13,6 @@ import {
   FaGithub,
   FaGraduationCap,
   FaInstagram,
-  FaLine,
   FaLinkedin,
   FaLocationDot,
   FaPhone,
@@ -21,11 +20,11 @@ import {
   FaWhatsapp,
   FaXTwitter,
   FaYoutube,
-  FaMoneyBillWave,
   FaGlobe,
   FaTelegram,
   FaUserTie,
 } from "react-icons/fa6";
+import { SiLine } from "react-icons/si";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
@@ -53,6 +52,22 @@ type Experience = {
   isCurrent?: boolean;
   description?: string;
 };
+
+const socialPrefixes = {
+  facebook: "facebook.com/",
+  telegram: "t.me/",
+  instagram: "instagram.com/",
+  youtube: "youtube.com/@",
+  linkedin: "linkedin.com/in/",
+  github: "github.com/",
+  tiktok: "tiktok.com/@",
+  viber: "viber://chat?number=",
+  line: "line.me/R/ti/p/@",
+  x: "x.com/",
+  whatsapp: "wa.me/",
+};
+
+type SocialType = keyof typeof socialPrefixes;
 
 const text = {
   en: {
@@ -338,66 +353,77 @@ export default async function ProfilePage({ params }: Props) {
                       href={user.socialLinks?.facebook}
                       icon={<FaFacebook />}
                       label="Facebook"
+                      type="facebook"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.telegram}
                       icon={<FaTelegram />}
                       label="Telegram"
+                      type="telegram"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.instagram}
                       icon={<FaInstagram />}
                       label="Instagram"
+                      type="instagram"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.youtube}
                       icon={<FaYoutube />}
                       label="YouTube"
+                      type="youtube"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.linkedin}
                       icon={<FaLinkedin />}
                       label="LinkedIn"
+                      type="linkedin"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.github}
                       icon={<FaGithub />}
                       label="GitHub"
+                      type="github"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.tiktok}
                       icon={<FaTiktok />}
                       label="TikTok"
+                      type="tiktok"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.viber}
                       icon={<FaPhone />}
                       label="Viber"
+                      type="viber"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.line}
-                      icon={<FaLine />}
+                      icon={<SiLine />}
                       label="Line"
+                      type="line"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.x}
                       icon={<FaXTwitter />}
                       label="X"
+                      type="x"
                     />
 
                     <SocialLink
                       href={user.socialLinks?.whatsapp}
                       icon={<FaWhatsapp />}
                       label="WhatsApp"
+                      type="whatsapp"
                     />
                   </div>
                 </SectionCard>
@@ -681,24 +707,76 @@ function SocialLink({
   href,
   icon,
   label,
+  type,
 }: {
   href?: string | null;
   icon: React.ReactNode;
   label: string;
+  type: SocialType;
 }) {
   if (!href) return null;
 
+  const username = cleanUsername(href);
+  const url = buildSocialUrl(type, username);
+
   return (
     <a
-      href={normalizeUrl(href)}
+      href={url}
       target="_blank"
       rel="noreferrer"
       className="flex items-center gap-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:text-[#008B8B] hover:shadow-md"
     >
       <span className="shrink-0 text-xl text-[#008B8B]">{icon}</span>
-      <span className="break-words">{label}</span>
+
+      <span className="min-w-0 break-all">
+        {label}
+        <span className="block text-xs font-bold text-slate-400">
+          {socialPrefixes[type]}
+          {username}
+        </span>
+      </span>
     </a>
   );
+}
+
+function buildSocialUrl(type: SocialType, value: string) {
+  const cleanValue = cleanUsername(value);
+
+  if (type === "viber") {
+    return `viber://chat?number=${cleanPhone(cleanValue)}`;
+  }
+
+  if (type === "whatsapp") {
+    return `https://wa.me/${cleanPhone(cleanValue)}`;
+  }
+
+  return `https://${socialPrefixes[type]}${cleanValue}`;
+}
+
+function cleanPhone(value: string) {
+  return value.replace(/[^\d+]/g, "");
+}
+
+function cleanUsername(value: string) {
+  return value
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/^facebook\.com\//i, "")
+    .replace(/^t\.me\//i, "")
+    .replace(/^telegram\.me\//i, "")
+    .replace(/^instagram\.com\//i, "")
+    .replace(/^youtube\.com\/@?/i, "")
+    .replace(/^linkedin\.com\/in\//i, "")
+    .replace(/^github\.com\//i, "")
+    .replace(/^tiktok\.com\/@?/i, "")
+    .replace(/^x\.com\//i, "")
+    .replace(/^twitter\.com\//i, "")
+    .replace(/^wa\.me\//i, "")
+    .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
+    .replace(/^viber:\/\/chat\?number=/i, "")
+    .replace(/^@/, "")
+    .replace(/\/$/, "");
 }
 
 function normalizeUrl(url: string) {
