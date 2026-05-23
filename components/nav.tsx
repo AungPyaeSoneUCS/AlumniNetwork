@@ -71,7 +71,9 @@ export default function Nav() {
   const t = navText[currentLang];
 
   const showPageSearch =
-    pathname.startsWith("/jobs") || pathname.startsWith("/directory");
+    pathname.startsWith("/feeds") ||
+    pathname.startsWith("/jobs") ||
+    pathname.startsWith("/directory");
 
   const links = [
     { href: "/feeds", label: t.feeds, icon: Newspaper },
@@ -90,7 +92,10 @@ export default function Nav() {
 
     async function loadMe() {
       try {
-        const res = await fetch("/api/me", { cache: "no-store" });
+        const res = await fetch("/api/me", {
+          cache: "no-store",
+        });
+
         if (!res.ok) return;
 
         const user = await res.json();
@@ -107,6 +112,10 @@ export default function Nav() {
 
     loadMe();
   }, [data?.user]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
 
   async function toggleLang() {
     await setLang(currentLang === "en" ? "mm" : "en");
@@ -130,7 +139,9 @@ export default function Nav() {
     } catch (error) {
       console.error("Logout mail failed:", error);
     } finally {
-      await signOut({ callbackUrl: "/login" });
+      await signOut({
+        callbackUrl: "/login",
+      });
     }
   }
 
@@ -140,13 +151,13 @@ export default function Nav() {
         <div className="flex items-center justify-between gap-3">
           <Link
             href={data?.user ? "/feeds" : "/"}
-            className="flex items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:px-4"
+            className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:px-4"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-md">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-md">
               A
             </span>
 
-            <span className="hidden text-base font-black text-[#008B8B] sm:inline md:text-lg">
+            <span className="hidden truncate text-base font-black text-[#008B8B] sm:inline md:text-lg">
               {t.brand}
             </span>
           </Link>
@@ -176,13 +187,14 @@ export default function Nav() {
             </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {data?.user && showPageSearch && (
               <button
                 type="button"
                 onClick={togglePageSearch}
                 title={t.search}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+                aria-label={t.search}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md active:scale-95"
               >
                 <Search size={19} />
               </button>
@@ -231,6 +243,7 @@ export default function Nav() {
                   type="button"
                   onClick={() => setOpen((value) => !value)}
                   className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm lg:hidden"
+                  aria-label="Open menu"
                 >
                   {open ? <X size={20} /> : <Menu size={20} />}
                 </button>
@@ -279,6 +292,22 @@ export default function Nav() {
                   </Link>
                 );
               })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  togglePageSearch();
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${
+                  showPageSearch
+                    ? "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                    : "hidden"
+                }`}
+              >
+                <Search size={20} />
+                {t.search}
+              </button>
 
               <Link
                 href={profileHref}
