@@ -127,6 +127,9 @@ export default async function DashboardPage() {
   const t = text[lang];
   const userId = String(currentUser._id);
 
+  const currentUserImage =
+    currentUser.image || session.user.image || "/avatar.png";
+
   const publicFilter = {
     $or: [{ isProfilePublic: true }, { isProfilePublic: { $exists: false } }],
   };
@@ -185,8 +188,8 @@ export default async function DashboardPage() {
 
                 <div className="mt-6 flex flex-col items-center gap-4 text-center sm:mt-8 sm:flex-row sm:text-left">
                   <Image
-                    src={currentUser.image || "/avatar.png"}
-                    alt={currentUser.name || t.alumni}
+                    src={currentUserImage}
+                    alt={currentUser.name || session.user.name || t.alumni}
                     width={120}
                     height={120}
                     className="h-[96px] w-[96px] rounded-3xl border-4 border-white object-cover shadow-2xl sm:h-[120px] sm:w-[120px]"
@@ -194,7 +197,7 @@ export default async function DashboardPage() {
 
                   <div className="min-w-0 flex-1">
                     <h1 className="break-words text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
-                      {t.welcome}, {currentUser.name || t.alumni}
+                      {t.welcome}, {currentUser.name || session.user.name || t.alumni}
                     </h1>
 
                     <p className="mt-4 max-w-xl text-sm font-bold leading-7 text-slate-700 sm:text-base sm:leading-8">
