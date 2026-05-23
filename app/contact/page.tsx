@@ -5,13 +5,14 @@
 import type React from "react";
 
 import {
+  Globe,
   Mail,
   MapPin,
   Phone,
   Send,
-  Facebook,
-  Globe,
 } from "lucide-react";
+
+import { FaFacebookF } from "react-icons/fa6";
 
 import { useI18n } from "@/components/providers";
 
@@ -20,32 +21,36 @@ const text = {
     title: "Contact Us",
     subtitle:
       "Have questions about the UCSH Alumni Network? Contact us anytime.",
+    officeInfo: "Office Information",
+    formTitle: "Send Us A Message",
+
     name: "Your Name",
     email: "Your Email",
     message: "Message",
     send: "Send Message",
+
     phone: "Phone",
     location: "Location",
     website: "Website",
     facebook: "Facebook",
-    officeInfo: "Office Information",
-    formTitle: "Send Us A Message",
   },
 
   mm: {
     title: "ဆက်သွယ်ရန်",
     subtitle:
-      "UCSH Alumni Network နှင့်ပတ်သက်၍ မေးမြန်းလိုပါက ဆက်သွယ်နိုင်ပါသည်။",
+      "UCSH Alumni Network နှင့်ပတ်သက်၍ မေးမြန်းလိုပါက အချိန်မရွေး ဆက်သွယ်နိုင်ပါသည်။",
+    officeInfo: "ရုံးအချက်အလက်",
+    formTitle: "စာပို့ရန်",
+
     name: "သင့်အမည်",
     email: "သင့် Email",
     message: "စာသား",
     send: "စာပို့မည်",
+
     phone: "ဖုန်း",
     location: "တည်နေရာ",
     website: "Website",
     facebook: "Facebook",
-    officeInfo: "ရုံးအချက်အလက်",
-    formTitle: "စာပို့ရန်",
   },
 };
 
@@ -61,7 +66,7 @@ export default function ContactPage() {
 
       <div className="relative z-10 mx-auto max-w-7xl">
         <div className="grid gap-6 lg:grid-cols-2">
-          {/* LEFT */}
+          {/* LEFT SIDE */}
           <div className="rounded-[1.5rem] border border-white/60 bg-white/90 p-5 shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-8">
             <span className="inline-flex rounded-full border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-2 text-xs font-black uppercase tracking-widest text-[#008B8B] shadow-sm">
               UCSH Alumni Network
@@ -71,12 +76,12 @@ export default function ContactPage() {
               {t.title}
             </h1>
 
-            <p className="mt-4 max-w-2xl text-sm font-bold leading-8 text-slate-600 sm:text-base">
+            <p className="mt-4 text-sm font-bold leading-8 text-slate-600 sm:text-base">
               {t.subtitle}
             </p>
 
             <div className="mt-8">
-              <h2 className="text-xl font-black text-slate-950 sm:text-2xl">
+              <h2 className="text-2xl font-black text-slate-950">
                 {t.officeInfo}
               </h2>
 
@@ -109,7 +114,7 @@ export default function ContactPage() {
                 />
 
                 <InfoCard
-                  icon={<Facebook size={20} />}
+                  icon={<FaFacebookF size={18} />}
                   label={t.facebook}
                   value="University of Computer Studies, Hinthada"
                   href="https://www.facebook.com"
@@ -118,36 +123,30 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* RIGHT */}
+          {/* RIGHT SIDE */}
           <div className="rounded-[1.5rem] border border-white/60 bg-white/90 p-5 shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-8">
-            <h2 className="text-2xl font-black text-slate-950 sm:text-3xl">
+            <h2 className="text-3xl font-black text-slate-950">
               {t.formTitle}
             </h2>
 
             <form className="mt-6 space-y-5">
-              <div>
-                <input
-                  type="text"
-                  placeholder={t.name}
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-                />
-              </div>
+              <input
+                type="text"
+                placeholder={t.name}
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+              />
 
-              <div>
-                <input
-                  type="email"
-                  placeholder={t.email}
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-                />
-              </div>
+              <input
+                type="email"
+                placeholder={t.email}
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+              />
 
-              <div>
-                <textarea
-                  rows={7}
-                  placeholder={t.message}
-                  className="w-full resize-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-                />
-              </div>
+              <textarea
+                rows={7}
+                placeholder={t.message}
+                className="w-full resize-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+              />
 
               <button
                 type="submit"
