@@ -3,15 +3,7 @@
 "use client";
 
 import type React from "react";
-
-import {
-  Globe,
-  Mail,
-  MapPin,
-  Phone,
-  Send,
-} from "lucide-react";
-
+import { Globe, Mail, MapPin, Phone } from "lucide-react";
 import { FaFacebookF } from "react-icons/fa6";
 
 import { useI18n } from "@/components/providers";
@@ -22,13 +14,8 @@ const text = {
     subtitle:
       "Have questions about the UCSH Alumni Network? Contact us anytime.",
     officeInfo: "Office Information",
-    formTitle: "Send Us A Message",
-
-    name: "Your Name",
-    email: "Your Email",
-    message: "Message",
-    send: "Send Message",
-
+    mapTitle: "UCSH Location",
+    mapText: "University of Computer Studies, Hinthada",
     phone: "Phone",
     location: "Location",
     website: "Website",
@@ -40,13 +27,8 @@ const text = {
     subtitle:
       "UCSH Alumni Network နှင့်ပတ်သက်၍ မေးမြန်းလိုပါက အချိန်မရွေး ဆက်သွယ်နိုင်ပါသည်။",
     officeInfo: "ရုံးအချက်အလက်",
-    formTitle: "စာပို့ရန်",
-
-    name: "သင့်အမည်",
-    email: "သင့် Email",
-    message: "စာသား",
-    send: "စာပို့မည်",
-
+    mapTitle: "UCSH တည်နေရာ",
+    mapText: "ကွန်ပျူတာတက္ကသိုလ်၊ ဟင်္သာတ",
     phone: "ဖုန်း",
     location: "တည်နေရာ",
     website: "Website",
@@ -66,7 +48,6 @@ export default function ContactPage() {
 
       <div className="relative z-10 mx-auto max-w-7xl">
         <div className="grid gap-6 lg:grid-cols-2">
-          {/* LEFT SIDE */}
           <div className="rounded-[1.5rem] border border-white/60 bg-white/90 p-5 shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-8">
             <span className="inline-flex rounded-full border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-2 text-xs font-black uppercase tracking-widest text-[#008B8B] shadow-sm">
               UCSH Alumni Network
@@ -123,39 +104,28 @@ export default function ContactPage() {
             </div>
           </div>
 
-          {/* RIGHT SIDE */}
-          <div className="rounded-[1.5rem] border border-white/60 bg-white/90 p-5 shadow-2xl backdrop-blur-xl sm:rounded-[2rem] sm:p-8">
-            <h2 className="text-3xl font-black text-slate-950">
-              {t.formTitle}
-            </h2>
+          <div className="overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-2xl backdrop-blur-xl sm:rounded-[2rem]">
+            <div className="border-b border-[#25C9C8]/20 px-5 py-5 sm:px-8">
+              <h2 className="text-3xl font-black text-slate-950">
+                {t.mapTitle}
+              </h2>
 
-            <form className="mt-6 space-y-5">
-              <input
-                type="text"
-                placeholder={t.name}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+              <p className="mt-2 text-sm font-bold leading-7 text-slate-600 sm:text-base">
+                {t.mapText}
+              </p>
+            </div>
+
+            <div className="h-[420px] w-full lg:h-[690px]">
+              <iframe
+                src="https://www.google.com/maps?q=University%20of%20Computer%20Studies%20Hinthada&output=embed"
+                width="100%"
+                height="100%"
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+                className="border-0"
               />
-
-              <input
-                type="email"
-                placeholder={t.email}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-              />
-
-              <textarea
-                rows={7}
-                placeholder={t.message}
-                className="w-full resize-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-5 py-4 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-              />
-
-              <button
-                type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-4 text-sm font-black text-white shadow-xl transition hover:-translate-y-1 hover:shadow-2xl sm:text-base"
-              >
-                <Send size={18} />
-                {t.send}
-              </button>
-            </form>
+            </div>
           </div>
         </div>
       </div>
@@ -192,9 +162,7 @@ function InfoCard({
     </div>
   );
 
-  if (!href) {
-    return content;
-  }
+  if (!href) return content;
 
   return (
     <a href={href} target="_blank" rel="noreferrer">
@@ -207,13 +175,9 @@ function GradientBackground() {
   return (
     <>
       <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-
       <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
-
       <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
-
       <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-
       <div className="absolute inset-x-0 top-0 -z-10 h-4 bg-[#25C9C8]" />
     </>
   );
