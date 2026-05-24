@@ -10,18 +10,18 @@ import {
   FaEnvelope,
   FaFacebook,
   FaGithub,
+  FaGlobe,
   FaGraduationCap,
   FaInstagram,
   FaLinkedin,
   FaLocationDot,
   FaPhone,
+  FaTelegram,
   FaTiktok,
+  FaUserTie,
   FaWhatsapp,
   FaXTwitter,
   FaYoutube,
-  FaGlobe,
-  FaTelegram,
-  FaUserTie,
 } from "react-icons/fa6";
 import { SiLine } from "react-icons/si";
 
@@ -141,7 +141,9 @@ export default async function ProfilePage({ params }: Props) {
     _id: id,
     $or: [{ isProfilePublic: true }, { isProfilePublic: { $exists: false } }],
   })
-    .select("-password -batch -personalContact -professionalContact -skills -projects")
+    .select(
+      "-password -batch -personalContact -professionalContact -skills -projects"
+    )
     .lean();
 
   if (!user) notFound();
@@ -204,7 +206,11 @@ export default async function ProfilePage({ params }: Props) {
 
                   <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
                     {user.department && (
-                      <Badge light icon={<FaGraduationCap />} text={user.department} />
+                      <Badge
+                        light
+                        icon={<FaGraduationCap />}
+                        text={user.department}
+                      />
                     )}
 
                     {user.graduatedYear && (
@@ -239,7 +245,11 @@ export default async function ProfilePage({ params }: Props) {
                     icon={<FaPhone />}
                     label={t.phone}
                     value={user.contactInfo?.phone}
-                    href={user.contactInfo?.phone ? `tel:${user.contactInfo.phone}` : ""}
+                    href={
+                      user.contactInfo?.phone
+                        ? `tel:${user.contactInfo.phone}`
+                        : ""
+                    }
                     emptyText={t.notProvided}
                   />
 
@@ -282,11 +292,17 @@ export default async function ProfilePage({ params }: Props) {
 
               <Card title={t.workExperience}>
                 {experiences.length === 0 ? (
-                  <p className="font-bold text-slate-500">{t.noWorkExperience}</p>
+                  <p className="font-bold text-slate-500">
+                    {t.noWorkExperience}
+                  </p>
                 ) : (
                   <div className="space-y-4">
                     {experiences.map((experience, index) => (
-                      <ExperienceCard key={index} experience={experience} t={t} />
+                      <ExperienceCard
+                        key={index}
+                        experience={experience}
+                        t={t}
+                      />
                     ))}
                   </div>
                 )}
@@ -311,23 +327,77 @@ export default async function ProfilePage({ params }: Props) {
                   <ActionLink
                     icon={<FaPhone />}
                     label={t.callPhone}
-                    href={user.contactInfo?.phone ? `tel:${user.contactInfo.phone}` : ""}
+                    href={
+                      user.contactInfo?.phone
+                        ? `tel:${user.contactInfo.phone}`
+                        : ""
+                    }
                   />
                 </div>
               </Card>
 
               <Card title={t.socialLinks}>
                 <div className="grid grid-cols-2 gap-3">
-                  <SocialLink href={user.socialLinks?.facebook} icon={<FaFacebook />} label="Facebook" type="facebook" />
-                  <SocialLink href={user.socialLinks?.linkedin} icon={<FaLinkedin />} label="LinkedIn" type="linkedin" />
-                  <SocialLink href={user.socialLinks?.github} icon={<FaGithub />} label="GitHub" type="github" />
-                  <SocialLink href={user.socialLinks?.tiktok} icon={<FaTiktok />} label="TikTok" type="tiktok" />
-                  <SocialLink href={user.socialLinks?.youtube} icon={<FaYoutube />} label="YouTube" type="youtube" />
-                  <SocialLink href={user.socialLinks?.telegram} icon={<FaTelegram />} label="Telegram" type="telegram" />
-                  <SocialLink href={user.socialLinks?.instagram} icon={<FaInstagram />} label="Instagram" type="instagram" />
-                  <SocialLink href={user.socialLinks?.line} icon={<SiLine />} label="Line" type="line" />
-                  <SocialLink href={user.socialLinks?.x} icon={<FaXTwitter />} label="X" type="x" />
-                  <SocialLink href={user.socialLinks?.whatsapp} icon={<FaWhatsapp />} label="WhatsApp" type="whatsapp" />
+                  <SocialLink
+                    href={user.socialLinks?.facebook}
+                    icon={<FaFacebook />}
+                    label="Facebook"
+                    type="facebook"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.linkedin}
+                    icon={<FaLinkedin />}
+                    label="LinkedIn"
+                    type="linkedin"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.github}
+                    icon={<FaGithub />}
+                    label="GitHub"
+                    type="github"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.tiktok}
+                    icon={<FaTiktok />}
+                    label="TikTok"
+                    type="tiktok"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.youtube}
+                    icon={<FaYoutube />}
+                    label="YouTube"
+                    type="youtube"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.telegram}
+                    icon={<FaTelegram />}
+                    label="Telegram"
+                    type="telegram"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.instagram}
+                    icon={<FaInstagram />}
+                    label="Instagram"
+                    type="instagram"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.line}
+                    icon={<SiLine />}
+                    label="Line"
+                    type="line"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.x}
+                    icon={<FaXTwitter />}
+                    label="X"
+                    type="x"
+                  />
+                  <SocialLink
+                    href={user.socialLinks?.whatsapp}
+                    icon={<FaWhatsapp />}
+                    label="WhatsApp"
+                    type="whatsapp"
+                  />
                 </div>
               </Card>
             </aside>
@@ -338,7 +408,13 @@ export default async function ProfilePage({ params }: Props) {
   );
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="rounded-[1.5rem] border border-[#25C9C8]/20 bg-white/95 p-4 shadow-xl backdrop-blur-xl transition hover:-translate-y-0.5 hover:shadow-2xl sm:rounded-[2rem] sm:p-5">
       <h2 className="mb-4 text-xl font-black text-slate-950 sm:text-2xl">
@@ -358,11 +434,14 @@ function ExperienceCard({
 }) {
   const dateText = experience.isCurrent
     ? `${formatDate(experience.startDate, t)} - ${t.current}`
-    : `${formatDate(experience.startDate, t)} - ${formatDate(experience.endDate, t)}`;
+    : `${formatDate(experience.startDate, t)} - ${formatDate(
+        experience.endDate,
+        t
+      )}`;
 
   return (
     <article className="rounded-[1.5rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:bg-white hover:shadow-lg">
-      <div className="flex gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
           <FaBriefcase />
         </div>
@@ -377,17 +456,59 @@ function ExperienceCard({
           </p>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <MiniInfo label={t.employmentType} value={experience.employmentType || t.notProvided} />
-            <MiniInfo label={t.location} value={experience.location || t.notProvided} />
-            <MiniInfo label={t.salary} value={experience.salary || t.notProvided} />
+            <MiniInfo
+              label={t.company}
+              value={experience.company || t.notProvided}
+            />
+
+            <MiniInfo
+              label={t.position}
+              value={experience.position || t.notProvided}
+            />
+
+            <MiniInfo
+              label={t.employmentType}
+              value={experience.employmentType || t.notProvided}
+            />
+
+            <MiniInfo
+              label={t.location}
+              value={experience.location || t.notProvided}
+            />
+
+            <MiniInfo
+              label={t.salary}
+              value={experience.salary || t.notProvided}
+            />
+
             <MiniInfo label={t.duration} value={dateText} />
+
+            <MiniContact
+              icon={<FaPhone />}
+              label={t.phone}
+              value={experience.phone}
+              href={experience.phone ? `tel:${experience.phone}` : ""}
+              emptyText={t.notProvided}
+            />
+
+            <MiniContact
+              icon={<FaEnvelope />}
+              label={t.email}
+              value={experience.email}
+              href={experience.email ? `mailto:${experience.email}` : ""}
+              emptyText={t.notProvided}
+            />
+
+            <MiniContact
+              icon={<FaGlobe />}
+              label={t.website}
+              value={experience.website}
+              href={experience.website || ""}
+              emptyText={t.notProvided}
+            />
           </div>
 
-          {experience.description && (
-            <p className="mt-4 whitespace-pre-line break-words rounded-2xl bg-white p-4 text-sm font-bold leading-7 text-slate-600">
-              {experience.description}
-            </p>
-          )}
+          
         </div>
       </div>
     </article>
@@ -400,10 +521,52 @@ function MiniInfo({ label, value }: { label: string; value: string }) {
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
         {label}
       </p>
+
       <p className="mt-1 break-words text-sm font-black text-slate-700">
         {value}
       </p>
     </div>
+  );
+}
+
+function MiniContact({
+  icon,
+  label,
+  value,
+  href,
+  emptyText,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value?: string | null;
+  href: string;
+  emptyText: string;
+}) {
+  if (!value || !href) {
+    return <MiniInfo label={label} value={emptyText} />;
+  }
+
+  return (
+    <a
+      href={normalizeUrl(href)}
+      target={href.startsWith("http") ? "_blank" : undefined}
+      rel={href.startsWith("http") ? "noreferrer" : undefined}
+      className="rounded-2xl bg-white px-4 py-3 transition hover:-translate-y-0.5 hover:shadow-md"
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 shrink-0 text-[#008B8B]">{icon}</span>
+
+        <div className="min-w-0">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+            {label}
+          </p>
+
+          <p className="mt-1 break-all text-sm font-black text-[#008B8B]">
+            {value}
+          </p>
+        </div>
+      </div>
+    </a>
   );
 }
 
@@ -429,6 +592,7 @@ function InfoBox({
           <p className="text-xs font-black uppercase tracking-widest text-slate-400">
             {label}
           </p>
+
           <p className="mt-1 break-words text-sm font-black text-slate-700">
             {value || emptyText}
           </p>
@@ -452,7 +616,14 @@ function ContactLink({
   emptyText: string;
 }) {
   if (!value || !href) {
-    return <InfoBox icon={icon} label={label} value={value} emptyText={emptyText} />;
+    return (
+      <InfoBox
+        icon={icon}
+        label={label}
+        value={value}
+        emptyText={emptyText}
+      />
+    );
   }
 
   return (
@@ -469,6 +640,7 @@ function ContactLink({
           <p className="text-xs font-black uppercase tracking-widest text-slate-400">
             {label}
           </p>
+
           <p className="mt-1 break-all text-sm font-black text-[#008B8B]">
             {value}
           </p>
