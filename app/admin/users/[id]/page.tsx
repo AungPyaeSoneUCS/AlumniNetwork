@@ -3,13 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import {
   ArrowLeft,
   Ban,
   Briefcase,
   Calendar,
   CheckCircle2,
-  Globe,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -22,8 +22,6 @@ import {
   Users,
 } from "lucide-react";
 
-import { FaFacebook, FaGithub, FaLinkedin, FaTelegram } from "react-icons/fa6";
-
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import UserModel from "@/models/User";
@@ -33,6 +31,32 @@ type PageProps = {
     id: string;
   }>;
 };
+
+async function updateUserStatus(formData: FormData) {
+  "use server";
+
+  const id = String(formData.get("id") || "");
+  const status = String(formData.get("status") || "");
+
+  const session = await auth();
+
+  if (!session?.user?.email) redirect("/admin/login");
+
+  await connectDB();
+
+  const admin: any = await UserModel.findOne({ email: session.user.email })
+    .select("_id role")
+    .lean();
+
+  if (!admin || admin.role !== "admin") redirect("/admin/login");
+
+  await UserModel.findByIdAndUpdate(id, {
+    isBlocked: status === "blocked",
+  });
+
+  revalidatePath(`/admin/users/${id}`);
+  revalidatePath("/admin/users");
+}
 
 export default async function AdminUserDetailsPage({ params }: PageProps) {
   const { id } = await params;
@@ -51,7 +75,7 @@ export default async function AdminUserDetailsPage({ params }: PageProps) {
 
   const user: any = await UserModel.findById(id)
     .select(
-      "_id name email image role isBlocked department graduatedYear bio contactInfo personalContact professionalContact socialLinks experiences skills projects createdAt isProfilePublic"
+      "_id name email image role isBlocked department graduatedYear bio contactInfo personalContact professionalContact experiences skills projects createdAt isProfilePublic"
     )
     .lean();
 
@@ -61,9 +85,26 @@ export default async function AdminUserDetailsPage({ params }: PageProps) {
   const skills = Array.isArray(user.skills) ? user.skills : [];
   const projects = Array.isArray(user.projects) ? user.projects : [];
 
+  const profilePercent = Math.min(
+    [
+      user.name,
+      user.email,
+      user.image,
+      user.bio,
+      user.department,
+      user.graduatedYear,
+      skills.length,
+      experiences.length,
+      projects.length,
+    ].filter(Boolean).length * 12,
+    100
+  );
+
+  const degreePercent = user.graduatedYear ? 100 : 35;
+  const activePercent = user.isBlocked ? 20 : 100;
+
   return (
     <main className="min-h-screen overflow-hidden bg-[#f6f7fb] text-slate-900 dark:bg-slate-950 dark:text-white">
-      {/* SIDEBAR */}
       <aside className="fixed left-0 top-0 z-40 hidden h-screen w-64 flex-col justify-between border-r border-slate-200 bg-white px-4 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:flex">
         <div>
           <div className="mb-7 rounded-[22px] bg-gradient-to-br from-indigo-600 to-violet-600 px-5 py-5 text-white shadow-lg shadow-indigo-500/20">
@@ -81,28 +122,24 @@ export default async function AdminUserDetailsPage({ params }: PageProps) {
 
         <Link
           href="/api/auth/signout"
-          className="flex items-center gap-3 rounded-[18px] bg-red-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-600"
+          className="flex items-center gap-3 rounded-[18px] bg-red-500 px-4 py-3 text-sm font-bold text-white"
         >
           <LogOut className="h-4 w-4" />
           Logout
         </Link>
       </aside>
 
-      {/* CONTENT */}
       <section className="h-screen overflow-y-auto lg:ml-64">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-5 lg:px-6">
-          <div className="mb-4 flex items-center justify-between">
-            <Link
-              href="/admin/users"
-              className="inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2 text-sm font-black text-slate-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Users
-            </Link>
-          </div>
+          <Link
+            href="/admin/users"
+            className="mb-4 inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2 text-sm font-black text-slate-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-800"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Users
+          </Link>
 
-          {/* PROFILE TOP */}
-          <section className="grid gap-4 xl:grid-cols-[0.85fr_1.15fr]">
+          <section className="grid gap-4 xl:grid-cols-[0.8fr_1.2fr]">
             <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="flex flex-col items-center text-center">
                 <Image
@@ -124,11 +161,28 @@ export default async function AdminUserDetailsPage({ params }: PageProps) {
                 <div className="mt-4 flex flex-wrap justify-center gap-2">
                   <RoleBadge role={user.role || "user"} />
                   <StatusBadge blocked={Boolean(user.isBlocked)} />
-                  <Badge>
-                    {user.isProfilePublic ? "Public Profile" : "Private Profile"}
-                  </Badge>
                 </div>
               </div>
+
+              <form action={updateUserStatus} className="mt-6 grid grid-cols-2 gap-3">
+                <input type="hidden" name="id" value={String(user._id)} />
+
+                <button
+                  name="status"
+                  value="active"
+                  className="rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-black text-white hover:bg-emerald-600"
+                >
+                  Unblock / Active
+                </button>
+
+                <button
+                  name="status"
+                  value="blocked"
+                  className="rounded-2xl bg-red-500 px-4 py-3 text-sm font-black text-white hover:bg-red-600"
+                >
+                  Block
+                </button>
+              </form>
 
               <div className="mt-6 grid gap-3">
                 <InfoLine icon={<GraduationCap />} label="Department" value={user.department || "N/A"} />
@@ -140,87 +194,54 @@ export default async function AdminUserDetailsPage({ params }: PageProps) {
             </div>
 
             <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="text-xl font-black">Profile Overview</h2>
+              <h2 className="text-xl font-black">Account Analytics</h2>
 
-              <p className="mt-4 whitespace-pre-line rounded-2xl bg-slate-50 p-4 text-sm font-semibold leading-7 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                <CircleChart label="Profile" percent={profilePercent} value={`${profilePercent}%`} color="text-indigo-500" />
+                <CircleChart label="Degree" percent={degreePercent} value={user.graduatedYear || "N/A"} color="text-blue-500" />
+                <CircleChart label="Status" percent={activePercent} value={user.isBlocked ? "Blocked" : "Active"} color={user.isBlocked ? "text-red-500" : "text-emerald-500"} />
+              </div>
+
+              <div className="mt-6 space-y-4">
+                <Bar label="Experiences" value={experiences.length} color="bg-indigo-500" />
+                <Bar label="Skills" value={skills.length} color="bg-blue-500" />
+                <Bar label="Projects" value={projects.length} color="bg-emerald-500" />
+              </div>
+
+              <p className="mt-5 whitespace-pre-line rounded-2xl bg-slate-50 p-4 text-sm font-semibold leading-7 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 {user.bio || "No bio added yet."}
               </p>
-
-              <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <MiniStat title="Experiences" value={experiences.length} />
-                <MiniStat title="Skills" value={skills.length} />
-                <MiniStat title="Projects" value={projects.length} />
-              </div>
-
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <InfoLine icon={<Briefcase />} label="Company" value={user.contactInfo?.company || user.professionalContact?.company || "-"} />
-                <InfoLine icon={<User />} label="Position" value={user.contactInfo?.position || user.professionalContact?.position || "-"} />
-              </div>
             </div>
           </section>
 
-          {/* SOCIAL LINKS */}
-          <section className="mt-4 rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-xl font-black">Social Accounts</h2>
-
-            <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <ModernSocialCard icon={<FaFacebook />} label="Facebook" value={user.socialLinks?.facebook} bg="bg-blue-50 dark:bg-blue-500/10" />
-              <ModernSocialCard icon={<FaLinkedin />} label="LinkedIn" value={user.socialLinks?.linkedin} bg="bg-sky-50 dark:bg-sky-500/10" />
-              <ModernSocialCard icon={<FaGithub />} label="GitHub" value={user.socialLinks?.github} bg="bg-slate-100 dark:bg-slate-800" />
-              <ModernSocialCard icon={<FaTelegram />} label="Telegram" value={user.socialLinks?.telegram} bg="bg-cyan-50 dark:bg-cyan-500/10" />
-            </div>
-          </section>
-
-          <section className="mt-4 grid gap-4 xl:grid-cols-2">
+          <section className="mt-4 grid gap-4 xl:grid-cols-3">
             <Panel title="Skills">
               <div className="flex flex-wrap gap-2">
-                {skills.length > 0 ? (
-                  skills.map((skill: string, index: number) => (
-                    <Badge key={`${skill}-${index}`}>{skill}</Badge>
-                  ))
-                ) : (
-                  <EmptyText>No skills added.</EmptyText>
-                )}
+                {skills.length ? skills.map((skill: string, i: number) => <Badge key={i}>{skill}</Badge>) : <EmptyText>No skills added.</EmptyText>}
               </div>
             </Panel>
 
             <Panel title="Experiences">
               <div className="space-y-3">
-                {experiences.length > 0 ? (
-                  experiences.map((item: any, index: number) => (
-                    <div key={index} className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
-                      <h3 className="font-black">{item.position || "Position N/A"}</h3>
-                      <p className="mt-1 text-sm font-bold text-slate-400">
-                        {item.company || "Company N/A"}
-                      </p>
-                      <p className="mt-2 text-xs font-bold text-slate-400">
-                        {item.startDate || "Unknown"} -{" "}
-                        {item.isCurrent ? "Current" : item.endDate || "Unknown"}
-                      </p>
-                    </div>
-                  ))
-                ) : (
-                  <EmptyText>No experiences added.</EmptyText>
-                )}
+                {experiences.length ? experiences.map((item: any, i: number) => (
+                  <div key={i} className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
+                    <h3 className="font-black">{item.position || "Position N/A"}</h3>
+                    <p className="text-sm font-bold text-slate-400">{item.company || "Company N/A"}</p>
+                  </div>
+                )) : <EmptyText>No experiences added.</EmptyText>}
               </div>
             </Panel>
-          </section>
 
-          <section className="mt-4">
             <Panel title="Projects">
-              <div className="grid gap-3 md:grid-cols-2">
-                {projects.length > 0 ? (
-                  projects.map((item: any, index: number) => (
-                    <div key={index} className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
-                      <h3 className="font-black">{item.title || item.name || "Project"}</h3>
-                      <p className="mt-2 line-clamp-3 text-sm font-semibold text-slate-500 dark:text-slate-300">
-                        {item.description || "No description"}
-                      </p>
-                    </div>
-                  ))
-                ) : (
-                  <EmptyText>No projects added.</EmptyText>
-                )}
+              <div className="space-y-3">
+                {projects.length ? projects.map((item: any, i: number) => (
+                  <div key={i} className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
+                    <h3 className="font-black">{item.title || item.name || "Project"}</h3>
+                    <p className="mt-1 line-clamp-2 text-sm font-semibold text-slate-400">
+                      {item.description || "No description"}
+                    </p>
+                  </div>
+                )) : <EmptyText>No projects added.</EmptyText>}
               </div>
             </Panel>
           </section>
@@ -230,17 +251,7 @@ export default async function AdminUserDetailsPage({ params }: PageProps) {
   );
 }
 
-function SideLink({
-  href,
-  icon,
-  text,
-  active,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  text: string;
-  active?: boolean;
-}) {
+function SideLink({ href, icon, text, active }: { href: string; icon: React.ReactNode; text: string; active?: boolean }) {
   return (
     <Link
       href={href}
@@ -256,6 +267,36 @@ function SideLink({
   );
 }
 
+function CircleChart({ label, percent, value, color }: { label: string; percent: number; value: string | number; color: string }) {
+  return (
+    <div className={`rounded-[22px] bg-slate-50 p-4 text-center dark:bg-slate-800 ${color}`}>
+      <div
+        className="mx-auto flex h-24 w-24 items-center justify-center rounded-full"
+        style={{ background: `conic-gradient(currentColor ${Math.min(percent, 100)}%, #e5e7eb 0)` }}
+      >
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white dark:bg-slate-900">
+          <span className="text-sm font-black">{value}</span>
+        </div>
+      </div>
+      <p className="mt-3 text-sm font-black text-slate-900 dark:text-white">{label}</p>
+    </div>
+  );
+}
+
+function Bar({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <div>
+      <div className="mb-2 flex justify-between text-sm font-black">
+        <span>{label}</span>
+        <span>{value}</span>
+      </div>
+      <div className="h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.min(value * 20, 100)}%` }} />
+      </div>
+    </div>
+  );
+}
+
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -265,88 +306,24 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function InfoLine({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-}) {
+function InfoLine({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800">
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300 [&_svg]:h-5 [&_svg]:w-5">
         {icon}
       </span>
-
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-          {label}
-        </p>
+        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</p>
         <p className="line-clamp-1 text-sm font-black">{value}</p>
       </div>
     </div>
   );
 }
 
-function MiniStat({ title, value }: { title: string; value: number }) {
-  return (
-    <div className="rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-800">
-      <p className="text-3xl font-black">{value}</p>
-      <p className="mt-1 text-xs font-bold text-slate-400">{title}</p>
-    </div>
-  );
-}
-
-function ModernSocialCard({
-  icon,
-  label,
-  value,
-  bg,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value?: string;
-  bg: string;
-}) {
-  return (
-    <div className="overflow-hidden rounded-[22px] border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className={`p-5 ${bg}`}>
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-xl text-indigo-600 shadow-sm dark:bg-slate-900">
-          {icon}
-        </div>
-
-        <h3 className="mt-4 text-base font-black">{label}</h3>
-
-        {value ? (
-          <Link
-            href={value}
-            target="_blank"
-            className="mt-2 line-clamp-1 block text-sm font-bold text-slate-500 hover:text-indigo-600 dark:text-slate-400"
-          >
-            {value}
-          </Link>
-        ) : (
-          <p className="mt-2 text-sm font-bold text-slate-400">Not connected</p>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function RoleBadge({ role }: { role: string }) {
-  const isAdmin = role === "admin";
-
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black ${
-        isAdmin
-          ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
-          : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-      }`}
-    >
-      {isAdmin ? <ShieldCheck size={13} /> : <User size={13} />}
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-1.5 text-xs font-black text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+      {role === "admin" ? <ShieldCheck size={13} /> : <User size={13} />}
       {role}
     </span>
   );
@@ -354,13 +331,9 @@ function RoleBadge({ role }: { role: string }) {
 
 function StatusBadge({ blocked }: { blocked: boolean }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black ${
-        blocked
-          ? "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300"
-          : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-      }`}
-    >
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black ${
+      blocked ? "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+    }`}>
       {blocked ? <Ban size={13} /> : <CheckCircle2 size={13} />}
       {blocked ? "Blocked" : "Active"}
     </span>
@@ -368,11 +341,7 @@ function StatusBadge({ blocked }: { blocked: boolean }) {
 }
 
 function Badge({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-      {children}
-    </span>
-  );
+  return <span className="inline-flex rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">{children}</span>;
 }
 
 function EmptyText({ children }: { children: React.ReactNode }) {
