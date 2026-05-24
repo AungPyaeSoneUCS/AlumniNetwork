@@ -2,6 +2,7 @@
 
 "use client";
 
+import type React from "react";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -14,6 +15,7 @@ import {
   ShieldCheck,
   UserRound,
 } from "lucide-react";
+
 import { useI18n } from "@/components/providers";
 
 const OTP_LENGTH = 6;
@@ -22,7 +24,10 @@ export default function RegisterPage() {
   const { lang } = useI18n();
 
   const [step, setStep] = useState<"info" | "otp" | "success">("info");
+
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+
   const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(""));
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
@@ -34,15 +39,25 @@ export default function RegisterPage() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const nameError = getNameError(name, lang);
+  const emailError = getEmailError(email, lang);
   const strength = getPasswordStrength(password);
-  const passwordMatch =
-    confirmPassword.length > 0 && password === confirmPassword;
+  const passwordError = getPasswordError(password, strength, lang);
+  const confirmPasswordError = getConfirmPasswordError(
+    password,
+    confirmPassword,
+    lang
+  );
 
   const canRegister =
-    strength.passedCount >= 3 &&
+    !nameError &&
+    !emailError &&
+    !passwordError &&
+    !confirmPasswordError &&
+    name.length > 0 &&
+    email.length > 0 &&
     password.length > 0 &&
     confirmPassword.length > 0 &&
-    passwordMatch &&
     !loading;
 
   function otpValue() {
@@ -73,65 +88,58 @@ export default function RegisterPage() {
   async function register(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (strength.passedCount < 3) {
-      setMessage(
-        lang === "mm"
-          ? "စကားဝှက် Strength အနည်းဆုံး ၃ ချက် ပြည့်ရမည်။"
-          : "Password must pass at least 3 strength conditions."
-      );
-      return;
-    }
+    const currentNameError = getNameError(name, lang);
+    const currentEmailError = getEmailError(email, lang);
+    const currentPasswordError = getPasswordError(password, strength, lang);
+    const currentConfirmError = getConfirmPasswordError(
+      password,
+      confirmPassword,
+      lang
+    );
 
-    if (password !== confirmPassword) {
-      setMessage(
-        lang === "mm"
-          ? "Confirm password မတူပါ။"
-          : "Confirm password does not match."
-      );
-      return;
-    }
+    if (currentNameError) return setMessage(currentNameError);
+    if (currentEmailError) return setMessage(currentEmailError);
+    if (currentPasswordError) return setMessage(currentPasswordError);
+    if (currentConfirmError) return setMessage(currentConfirmError);
 
     setLoading(true);
     setMessage("");
 
-    const form = new FormData(e.currentTarget);
-    const name = String(form.get("name") || "").trim();
-    const emailValue = String(form.get("email") || "").trim().toLowerCase();
+    const emailValue = email.trim().toLowerCase();
 
-    if (!name || !emailValue || !password) {
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: emailValue,
+          password,
+          lang,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setMessage(data.error || "Registration failed.");
+        return;
+      }
+
+      setEmail(emailValue);
+      setStep("otp");
+    } catch (error) {
+      console.error("Register failed:", error);
       setMessage(
         lang === "mm"
-          ? "အချက်အလက်အားလုံး ဖြည့်ရန်လိုအပ်ပါသည်။"
-          : "All fields are required."
+          ? "စာရင်းသွင်းမှု မအောင်မြင်ပါ။"
+          : "Registration failed."
       );
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const res = await fetch("/api/register", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        name,
-        email: emailValue,
-        password,
-        lang,
-      }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      setMessage(data.error || "Registration failed.");
-      setLoading(false);
-      return;
-    }
-
-    setEmail(emailValue);
-    setStep("otp");
-    setLoading(false);
   }
 
   async function verifyOtp(e: React.FormEvent<HTMLFormElement>) {
@@ -152,27 +160,32 @@ export default function RegisterPage() {
       return;
     }
 
-    const res = await fetch("/api/register/verify-otp", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email,
-        otp: code,
-      }),
-    });
+    try {
+      const res = await fetch("/api/register/verify-otp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          otp: code,
+        }),
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    if (!res.ok) {
-      setMessage(data.error || "Invalid OTP.");
+      if (!res.ok) {
+        setMessage(data.error || "Invalid OTP.");
+        return;
+      }
+
+      setStep("success");
+    } catch (error) {
+      console.error("Verify OTP failed:", error);
+      setMessage(lang === "mm" ? "OTP စစ်ဆေးမှု မအောင်မြင်ပါ။" : "OTP failed.");
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setStep("success");
-    setLoading(false);
   }
 
   return (
@@ -184,18 +197,23 @@ export default function RegisterPage() {
 
         {step === "info" && (
           <>
-           <h1 className="relative mb-8 text-center text-3xl font-black tracking-tight text-slate-950">
-  {lang === "mm" ? "အကောင့်ဖန်တီးမည်" : "Create Account"}
-</h1>
+            <h1 className="relative mb-8 text-center text-3xl font-black tracking-tight text-slate-950">
+              {lang === "mm" ? "အကောင့်ဖန်တီးမည်" : "Create Account"}
+            </h1>
 
             <form onSubmit={register} className="relative space-y-5">
               <Input
                 name="name"
                 label={lang === "mm" ? "အမည်အပြည့်အစုံ" : "Full name"}
                 placeholder={
-                  lang === "mm" ? "သင့်အမည် ထည့်ပါ" : "Enter your full name"
+                  lang === "mm" ? "အနည်းဆုံး ၅ လုံး ထည့်ပါ" : "At least 5 characters"
                 }
                 icon={<UserRound size={20} />}
+                value={name}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  setName(event.target.value)
+                }
+                error={name ? nameError : ""}
               />
 
               <Input
@@ -204,10 +222,15 @@ export default function RegisterPage() {
                 type="email"
                 placeholder={
                   lang === "mm"
-                    ? "သင့် Email ထည့်ပါ"
-                    : "Enter your email address"
+                    ? "example@gmail.com"
+                    : "example@gmail.com"
                 }
                 icon={<Mail size={20} />}
+                value={email}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                  setEmail(event.target.value)
+                }
+                error={email ? emailError : ""}
               />
 
               <div className="space-y-2">
@@ -221,9 +244,10 @@ export default function RegisterPage() {
                   onChange={setPassword}
                   show={showPassword}
                   setShow={setShowPassword}
+                  error={password ? passwordError : ""}
                 />
 
-                <PasswordStrength strength={strength} />
+                <PasswordStrength strength={strength} lang={lang} />
               </div>
 
               <PasswordInput
@@ -240,24 +264,15 @@ export default function RegisterPage() {
                 onChange={setConfirmPassword}
                 show={showConfirmPassword}
                 setShow={setShowConfirmPassword}
+                error={confirmPassword ? confirmPasswordError : ""}
               />
 
-              {confirmPassword.length > 0 && (
-                <div
-                  className={
-                    passwordMatch
-                      ? "rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700"
-                      : "rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-700"
+              {confirmPassword.length > 0 && !confirmPasswordError && (
+                <SuccessBox
+                  message={
+                    lang === "mm" ? "စကားဝှက် တူညီပါသည်။" : "Passwords match."
                   }
-                >
-                  {passwordMatch
-                    ? lang === "mm"
-                      ? "စကားဝှက် တူညီပါသည်။"
-                      : "Passwords match."
-                    : lang === "mm"
-                      ? "စကားဝှက် မတူပါ။"
-                      : "Passwords do not match."}
-                </div>
+                />
               )}
 
               {message && <ErrorBox message={message} />}
@@ -370,6 +385,75 @@ export default function RegisterPage() {
   );
 }
 
+function getNameError(name: string, lang: string) {
+  const value = name.trim();
+
+  if (!value) return "";
+  if (value.length < 5) {
+    return lang === "mm"
+      ? "အမည်သည် အနည်းဆုံး စာလုံး ၅ လုံး ဖြစ်ရမည်။"
+      : "Name must be at least 5 characters.";
+  }
+
+  return "";
+}
+
+function getEmailError(email: string, lang: string) {
+  const value = email.trim();
+
+  if (!value) return "";
+
+  if (!value.includes("@")) {
+    return lang === "mm"
+      ? "Email တွင် @ ထည့်ရန်လိုအပ်ပါသည်။"
+      : "Email must include @.";
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return lang === "mm"
+      ? "Email format မမှန်ပါ။ example@gmail.com ပုံစံဖြစ်ရမည်။"
+      : "Invalid email format. Example: example@gmail.com";
+  }
+
+  return "";
+}
+
+function getPasswordError(
+  password: string,
+  strength: ReturnType<typeof getPasswordStrength>,
+  lang: string
+) {
+  if (!password) return "";
+
+  if (password.length < 8) {
+    return lang === "mm"
+      ? "စကားဝှက်သည် အနည်းဆုံး ၈ လုံး ဖြစ်ရမည်။"
+      : "Password must be at least 8 characters.";
+  }
+
+  if (strength.passedCount < 3) {
+    return lang === "mm"
+      ? "စကားဝှက် Strength အနည်းဆုံး ၃ ချက် ပြည့်ရမည်။"
+      : "Password must pass at least 3 strength conditions.";
+  }
+
+  return "";
+}
+
+function getConfirmPasswordError(
+  password: string,
+  confirmPassword: string,
+  lang: string
+) {
+  if (!confirmPassword) return "";
+
+  if (password !== confirmPassword) {
+    return lang === "mm" ? "စကားဝှက် မတူပါ။" : "Passwords do not match.";
+  }
+
+  return "";
+}
+
 function getPasswordStrength(password: string) {
   const checks = {
     hasNumber: /\d/.test(password),
@@ -389,8 +473,10 @@ function getPasswordStrength(password: string) {
 
 function PasswordStrength({
   strength,
+  lang,
 }: {
   strength: ReturnType<typeof getPasswordStrength>;
+  lang: string;
 }) {
   const percentage = (strength.passedCount / 5) * 100;
 
@@ -405,14 +491,55 @@ function PasswordStrength({
             ? "from-cyan-500 to-teal-400"
             : "from-emerald-500 to-green-400";
 
+  const items = [
+    {
+      passed: strength.hasMinLength,
+      text: lang === "mm" ? "အနည်းဆုံး ၈ လုံး" : "8+ characters",
+    },
+    {
+      passed: strength.hasUppercase,
+      text: lang === "mm" ? "အက္ခရာအကြီး" : "Uppercase",
+    },
+    {
+      passed: strength.hasLowercase,
+      text: lang === "mm" ? "အက္ခရာအသေး" : "Lowercase",
+    },
+    {
+      passed: strength.hasNumber,
+      text: lang === "mm" ? "ဂဏန်း" : "Number",
+    },
+    {
+      passed: strength.hasSpecial,
+      text: lang === "mm" ? "Special character" : "Special character",
+    },
+  ];
+
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
-      <div
-        className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
-        style={{
-          width: `${percentage}%`,
-        }}
-      />
+    <div className="space-y-3">
+      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+        <div
+          className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
+          style={{
+            width: `${percentage}%`,
+          }}
+        />
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        {items.map((item) => (
+          <div
+            key={item.text}
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-black ${
+              item.passed
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-slate-100 text-slate-400"
+            }`}
+          >
+            <CheckCircle2 size={14} />
+            {item.text}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -481,7 +608,7 @@ function OtpBoxes({ otp, refs, onChange, onKeyDown }: any) {
   );
 }
 
-function Input({ label, icon, ...props }: any) {
+function Input({ label, icon, error, ...props }: any) {
   return (
     <div className="space-y-2">
       <label className="block text-sm font-black text-slate-700">{label}</label>
@@ -494,9 +621,15 @@ function Input({ label, icon, ...props }: any) {
         <input
           {...props}
           required
-          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-12 py-3.5 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+          className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
+            error
+              ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+              : "border-[#25C9C8]/30 focus:border-[#00BFC4] focus:ring-[#00BFC4]/10"
+          }`}
         />
       </div>
+
+      {error && <FieldError message={error} />}
     </div>
   );
 }
@@ -509,6 +642,7 @@ function PasswordInput({
   onChange,
   show,
   setShow,
+  error,
 }: any) {
   return (
     <div className="space-y-2">
@@ -525,7 +659,11 @@ function PasswordInput({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+          className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
+            error
+              ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+              : "border-[#25C9C8]/30 focus:border-[#00BFC4] focus:ring-[#00BFC4]/10"
+          }`}
         />
 
         <button
@@ -536,13 +674,27 @@ function PasswordInput({
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
+
+      {error && <FieldError message={error} />}
     </div>
   );
+}
+
+function FieldError({ message }: { message: string }) {
+  return <p className="text-xs font-black text-red-600">{message}</p>;
 }
 
 function ErrorBox({ message }: { message: string }) {
   return (
     <div className="rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm font-black text-red-700 shadow-sm">
+      {message}
+    </div>
+  );
+}
+
+function SuccessBox({ message }: { message: string }) {
+  return (
+    <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700">
       {message}
     </div>
   );
