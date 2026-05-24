@@ -83,7 +83,7 @@ export default function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
           to { stroke-dashoffset: 0; }
         }
 
-        @keyframes cardFloat {
+        @keyframes iconFloat {
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(-8px); }
         }
@@ -91,15 +91,19 @@ export default function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
         .phone-float { animation: phoneFloat 5s ease-in-out infinite; }
         .hand-shake { animation: handShake 2.4s ease-in-out infinite; }
         .signal-ring { animation: signal 2.2s ease-out infinite; }
+
         .draw-line {
           stroke-dasharray: 900;
           animation: drawLine 3s ease-in-out infinite alternate;
         }
-        .card-float { animation: cardFloat 4s ease-in-out infinite; }
+
+        .icon-float {
+          animation: iconFloat 4s ease-in-out infinite;
+        }
       `}</style>
 
       <section className="relative z-10 mx-auto flex min-h-[82vh] w-full max-w-7xl items-center">
-        <div className="grid w-full items-center gap-8 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="grid w-full items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
           <motion.div
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -112,8 +116,8 @@ export default function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
 
               <div className="relative rounded-[2rem] border border-[#25C9C8]/25 bg-[#F8FFFF] p-4 shadow-xl sm:p-5">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="relative h-12 w-12 overflow-hidden rounded-2xl bg-white shadow-md">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-white shadow-md">
                       <Image
                         src="/logo/logo-250.png"
                         alt={t.alumni}
@@ -124,17 +128,17 @@ export default function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
                       />
                     </div>
 
-                    <div>
-                      <p className="text-sm font-black text-slate-950">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-black text-slate-950">
                         {t.alumni}
                       </p>
-                      <p className="text-xs font-bold text-[#008B8B]">
+                      <p className="truncate text-xs font-bold text-[#008B8B]">
                         {t.connected}
                       </p>
                     </div>
                   </div>
 
-                  <span className="rounded-full bg-[#94EFEE]/70 px-3 py-1 text-xs font-black text-[#008B8B]">
+                  <span className="shrink-0 rounded-full bg-[#94EFEE]/70 px-3 py-1 text-xs font-black text-[#008B8B]">
                     LIVE
                   </span>
                 </div>
@@ -192,45 +196,50 @@ export default function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
             </div>
           </motion.div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            {items.map((item, index) => {
-              const Icon = item.icon;
+          <div className="flex justify-center lg:justify-end">
+            <div className="grid grid-cols-2 gap-5 sm:gap-6">
+              {items.map((item, index) => {
+                const Icon = item.icon;
 
-              return (
-                <motion.div
-                  key={item.href}
-                  initial={{ opacity: 0, y: 24, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ delay: index * 0.1, duration: 0.45 }}
-                  className="card-float"
-                  style={{ animationDelay: `${index * 0.3}s` }}
-                >
-                  <Link
-                    href={item.href}
-                    className="group block overflow-hidden rounded-[2rem] border border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:bg-white hover:shadow-[0_24px_60px_rgba(0,139,139,0.25)]"
+                return (
+                  <motion.div
+                    key={item.href}
+                    initial={{ opacity: 0, y: 24, scale: 0.92 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ delay: index * 0.1, duration: 0.45 }}
+                    className="icon-float"
+                    style={{ animationDelay: `${index * 0.32}s` }}
                   >
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-xl transition group-hover:scale-110 group-hover:rotate-3">
+                    <Link
+                      href={item.href}
+                      aria-label={item.title}
+                      title={item.title}
+                      className="group relative flex h-28 w-28 items-center justify-center rounded-[2rem] border border-white/70 bg-white/85 shadow-2xl backdrop-blur-xl transition duration-300 hover:w-52 hover:-translate-y-2 hover:bg-white hover:shadow-[0_24px_60px_rgba(0,139,139,0.25)] sm:h-32 sm:w-32 sm:hover:w-60"
+                    >
+                      <div className="absolute -right-8 -top-8 h-20 w-20 rounded-full bg-[#25C9C8]/25 blur-2xl transition group-hover:scale-150" />
+
+                      <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-[1.5rem] bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-xl transition duration-300 group-hover:scale-110 group-hover:rotate-3">
                         <Icon size={30} />
                       </div>
 
-                      <ArrowRight
-                        size={22}
-                        className="text-[#008B8B] transition group-hover:translate-x-1"
-                      />
-                    </div>
+                      <div className="ml-0 grid max-w-0 overflow-hidden opacity-0 transition-all duration-300 group-hover:ml-4 group-hover:max-w-32 group-hover:opacity-100">
+                        <span className="truncate text-lg font-black text-slate-950">
+                          {item.title}
+                        </span>
 
-                    <h2 className="mt-6 text-2xl font-black text-slate-950">
-                      {item.title}
-                    </h2>
-
-                    <div className="mt-5 rounded-2xl bg-[#F8FFFF] px-4 py-3 text-sm font-black text-[#008B8B] ring-1 ring-[#25C9C8]/20 transition group-hover:bg-[#94EFEE]/50">
-                      {t.open}
-                    </div>
-                  </Link>
-                </motion.div>
-              );
-            })}
+                        <span className="mt-1 flex items-center gap-1 text-sm font-black text-[#008B8B]">
+                          {t.open}
+                          <ArrowRight
+                            size={16}
+                            className="transition group-hover:translate-x-1"
+                          />
+                        </span>
+                      </div>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
