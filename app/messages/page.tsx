@@ -44,9 +44,7 @@ export default function MessagesPage() {
   async function loadMe() {
     const res = await fetch("/api/me", { cache: "no-store" });
     if (res.status === 401) return (window.location.href = "/login");
-
-    const data = await res.json();
-    setMe(data);
+    setMe(await res.json());
   }
 
   async function loadUsers() {
@@ -58,10 +56,7 @@ export default function MessagesPage() {
   }
 
   async function loadMessages(userId: string) {
-    const res = await fetch(`/api/messages/${userId}`, {
-      cache: "no-store",
-    });
-
+    const res = await fetch(`/api/messages/${userId}`, { cache: "no-store" });
     if (res.status === 401) return (window.location.href = "/login");
 
     const data = await res.json();
@@ -89,12 +84,10 @@ export default function MessagesPage() {
     try {
       const res = await fetch("/api/messages/send", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           receiverId: selectedUser._id,
-          text,
+          text: text.trim(),
         }),
       });
 
@@ -117,23 +110,23 @@ export default function MessagesPage() {
     );
 
   return (
-    <main className="mm relative h-[calc(100vh-72px)] overflow-hidden bg-[#94EFEE] p-3 text-slate-950 sm:p-4">
+    <main className="mm relative h-[calc(100dvh-88px)] overflow-hidden bg-[#94EFEE] px-3 py-4 text-slate-950 sm:px-5">
       <GradientBackground />
 
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl overflow-hidden rounded-[2rem] border border-white/70 bg-white/60 shadow-2xl backdrop-blur-xl">
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl overflow-hidden rounded-[2rem] border border-white/70 bg-white/75 shadow-2xl backdrop-blur-xl">
         <aside
-          className={`h-full w-full shrink-0 border-white/70 bg-white/80 backdrop-blur-xl md:w-[360px] md:border-r ${
-            selectedUser ? "hidden md:block" : "block"
+          className={`h-full w-full shrink-0 bg-white/90 md:block md:w-[370px] md:border-r md:border-[#25C9C8]/20 ${
+            selectedUser ? "hidden" : "block"
           }`}
         >
-          <div className="border-b border-[#25C9C8]/20 p-4">
+          <div className="shrink-0 border-b border-[#25C9C8]/20 p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
-                <MessageCircle size={22} />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
+                <MessageCircle size={23} />
               </div>
 
               <div>
-                <h1 className="text-xl font-black">Messages</h1>
+                <h1 className="text-2xl font-black leading-tight">Messages</h1>
                 <p className="text-xs font-bold text-slate-500">
                   Alumni chats
                 </p>
@@ -142,16 +135,17 @@ export default function MessagesPage() {
 
             <div className="relative mt-4">
               <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
+
               <input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search alumni..."
-                className="w-full rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+                className="w-full rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
               />
             </div>
           </div>
 
-          <div className="h-[calc(100%-116px)] overflow-y-auto p-3">
+          <div className="h-[calc(100%-133px)] overflow-y-auto p-3">
             {filteredUsers.map((user) => {
               const active = selectedUser?._id === user._id;
 
@@ -160,22 +154,23 @@ export default function MessagesPage() {
                   key={user._id}
                   type="button"
                   onClick={() => setSelectedUser(user)}
-                  className={`mb-2 flex w-full items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-white hover:shadow-md ${
+                  className={`mb-2 flex w-full items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#94EFEE]/30 hover:shadow-md ${
                     active ? "bg-[#94EFEE]/60 shadow-md" : "bg-transparent"
                   }`}
                 >
                   <Image
                     src={user.image || "/avatar.png"}
                     alt={user.name || "Alumni"}
-                    width={52}
-                    height={52}
-                    className="h-13 w-13 rounded-2xl object-cover"
+                    width={54}
+                    height={54}
+                    className="h-[54px] w-[54px] rounded-2xl object-cover shadow-sm"
                   />
 
                   <div className="min-w-0 flex-1">
                     <h2 className="line-clamp-1 text-sm font-black text-slate-950">
                       {user.name || "Unknown Alumni"}
                     </h2>
+
                     <p className="line-clamp-1 text-xs font-bold text-slate-500">
                       {user.department || "Alumni"}
                       {user.graduatedYear ? ` • ${user.graduatedYear}` : ""}
@@ -194,11 +189,11 @@ export default function MessagesPage() {
         >
           {selectedUser ? (
             <>
-              <header className="flex h-[72px] shrink-0 items-center gap-3 border-b border-white/70 bg-white/85 px-3 shadow-sm backdrop-blur-xl sm:px-5">
+              <header className="flex h-[76px] shrink-0 items-center gap-3 border-b border-[#25C9C8]/20 bg-white/95 px-3 shadow-sm sm:px-5">
                 <button
                   type="button"
                   onClick={() => setSelectedUser(null)}
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F8FFFF] text-[#008B8B] md:hidden"
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F8FFFF] text-[#008B8B] shadow-sm md:hidden"
                 >
                   <ArrowLeft size={20} />
                 </button>
@@ -206,15 +201,16 @@ export default function MessagesPage() {
                 <Image
                   src={selectedUser.image || "/avatar.png"}
                   alt={selectedUser.name || "Alumni"}
-                  width={48}
-                  height={48}
-                  className="h-12 w-12 rounded-2xl object-cover shadow-md"
+                  width={52}
+                  height={52}
+                  className="h-[52px] w-[52px] rounded-2xl object-cover shadow-md"
                 />
 
                 <div className="min-w-0 flex-1">
-                  <h2 className="line-clamp-1 font-black">
+                  <h2 className="line-clamp-1 text-base font-black text-slate-950">
                     {selectedUser.name || "Alumni"}
                   </h2>
+
                   <p className="line-clamp-1 text-xs font-bold text-slate-500">
                     {selectedUser.department || "Alumni"}
                     {selectedUser.graduatedYear
@@ -225,93 +221,96 @@ export default function MessagesPage() {
 
                 <Link
                   href={`/profile/${selectedUser._id}`}
-                  className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg"
+                  className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5"
                 >
                   <UserRound size={17} />
                   <span className="hidden sm:inline">Profile</span>
                 </Link>
               </header>
 
-              <div className="flex-1 space-y-3 overflow-y-auto px-3 py-5 sm:px-5">
-                {messages.map((message) => {
-                  const isMine =
-                    String(message.sender?._id) === String(me?._id);
+              <div className="flex-1 overflow-y-auto bg-[#D9FFFF]/70 px-3 py-5 sm:px-5">
+                <div className="min-h-full space-y-4">
+                  {messages.map((message) => {
+                    const isMine =
+                      String(message.sender?._id) === String(me?._id);
 
-                  return (
-                    <div
-                      key={message._id}
-                      className={`flex items-end gap-2 ${
-                        isMine ? "justify-end" : "justify-start"
-                      }`}
-                    >
-                      {!isMine && (
-                        <Image
-                          src={message.sender?.image || "/avatar.png"}
-                          alt={message.sender?.name || "Alumni"}
-                          width={32}
-                          height={32}
-                          className="h-8 w-8 rounded-full object-cover"
-                        />
-                      )}
-
+                    return (
                       <div
-                        className={`max-w-[78%] rounded-[1.4rem] px-4 py-3 text-sm font-bold leading-6 shadow-md sm:max-w-[62%] ${
-                          isMine
-                            ? "rounded-br-md bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white"
-                            : "rounded-bl-md bg-white text-slate-700"
+                        key={message._id}
+                        className={`flex items-end gap-2 ${
+                          isMine ? "justify-end" : "justify-start"
                         }`}
                       >
-                        <p className="whitespace-pre-line break-words">
-                          {message.text}
-                        </p>
-                        <p
-                          className={`mt-1 text-[10px] font-black ${
-                            isMine ? "text-white/70" : "text-slate-400"
+                        {!isMine && (
+                          <Image
+                            src={message.sender?.image || "/avatar.png"}
+                            alt={message.sender?.name || "Alumni"}
+                            width={34}
+                            height={34}
+                            className="h-[34px] w-[34px] rounded-full object-cover"
+                          />
+                        )}
+
+                        <div
+                          className={`max-w-[76%] rounded-[1.4rem] px-4 py-3 text-sm font-bold leading-6 shadow-md sm:max-w-[58%] ${
+                            isMine
+                              ? "rounded-br-md bg-[#00A8A8] text-white"
+                              : "rounded-bl-md bg-white text-slate-700"
                           }`}
                         >
-                          {formatTime(message.createdAt)}
-                        </p>
+                          <p className="whitespace-pre-line break-words">
+                            {message.text}
+                          </p>
+
+                          <p
+                            className={`mt-2 text-[10px] font-black ${
+                              isMine ? "text-white/75" : "text-slate-400"
+                            }`}
+                          >
+                            {formatTime(message.createdAt)}
+                          </p>
+                        </div>
+
+                        {isMine && (
+                          <Image
+                            src={me?.image || "/avatar.png"}
+                            alt={me?.name || "Me"}
+                            width={34}
+                            height={34}
+                            className="h-[34px] w-[34px] rounded-full object-cover"
+                          />
+                        )}
                       </div>
+                    );
+                  })}
 
-                      {isMine && (
-                        <Image
-                          src={me?.image || "/avatar.png"}
-                          alt={me?.name || "Me"}
-                          width={32}
-                          height={32}
-                          className="h-8 w-8 rounded-full object-cover"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-
-                <div ref={bottomRef} />
+                  <div ref={bottomRef} />
+                </div>
               </div>
 
-              <footer className="shrink-0 border-t border-white/70 bg-white/85 p-3 backdrop-blur-xl sm:p-4">
-                <div className="flex items-end gap-2 rounded-[1.5rem] border border-[#25C9C8]/30 bg-[#F8FFFF] p-2 shadow-sm">
+              <footer className="shrink-0 border-t border-[#25C9C8]/20 bg-white/95 p-3 sm:p-4">
+                <div className="flex items-end gap-2 rounded-[1.7rem] border border-[#25C9C8]/30 bg-[#F8FFFF] p-2 shadow-sm">
                   <textarea
                     value={text}
-                    onChange={(e) => setText(e.target.value)}
+                    onChange={(event) => setText(event.target.value)}
                     rows={1}
                     placeholder="Type a message..."
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
                         sendMessage();
                       }
                     }}
-                    className="max-h-28 flex-1 resize-none bg-transparent px-3 py-2 text-sm font-bold outline-none placeholder:text-slate-400"
+                    className="max-h-24 min-h-[44px] flex-1 resize-none bg-transparent px-3 py-3 text-sm font-bold outline-none placeholder:text-slate-400"
                   />
 
                   <button
                     type="button"
                     onClick={sendMessage}
                     disabled={!text.trim() || sending}
-                    className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <Send size={19} />
+                    <Send size={20} />
                   </button>
                 </div>
               </footer>
@@ -319,14 +318,16 @@ export default function MessagesPage() {
           ) : (
             <div className="grid h-full place-items-center p-6 text-center">
               <div>
-                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-white/80 text-[#008B8B] shadow-xl">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-white/90 text-[#008B8B] shadow-xl">
                   <MessageCircle size={38} />
                 </div>
+
                 <h2 className="mt-5 text-2xl font-black">
                   Select a conversation
                 </h2>
+
                 <p className="mt-2 text-sm font-bold text-slate-500">
-                  Choose an alumni from the left side to start chatting.
+                  Choose an alumni to start chatting.
                 </p>
               </div>
             </div>
