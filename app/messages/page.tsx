@@ -69,7 +69,15 @@ export default function MessagesPage() {
   }, []);
 
   useEffect(() => {
-    if (selectedUser?._id) loadMessages(selectedUser._id);
+    if (!selectedUser?._id) return;
+
+    loadMessages(selectedUser._id);
+
+    const timer = setInterval(() => {
+      loadMessages(selectedUser._id);
+    }, 3000);
+
+    return () => clearInterval(timer);
   }, [selectedUser?._id]);
 
   useEffect(() => {
@@ -110,7 +118,7 @@ export default function MessagesPage() {
     );
 
   return (
-    <main className="mm relative h-[calc(100dvh-88px)] overflow-hidden bg-[#94EFEE] px-3 py-4 text-slate-950 sm:px-5">
+    <main className="mm fixed inset-x-0 bottom-0 top-[88px] overflow-hidden bg-[#94EFEE] px-3 py-4 text-slate-950 sm:px-5">
       <GradientBackground />
 
       <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl overflow-hidden rounded-[2rem] border border-white/70 bg-white/75 shadow-2xl backdrop-blur-xl">
@@ -119,7 +127,7 @@ export default function MessagesPage() {
             selectedUser ? "hidden" : "block"
           }`}
         >
-          <div className="shrink-0 border-b border-[#25C9C8]/20 p-4">
+          <div className="border-b border-[#25C9C8]/20 p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
                 <MessageCircle size={23} />
