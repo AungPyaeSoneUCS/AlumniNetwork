@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
 import {
+  Bell,
   Briefcase,
   Mail,
   Menu,
@@ -20,6 +21,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useI18n } from "@/components/providers";
+import NotificationBell from "@/components/notification-bell";
 
 const navText = {
   en: {
@@ -35,6 +37,7 @@ const navText = {
     profile: "Profile",
     pleaseWait: "Please wait...",
     search: "Search",
+    notifications: "Notifications",
   },
 
   mm: {
@@ -50,6 +53,7 @@ const navText = {
     profile: "ပရိုဖိုင်",
     pleaseWait: "ခဏစောင့်ပါ...",
     search: "ရှာမည်",
+    notifications: "အသိပေးချက်များ",
   },
 };
 
@@ -96,10 +100,7 @@ export default function Nav() {
 
     async function loadMe() {
       try {
-        const res = await fetch("/api/me", {
-          cache: "no-store",
-        });
-
+        const res = await fetch("/api/me", { cache: "no-store" });
         if (!res.ok) return;
 
         const user = await res.json();
@@ -143,9 +144,7 @@ export default function Nav() {
     } catch (error) {
       console.error("Logout mail failed:", error);
     } finally {
-      await signOut({
-        callbackUrl: "/login",
-      });
+      await signOut({ callbackUrl: "/login" });
     }
   }
 
@@ -208,6 +207,19 @@ export default function Nav() {
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md active:scale-95"
               >
                 <Search size={19} />
+              </button>
+            )}
+
+            {data?.user && me?._id && <NotificationBell userId={me._id} />}
+
+            {data?.user && !me?._id && (
+              <button
+                type="button"
+                title={t.notifications}
+                aria-label={t.notifications}
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm"
+              >
+                <Bell size={19} />
               </button>
             )}
 
