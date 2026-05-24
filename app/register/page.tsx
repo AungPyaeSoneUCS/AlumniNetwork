@@ -58,7 +58,7 @@ export default function RegisterPage() {
 
   const showNameError = focused.name && nameError;
   const showEmailError = focused.email && emailError;
-  const showPasswordHelp = focused.password && password.length > 0;
+  const showPasswordHelp =   focused.password && password.length > 0 && strength.passedCount < 3;
   const showPasswordError = focused.password && passwordError;
   const showConfirmError = focused.confirmPassword && confirmPasswordError;
   const showConfirmSuccess =
