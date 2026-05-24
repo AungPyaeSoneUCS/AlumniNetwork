@@ -70,6 +70,19 @@ const UserSchema = new Schema(
       select: false,
     },
 
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
+      index: true,
+    },
+
+    isBlocked: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
     image: {
       type: String,
       default: "",
@@ -132,6 +145,8 @@ const UserSchema = new Schema(
     timestamps: true,
   }
 );
+
+UserSchema.index({ name: "text", email: "text", department: "text" });
 
 export type IUser = mongoose.InferSchemaType<typeof UserSchema> & {
   _id: mongoose.Types.ObjectId;
