@@ -2,7 +2,8 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -12,6 +13,7 @@ import {
   LockKeyhole,
   Mail,
 } from "lucide-react";
+
 import { useI18n } from "@/components/providers";
 
 const OTP_LENGTH = 6;
@@ -22,6 +24,7 @@ export default function ForgotPasswordPage() {
   const [step, setStep] = useState<"email" | "otp" | "password" | "success">(
     "email"
   );
+
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(""));
   const refs = useRef<Array<HTMLInputElement | null>>([]);
@@ -31,21 +34,61 @@ export default function ForgotPasswordPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  const [focused, setFocused] = useState({
+    email: false,
+    password: false,
+    confirmPassword: false,
+  });
+
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showMatchSuccess, setShowMatchSuccess] = useState(false);
 
   const otpCode = otp.join("");
-  const strength = getPasswordStrength(newPassword);
 
-  const passwordMatch =
-    confirmPassword.length > 0 && newPassword === confirmPassword;
+  const emailError = getEmailError(email, lang);
+  const strength = getPasswordStrength(newPassword);
+  const passwordError = getPasswordError(newPassword, strength, lang);
+  const confirmPasswordError = getConfirmPasswordError(
+    newPassword,
+    confirmPassword,
+    lang
+  );
+
+  const isPasswordValid = newPassword.length >= 8 && strength.passedCount >= 3;
+
+  const showEmailError = focused.email && emailError;
+  const showPasswordError = focused.password && passwordError;
+  const showPasswordHelp =
+    focused.password && newPassword.length > 0 && !isPasswordValid;
+  const showConfirmError = focused.confirmPassword && confirmPasswordError;
+
+  const canSendOtp = !emailError && email.trim().length > 0 && !loading;
 
   const canReset =
-    strength.passedCount >= 3 &&
-    newPassword.length > 0 &&
+    !passwordError &&
+    !confirmPasswordError &&
+    isPasswordValid &&
     confirmPassword.length > 0 &&
-    passwordMatch &&
     !loading;
+
+  useEffect(() => {
+    if (
+      focused.confirmPassword &&
+      confirmPassword.length > 0 &&
+      !confirmPasswordError
+    ) {
+      setShowMatchSuccess(true);
+
+      const timeout = setTimeout(() => {
+        setShowMatchSuccess(false);
+      }, 5000);
+
+      return () => clearTimeout(timeout);
+    }
+
+    setShowMatchSuccess(false);
+  }, [focused.confirmPassword, confirmPassword, confirmPasswordError]);
 
   function changeOtp(value: string, index: number) {
     const digit = value.replace(/\D/g, "").slice(-1);
@@ -60,55 +103,67 @@ export default function ForgotPasswordPage() {
   }
 
   function handleOtpKeyDown(
-    e: React.KeyboardEvent<HTMLInputElement>,
+    event: React.KeyboardEvent<HTMLInputElement>,
     index: number
   ) {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
+    if (event.key === "Backspace" && !otp[index] && index > 0) {
       refs.current[index - 1]?.focus();
     }
   }
 
-  async function sendOtp(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function sendOtp(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setFocused((prev) => ({
+      ...prev,
+      email: true,
+    }));
+
+    const currentEmailError = getEmailError(email, lang);
+
+    if (currentEmailError) {
+      setMessage(currentEmailError);
+      return;
+    }
 
     setLoading(true);
     setMessage("");
 
-    const form = new FormData(e.currentTarget);
-    const emailValue = String(form.get("email") || "").trim().toLowerCase();
+    const emailValue = email.trim().toLowerCase();
 
-    if (!emailValue) {
-      setMessage(lang === "mm" ? "Email လိုအပ်ပါသည်။" : "Email is required.");
+    try {
+      const res = await fetch("/api/forgot-password/send-otp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: emailValue,
+          lang,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setMessage(data.error || "Failed to send OTP.");
+        return;
+      }
+
+      setEmail(emailValue);
+      setStep("otp");
+    } catch (error) {
+      console.error("Send OTP failed:", error);
+      setMessage(
+        lang === "mm" ? "OTP ပို့ခြင်း မအောင်မြင်ပါ။" : "Failed to send OTP."
+      );
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const res = await fetch("/api/forgot-password/send-otp", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: emailValue,
-        lang,
-      }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      setMessage(data.error || "Failed to send OTP.");
-      setLoading(false);
-      return;
-    }
-
-    setEmail(emailValue);
-    setStep("otp");
-    setLoading(false);
   }
 
-  function verifyOtp(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  function verifyOtp(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
     if (otpCode.length !== OTP_LENGTH) {
       setMessage(
@@ -123,52 +178,59 @@ export default function ForgotPasswordPage() {
     setStep("password");
   }
 
-  async function resetPassword(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function resetPassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-    if (strength.passedCount < 3) {
-      setMessage(
-        lang === "mm"
-          ? "စကားဝှက် Strength အနည်းဆုံး ၃ ချက် ပြည့်ရမည်။"
-          : "Password must pass at least 3 strength conditions."
-      );
-      return;
-    }
+    setFocused({
+      email: true,
+      password: true,
+      confirmPassword: true,
+    });
 
-    if (newPassword !== confirmPassword) {
-      setMessage(
-        lang === "mm"
-          ? "Confirm password မတူပါ။"
-          : "Confirm password does not match."
-      );
-      return;
-    }
+    const currentPasswordError = getPasswordError(newPassword, strength, lang);
+    const currentConfirmError = getConfirmPasswordError(
+      newPassword,
+      confirmPassword,
+      lang
+    );
+
+    if (currentPasswordError) return setMessage(currentPasswordError);
+    if (currentConfirmError) return setMessage(currentConfirmError);
 
     setLoading(true);
     setMessage("");
 
-    const res = await fetch("/api/forgot-password/reset", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email,
-        otp: otpCode,
-        password: newPassword,
-      }),
-    });
+    try {
+      const res = await fetch("/api/forgot-password/reset", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          otp: otpCode,
+          password: newPassword,
+        }),
+      });
 
-    const data = await res.json();
+      const data = await res.json();
 
-    if (!res.ok) {
-      setMessage(data.error || "Failed to reset password.");
+      if (!res.ok) {
+        setMessage(data.error || "Failed to reset password.");
+        return;
+      }
+
+      setStep("success");
+    } catch (error) {
+      console.error("Reset password failed:", error);
+      setMessage(
+        lang === "mm"
+          ? "စကားဝှက် ပြန်သတ်မှတ်မှု မအောင်မြင်ပါ။"
+          : "Failed to reset password."
+      );
+    } finally {
       setLoading(false);
-      return;
     }
-
-    setStep("success");
-    setLoading(false);
   }
 
   return (
@@ -189,17 +251,25 @@ export default function ForgotPasswordPage() {
                 name="email"
                 type="email"
                 label="Email"
-                placeholder={
-                  lang === "mm"
-                    ? "သင့် Email ထည့်ပါ"
-                    : "Enter your email address"
-                }
+                placeholder="example@gmail.com"
                 icon={<Mail size={20} />}
+                value={email}
+                onFocus={() =>
+                  setFocused((prev) => ({
+                    ...prev,
+                    email: true,
+                  }))
+                }
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                  setEmail(event.target.value);
+                  setMessage("");
+                }}
+                error={showEmailError ? emailError : ""}
               />
 
               {message && <ErrorBox message={message} />}
 
-              <PrimaryButton disabled={loading}>
+              <PrimaryButton disabled={!canSendOtp}>
                 {loading
                   ? lang === "mm"
                     ? "ပို့နေသည်..."
@@ -214,9 +284,7 @@ export default function ForgotPasswordPage() {
 
         {step === "otp" && (
           <>
-            <PageTitle>
-              {lang === "mm" ? "OTP ထည့်ပါ" : "Enter OTP"}
-            </PageTitle>
+            <PageTitle>{lang === "mm" ? "OTP ထည့်ပါ" : "Enter OTP"}</PageTitle>
 
             <div className="relative mb-6 rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-center text-sm font-black text-[#008B8B] shadow-sm">
               {email}
@@ -232,7 +300,7 @@ export default function ForgotPasswordPage() {
 
               {message && <ErrorBox message={message} />}
 
-              <PrimaryButton>
+              <PrimaryButton disabled={otpCode.length !== OTP_LENGTH}>
                 {lang === "mm" ? "ဆက်မည်" : "Continue"}
               </PrimaryButton>
 
@@ -265,16 +333,28 @@ export default function ForgotPasswordPage() {
                   label={lang === "mm" ? "စကားဝှက်အသစ်" : "New password"}
                   placeholder={
                     lang === "mm"
-                      ? "စကားဝှက်အသစ် ထည့်ပါ"
-                      : "Enter new password"
+                      ? "အနည်းဆုံး ၈ လုံး"
+                      : "At least 8 characters"
                   }
                   value={newPassword}
-                  onChange={setNewPassword}
+                  onFocus={() =>
+                    setFocused((prev) => ({
+                      ...prev,
+                      password: true,
+                    }))
+                  }
+                  onChange={(value: string) => {
+                    setNewPassword(value);
+                    setMessage("");
+                  }}
                   show={showPassword}
                   setShow={setShowPassword}
+                  error={showPasswordError ? passwordError : ""}
                 />
 
-                <PasswordStrength strength={strength} />
+                {showPasswordHelp && (
+                  <PasswordStrength strength={strength} lang={lang} />
+                )}
               </div>
 
               <PasswordInput
@@ -288,27 +368,27 @@ export default function ForgotPasswordPage() {
                     : "Enter password again"
                 }
                 value={confirmPassword}
-                onChange={setConfirmPassword}
+                onFocus={() =>
+                  setFocused((prev) => ({
+                    ...prev,
+                    confirmPassword: true,
+                  }))
+                }
+                onChange={(value: string) => {
+                  setConfirmPassword(value);
+                  setMessage("");
+                }}
                 show={showConfirmPassword}
                 setShow={setShowConfirmPassword}
+                error={showConfirmError ? confirmPasswordError : ""}
               />
 
-              {confirmPassword.length > 0 && (
-                <div
-                  className={
-                    passwordMatch
-                      ? "rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700"
-                      : "rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-700"
+              {showMatchSuccess && (
+                <SuccessBox
+                  message={
+                    lang === "mm" ? "စကားဝှက် တူညီပါသည်။" : "Passwords match."
                   }
-                >
-                  {passwordMatch
-                    ? lang === "mm"
-                      ? "စကားဝှက် တူညီပါသည်။"
-                      : "Passwords match."
-                    : lang === "mm"
-                      ? "စကားဝှက် မတူပါ။"
-                      : "Passwords do not match."}
-                </div>
+                />
               )}
 
               {message && <ErrorBox message={message} />}
@@ -365,6 +445,62 @@ export default function ForgotPasswordPage() {
   );
 }
 
+function getEmailError(email: string, lang: string) {
+  const value = email.trim();
+
+  if (!value) return "";
+
+  if (!value.includes("@")) {
+    return lang === "mm"
+      ? "Email တွင် @ ထည့်ရန်လိုအပ်ပါသည်။"
+      : "Email must include @.";
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return lang === "mm"
+      ? "Email format မမှန်ပါ။ example@gmail.com ပုံစံဖြစ်ရမည်။"
+      : "Invalid email format. Example: example@gmail.com";
+  }
+
+  return "";
+}
+
+function getPasswordError(
+  password: string,
+  strength: ReturnType<typeof getPasswordStrength>,
+  lang: string
+) {
+  if (!password) return "";
+
+  if (password.length < 8) {
+    return lang === "mm"
+      ? "စကားဝှက်သည် အနည်းဆုံး ၈ လုံး ဖြစ်ရမည်။"
+      : "Password must be at least 8 characters.";
+  }
+
+  if (strength.passedCount < 3) {
+    return lang === "mm"
+      ? "စကားဝှက်တွင် အနည်းဆုံး ၃ မျိုး ပါရမည်။"
+      : "Password needs at least 3 types: uppercase, lowercase, number, or special character.";
+  }
+
+  return "";
+}
+
+function getConfirmPasswordError(
+  password: string,
+  confirmPassword: string,
+  lang: string
+) {
+  if (!confirmPassword) return "";
+
+  if (password !== confirmPassword) {
+    return lang === "mm" ? "စကားဝှက် မတူပါ။" : "Passwords do not match.";
+  }
+
+  return "";
+}
+
 function getPasswordStrength(password: string) {
   const checks = {
     hasNumber: /\d/.test(password),
@@ -384,8 +520,10 @@ function getPasswordStrength(password: string) {
 
 function PasswordStrength({
   strength,
+  lang,
 }: {
   strength: ReturnType<typeof getPasswordStrength>;
+  lang: string;
 }) {
   const percentage = (strength.passedCount / 5) * 100;
 
@@ -400,14 +538,53 @@ function PasswordStrength({
             ? "from-cyan-500 to-teal-400"
             : "from-emerald-500 to-green-400";
 
+  const items = [
+    {
+      passed: strength.hasMinLength,
+      text: lang === "mm" ? "အနည်းဆုံး ၈ လုံး" : "8+ characters",
+    },
+    {
+      passed: strength.hasUppercase,
+      text: lang === "mm" ? "အက္ခရာအကြီး" : "Uppercase",
+    },
+    {
+      passed: strength.hasLowercase,
+      text: lang === "mm" ? "အက္ခရာအသေး" : "Lowercase",
+    },
+    {
+      passed: strength.hasNumber,
+      text: lang === "mm" ? "ဂဏန်း" : "Number",
+    },
+    {
+      passed: strength.hasSpecial,
+      text: lang === "mm" ? "Special character" : "Special character",
+    },
+  ];
+
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
-      <div
-        className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
-        style={{
-          width: `${percentage}%`,
-        }}
-      />
+    <div className="animate-in fade-in slide-in-from-top-2 space-y-3 duration-200">
+      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+        <div
+          className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
+          style={{ width: `${percentage}%` }}
+        />
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-2">
+        {items.map((item) => (
+          <div
+            key={item.text}
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition ${
+              item.passed
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-slate-100 text-slate-400"
+            }`}
+          >
+            <CheckCircle2 size={14} />
+            {item.text}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -458,7 +635,7 @@ function OtpBoxes({ otp, refs, onChange, onKeyDown }: any) {
   );
 }
 
-function Input({ label, icon, ...props }: any) {
+function Input({ label, icon, error, ...props }: any) {
   return (
     <div className="space-y-2">
       <label className="block text-sm font-black text-slate-700">{label}</label>
@@ -471,9 +648,15 @@ function Input({ label, icon, ...props }: any) {
         <input
           {...props}
           required
-          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-12 py-3.5 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+          className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
+            error
+              ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+              : "border-[#25C9C8]/30 focus:border-[#00BFC4] focus:ring-[#00BFC4]/10"
+          }`}
         />
       </div>
+
+      {error && <FieldError message={error} />}
     </div>
   );
 }
@@ -484,8 +667,10 @@ function PasswordInput({
   placeholder,
   value,
   onChange,
+  onFocus,
   show,
   setShow,
+  error,
 }: any) {
   return (
     <div className="space-y-2">
@@ -500,9 +685,14 @@ function PasswordInput({
           minLength={8}
           required
           value={value}
+          onFocus={onFocus}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+          className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
+            error
+              ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+              : "border-[#25C9C8]/30 focus:border-[#00BFC4] focus:ring-[#00BFC4]/10"
+          }`}
         />
 
         <button
@@ -513,13 +703,31 @@ function PasswordInput({
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
+
+      {error && <FieldError message={error} />}
     </div>
+  );
+}
+
+function FieldError({ message }: { message: string }) {
+  return (
+    <p className="animate-in fade-in slide-in-from-top-1 text-xs font-black text-red-600 duration-150">
+      {message}
+    </p>
   );
 }
 
 function ErrorBox({ message }: { message: string }) {
   return (
     <div className="rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm font-black text-red-700 shadow-sm">
+      {message}
+    </div>
+  );
+}
+
+function SuccessBox({ message }: { message: string }) {
+  return (
+    <div className="animate-in fade-in slide-in-from-top-1 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700 duration-150">
       {message}
     </div>
   );
