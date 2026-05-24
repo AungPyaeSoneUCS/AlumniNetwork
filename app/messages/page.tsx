@@ -13,6 +13,8 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { pusherClient } from "@/lib/pusher-client";
+
 type UserInfo = {
   _id: string;
   name?: string;
@@ -25,10 +27,16 @@ type UserInfo = {
 type Message = {
   _id: string;
   text: string;
+  seen?: boolean;
   createdAt?: string;
+  updatedAt?: string;
   sender: UserInfo;
   receiver: UserInfo;
 };
+
+function getConversationId(userA: string, userB: string) {
+  return [userA, userB].sort().join("-");
+}
 
 export default function MessagesPage() {
   const [me, setMe] = useState<UserInfo | null>(null);
@@ -70,23 +78,38 @@ export default function MessagesPage() {
 
   useEffect(() => {
     if (!selectedUser?._id) return;
-
     loadMessages(selectedUser._id);
-
-    const timer = setInterval(() => {
-      loadMessages(selectedUser._id);
-    }, 3000);
-
-    return () => clearInterval(timer);
   }, [selectedUser?._id]);
 
   useEffect(() => {
+    if (!me?._id || !selectedUser?._id) return;
+
+    const conversationId = getConversationId(me._id, selectedUser._id);
+    const channelName = `chat-${conversationId}`;
+    const channel = pusherClient.subscribe(channelName);
+
+    channel.bind("new-message", (newMessage: Message) => {
+      setMessages((prev) => {
+        const exists = prev.some((item) => item._id === newMessage._id);
+        return exists ? prev : [...prev, newMessage];
+      });
+    });
+
+    return () => {
+      channel.unbind_all();
+      pusherClient.unsubscribe(channelName);
+    };
+  }, [me?._id, selectedUser?._id]);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, sending]);
 
   async function sendMessage() {
     if (!text.trim() || !selectedUser || sending) return;
 
+    const messageText = text.trim();
+    setText("");
     setSending(true);
 
     try {
@@ -95,14 +118,13 @@ export default function MessagesPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           receiverId: selectedUser._id,
-          text: text.trim(),
+          text: messageText,
         }),
       });
 
-      if (!res.ok) return;
-
-      setText("");
-      await loadMessages(selectedUser._id);
+      if (!res.ok) {
+        setText(messageText);
+      }
     } finally {
       setSending(false);
     }
@@ -136,14 +158,13 @@ export default function MessagesPage() {
               <div>
                 <h1 className="text-2xl font-black leading-tight">Messages</h1>
                 <p className="text-xs font-bold text-slate-500">
-                  Alumni chats
+                  Realtime alumni chats
                 </p>
               </div>
             </div>
 
             <div className="relative mt-4">
               <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
-
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -161,7 +182,10 @@ export default function MessagesPage() {
                 <button
                   key={user._id}
                   type="button"
-                  onClick={() => setSelectedUser(user)}
+                  onClick={() => {
+                    setSelectedUser(user);
+                    setMessages([]);
+                  }}
                   className={`mb-2 flex w-full items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#94EFEE]/30 hover:shadow-md ${
                     active ? "bg-[#94EFEE]/60 shadow-md" : "bg-transparent"
                   }`}
@@ -178,7 +202,6 @@ export default function MessagesPage() {
                     <h2 className="line-clamp-1 text-sm font-black text-slate-950">
                       {user.name || "Unknown Alumni"}
                     </h2>
-
                     <p className="line-clamp-1 text-xs font-bold text-slate-500">
                       {user.department || "Alumni"}
                       {user.graduatedYear ? ` • ${user.graduatedYear}` : ""}
@@ -218,7 +241,6 @@ export default function MessagesPage() {
                   <h2 className="line-clamp-1 text-base font-black text-slate-950">
                     {selectedUser.name || "Alumni"}
                   </h2>
-
                   <p className="line-clamp-1 text-xs font-bold text-slate-500">
                     {selectedUser.department || "Alumni"}
                     {selectedUser.graduatedYear
@@ -269,7 +291,6 @@ export default function MessagesPage() {
                           <p className="whitespace-pre-line break-words">
                             {message.text}
                           </p>
-
                           <p
                             className={`mt-2 text-[10px] font-black ${
                               isMine ? "text-white/75" : "text-slate-400"
@@ -291,6 +312,18 @@ export default function MessagesPage() {
                       </div>
                     );
                   })}
+
+                  {sending && (
+                    <div className="flex justify-end">
+                      <div className="rounded-[1.4rem] rounded-br-md bg-[#00A8A8] px-4 py-3 text-white shadow-md">
+                        <div className="flex items-center gap-1">
+                          <span className="h-2 w-2 animate-bounce rounded-full bg-white/80" />
+                          <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:120ms]" />
+                          <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:240ms]" />
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div ref={bottomRef} />
                 </div>
@@ -329,11 +362,9 @@ export default function MessagesPage() {
                 <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-white/90 text-[#008B8B] shadow-xl">
                   <MessageCircle size={38} />
                 </div>
-
                 <h2 className="mt-5 text-2xl font-black">
                   Select a conversation
                 </h2>
-
                 <p className="mt-2 text-sm font-bold text-slate-500">
                   Choose an alumni to start chatting.
                 </p>
