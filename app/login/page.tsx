@@ -2,9 +2,10 @@
 
 "use client";
 
+import type React from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Mail, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,13 +17,35 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const { lang, t } = useI18n();
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const callbackUrl = searchParams.get("callbackUrl") || "/feeds";
   const error = searchParams.get("error");
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [focused, setFocused] = useState({
+    email: false,
+    password: false,
+  });
 
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState(error ? t("loginFailed") : "");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  const emailError = getEmailError(email, lang);
+  const passwordError = getPasswordError(password, lang);
+
+  const showEmailError = focused.email && emailError;
+  const showPasswordError = focused.password && passwordError;
+
+  const canLogin =
+    !emailError &&
+    !passwordError &&
+    email.trim().length > 0 &&
+    password.length > 0 &&
+    !loading &&
+    !googleLoading;
 
   useEffect(() => {
     if (error) setMessage(t("loginFailed"));
@@ -31,47 +54,48 @@ export default function LoginPage() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
+    setFocused({
+      email: true,
+      password: true,
+    });
+
+    const currentEmailError = getEmailError(email, lang);
+    const currentPasswordError = getPasswordError(password, lang);
+
+    if (currentEmailError) return setMessage(currentEmailError);
+    if (currentPasswordError) return setMessage(currentPasswordError);
+
     setLoading(true);
     setMessage("");
 
-    const form = new FormData(e.currentTarget);
+    const emailValue = email.trim().toLowerCase();
 
-    const email = String(form.get("email") || "")
-      .trim()
-      .toLowerCase();
+    try {
+      const result = await signIn("credentials", {
+        email: emailValue,
+        password,
+        redirect: false,
+      });
 
-    const password = String(form.get("password") || "");
+      if (result?.error) {
+        setMessage(
+          lang === "mm"
+            ? "Email သို့မဟုတ် စကားဝှက် မှားနေပါသည်။"
+            : "Invalid email or password."
+        );
+        return;
+      }
 
-    if (!email || !password) {
+      router.push(callbackUrl);
+      router.refresh();
+    } catch (error) {
+      console.error("Login failed:", error);
       setMessage(
-        lang === "mm"
-          ? "Email နှင့် စကားဝှက် လိုအပ်ပါသည်။"
-          : "Email and password are required."
+        lang === "mm" ? "ဝင်ရောက်မှု မအောင်မြင်ပါ။" : "Login failed."
       );
-
+    } finally {
       setLoading(false);
-      return;
     }
-
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-
-    if (result?.error) {
-      setMessage(
-        lang === "mm"
-          ? "Email သို့မဟုတ် စကားဝှက် မှားနေပါသည်။"
-          : "Invalid email or password."
-      );
-
-      setLoading(false);
-      return;
-    }
-
-    router.push(callbackUrl);
-    router.refresh();
   }
 
   async function googleLogin() {
@@ -103,9 +127,19 @@ export default function LoginPage() {
             name="email"
             label="Email"
             type="email"
-            placeholder={
-              lang === "mm" ? "သင့် Email ထည့်ပါ" : "Enter your email address"
+            placeholder="example@gmail.com"
+            value={email}
+            onFocus={() =>
+              setFocused((prev) => ({
+                ...prev,
+                email: true,
+              }))
             }
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+              setEmail(event.target.value);
+              setMessage("");
+            }}
+            error={showEmailError ? emailError : ""}
           />
 
           <PasswordInput
@@ -114,8 +148,20 @@ export default function LoginPage() {
             placeholder={
               lang === "mm" ? "စကားဝှက် ထည့်ပါ" : "Enter your password"
             }
+            value={password}
+            onFocus={() =>
+              setFocused((prev) => ({
+                ...prev,
+                password: true,
+              }))
+            }
+            onChange={(value: string) => {
+              setPassword(value);
+              setMessage("");
+            }}
             show={showPassword}
             setShow={setShowPassword}
+            error={showPasswordError ? passwordError : ""}
           />
 
           <div className="flex justify-end">
@@ -132,8 +178,8 @@ export default function LoginPage() {
           {message && <ErrorBox message={message} />}
 
           <button
-            disabled={loading || googleLoading}
-            className="group relative flex h-14 w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B] text-sm font-black tracking-wide text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={!canLogin}
+            className="group relative flex h-14 w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B] text-sm font-black tracking-wide text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span className="absolute inset-0 animate-pulse bg-white/10 opacity-0 transition group-hover:opacity-100" />
 
@@ -184,12 +230,42 @@ export default function LoginPage() {
   );
 }
 
-function Input({ label, ...props }: any) {
+function getEmailError(email: string, lang: string) {
+  const value = email.trim();
+
+  if (!value) return "";
+
+  if (!value.includes("@")) {
+    return lang === "mm"
+      ? "Email တွင် @ ထည့်ရန်လိုအပ်ပါသည်။"
+      : "Email must include @.";
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return lang === "mm"
+      ? "Email format မမှန်ပါ။ example@gmail.com ပုံစံဖြစ်ရမည်။"
+      : "Invalid email format. Example: example@gmail.com";
+  }
+
+  return "";
+}
+
+function getPasswordError(password: string, lang: string) {
+  if (!password) return "";
+
+  if (password.length < 8) {
+    return lang === "mm"
+      ? "စကားဝှက်သည် အနည်းဆုံး ၈ လုံး ဖြစ်ရမည်။"
+      : "Password must be at least 8 characters.";
+  }
+
+  return "";
+}
+
+function Input({ label, error, ...props }: any) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700">
-        {label}
-      </label>
+      <label className="block text-sm font-black text-slate-700">{label}</label>
 
       <div className="group relative">
         <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition-all duration-300 group-focus-within:text-[#008B8B]" />
@@ -197,9 +273,15 @@ function Input({ label, ...props }: any) {
         <input
           {...props}
           required
-          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-12 py-3.5 text-sm font-bold text-slate-800 shadow-sm outline-none transition-all duration-300 placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+          className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 text-sm font-bold text-slate-800 shadow-sm outline-none transition-all duration-300 placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
+            error
+              ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+              : "border-[#25C9C8]/30 focus:border-[#00BFC4] focus:ring-[#00BFC4]/10"
+          }`}
         />
       </div>
+
+      {error && <FieldError message={error} />}
     </div>
   );
 }
@@ -208,14 +290,16 @@ function PasswordInput({
   label,
   name,
   placeholder,
+  value,
+  onChange,
+  onFocus,
   show,
   setShow,
+  error,
 }: any) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700">
-        {label}
-      </label>
+      <label className="block text-sm font-black text-slate-700">{label}</label>
 
       <div className="group relative">
         <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition-all duration-300 group-focus-within:text-[#008B8B]" />
@@ -223,10 +307,17 @@ function PasswordInput({
         <input
           name={name}
           type={show ? "text" : "password"}
-          minLength={6}
+          minLength={8}
           required
+          value={value}
+          onFocus={onFocus}
+          onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition-all duration-300 placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+          className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition-all duration-300 placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
+            error
+              ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+              : "border-[#25C9C8]/30 focus:border-[#00BFC4] focus:ring-[#00BFC4]/10"
+          }`}
         />
 
         <button
@@ -237,7 +328,17 @@ function PasswordInput({
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
+
+      {error && <FieldError message={error} />}
     </div>
+  );
+}
+
+function FieldError({ message }: { message: string }) {
+  return (
+    <p className="animate-in fade-in slide-in-from-top-1 text-xs font-black text-red-600 duration-150">
+      {message}
+    </p>
   );
 }
 
@@ -267,13 +368,9 @@ function GradientBackground() {
   return (
     <>
       <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-
       <div className="absolute -left-20 top-10 -z-10 h-80 w-80 animate-pulse rounded-full bg-white/45 blur-3xl" />
-
       <div className="absolute -right-20 bottom-10 -z-10 h-96 w-96 animate-pulse rounded-full bg-[#25C9C8]/45 blur-3xl" />
-
       <div className="absolute left-1/2 top-1/2 -z-10 h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full bg-white/25 blur-3xl" />
-
       <div className="absolute inset-x-0 top-0 -z-10 h-4 animate-pulse bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
     </>
   );
