@@ -8,36 +8,45 @@ import { pusherServer } from "@/lib/pusher";
 
 import User from "@/models/User";
 import Message from "@/models/Message";
+import Notification from "@/models/Notification";
 
 function getConversationId(userA: string, userB: string) {
   return [userA, userB].sort().join("-");
 }
 
+function cleanUser(user: any) {
+  return {
+    _id: String(user?._id || ""),
+    name: user?.name || "Unknown Alumni",
+    email: user?.email || "",
+    image: user?.image || "",
+    department: user?.department || "",
+    graduatedYear: user?.graduatedYear || null,
+  };
+}
+
 function cleanMessage(message: any) {
   return {
-    _id: String(message._id),
-    text: message.text || "",
-    seen: Boolean(message.seen),
-    createdAt: message.createdAt,
-    updatedAt: message.updatedAt,
+    _id: String(message?._id || ""),
+    text: message?.text || "",
+    seen: Boolean(message?.seen),
+    createdAt: message?.createdAt || null,
+    updatedAt: message?.updatedAt || null,
+    sender: cleanUser(message?.sender),
+    receiver: cleanUser(message?.receiver),
+  };
+}
 
-    sender: {
-      _id: String(message.sender?._id || ""),
-      name: message.sender?.name || "Unknown Alumni",
-      email: message.sender?.email || "",
-      image: message.sender?.image || "",
-      department: message.sender?.department || "",
-      graduatedYear: message.sender?.graduatedYear || null,
-    },
-
-    receiver: {
-      _id: String(message.receiver?._id || ""),
-      name: message.receiver?.name || "Unknown Alumni",
-      email: message.receiver?.email || "",
-      image: message.receiver?.image || "",
-      department: message.receiver?.department || "",
-      graduatedYear: message.receiver?.graduatedYear || null,
-    },
+function cleanNotification(notification: any) {
+  return {
+    _id: String(notification?._id || ""),
+    type: notification?.type || "message",
+    title: notification?.title || "",
+    body: notification?.body || "",
+    link: notification?.link || "/messages",
+    read: Boolean(notification?.read),
+    createdAt: notification?.createdAt || null,
+    sender: cleanUser(notification?.sender),
   };
 }
 
@@ -74,7 +83,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const receiver = await User.findById(receiverId).select("_id");
+    const receiver: any = await User.findById(receiverId).select(
+      "_id name email image department graduatedYear"
+    );
 
     if (!receiver) {
       return NextResponse.json({ error: "Receiver not found" }, { status: 404 });
@@ -82,7 +93,7 @@ export async function POST(req: Request) {
 
     const createdMessage = await Message.create({
       sender: currentUser._id,
-      receiver: receiverId,
+      receiver: receiver._id,
       text,
     });
 
@@ -95,18 +106,39 @@ export async function POST(req: Request) {
 
     const conversationId = getConversationId(
       String(currentUser._id),
-      receiverId
+      String(receiver._id)
     );
 
+    await pusherServer.trigger(`chat-${conversationId}`, "new-message", message);
+
+    const createdNotification = await Notification.create({
+      receiver: receiver._id,
+      sender: currentUser._id,
+      type: "message",
+      title: `${currentUser.name || "Alumni"} sent you a message`,
+      body: text.length > 90 ? `${text.slice(0, 90)}...` : text,
+      link: "/messages",
+      read: false,
+    });
+
+    const populatedNotification = await Notification.findById(
+      createdNotification._id
+    )
+      .populate("sender", "name email image department graduatedYear")
+      .lean();
+
+    const notification = cleanNotification(populatedNotification);
+
     await pusherServer.trigger(
-      `chat-${conversationId}`,
-      "new-message",
-      message
+      `notifications-${String(receiver._id)}`,
+      "new-notification",
+      notification
     );
 
     return NextResponse.json({
       success: true,
       message,
+      notification,
     });
   } catch (error) {
     console.error("Send message error:", error);
