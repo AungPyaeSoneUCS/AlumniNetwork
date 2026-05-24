@@ -70,6 +70,10 @@ export default function Nav() {
   const router = useRouter();
   const pathname = usePathname();
 
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
+
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [me, setMe] = useState<MeUser | null>(null);
