@@ -36,6 +36,13 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  const [focused, setFocused] = useState({
+    name: false,
+    email: false,
+    password: false,
+    confirmPassword: false,
+  });
+
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -49,13 +56,23 @@ export default function RegisterPage() {
     lang
   );
 
+  const showNameError = focused.name && nameError;
+  const showEmailError = focused.email && emailError;
+  const showPasswordHelp = focused.password && password.length > 0;
+  const showPasswordError = focused.password && passwordError;
+  const showConfirmError = focused.confirmPassword && confirmPasswordError;
+  const showConfirmSuccess =
+    focused.confirmPassword &&
+    confirmPassword.length > 0 &&
+    !confirmPasswordError;
+
   const canRegister =
     !nameError &&
     !emailError &&
     !passwordError &&
     !confirmPasswordError &&
-    name.length > 0 &&
-    email.length > 0 &&
+    name.trim().length > 0 &&
+    email.trim().length > 0 &&
     password.length > 0 &&
     confirmPassword.length > 0 &&
     !loading;
@@ -87,6 +104,13 @@ export default function RegisterPage() {
 
   async function register(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    setFocused({
+      name: true,
+      email: true,
+      password: true,
+      confirmPassword: true,
+    });
 
     const currentNameError = getNameError(name, lang);
     const currentEmailError = getEmailError(email, lang);
@@ -210,27 +234,37 @@ export default function RegisterPage() {
                 }
                 icon={<UserRound size={20} />}
                 value={name}
-                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                  setName(event.target.value)
+                onFocus={() =>
+                  setFocused((prev) => ({
+                    ...prev,
+                    name: true,
+                  }))
                 }
-                error={name ? nameError : ""}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                  setName(event.target.value);
+                  setMessage("");
+                }}
+                error={showNameError ? nameError : ""}
               />
 
               <Input
                 name="email"
                 label="Email"
                 type="email"
-                placeholder={
-                  lang === "mm"
-                    ? "example@gmail.com"
-                    : "example@gmail.com"
-                }
+                placeholder="example@gmail.com"
                 icon={<Mail size={20} />}
                 value={email}
-                onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                  setEmail(event.target.value)
+                onFocus={() =>
+                  setFocused((prev) => ({
+                    ...prev,
+                    email: true,
+                  }))
                 }
-                error={email ? emailError : ""}
+                onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                  setEmail(event.target.value);
+                  setMessage("");
+                }}
+                error={showEmailError ? emailError : ""}
               />
 
               <div className="space-y-2">
@@ -241,13 +275,24 @@ export default function RegisterPage() {
                     lang === "mm" ? "စကားဝှက် ထည့်ပါ" : "Enter your password"
                   }
                   value={password}
-                  onChange={setPassword}
+                  onFocus={() =>
+                    setFocused((prev) => ({
+                      ...prev,
+                      password: true,
+                    }))
+                  }
+                  onChange={(value: string) => {
+                    setPassword(value);
+                    setMessage("");
+                  }}
                   show={showPassword}
                   setShow={setShowPassword}
-                  error={password ? passwordError : ""}
+                  error={showPasswordError ? passwordError : ""}
                 />
 
-                <PasswordStrength strength={strength} lang={lang} />
+                {showPasswordHelp && (
+                  <PasswordStrength strength={strength} lang={lang} />
+                )}
               </div>
 
               <PasswordInput
@@ -261,13 +306,22 @@ export default function RegisterPage() {
                     : "Enter password again"
                 }
                 value={confirmPassword}
-                onChange={setConfirmPassword}
+                onFocus={() =>
+                  setFocused((prev) => ({
+                    ...prev,
+                    confirmPassword: true,
+                  }))
+                }
+                onChange={(value: string) => {
+                  setConfirmPassword(value);
+                  setMessage("");
+                }}
                 show={showConfirmPassword}
                 setShow={setShowConfirmPassword}
-                error={confirmPassword ? confirmPasswordError : ""}
+                error={showConfirmError ? confirmPasswordError : ""}
               />
 
-              {confirmPassword.length > 0 && !confirmPasswordError && (
+              {showConfirmSuccess && (
                 <SuccessBox
                   message={
                     lang === "mm" ? "စကားဝှက် တူညီပါသည်။" : "Passwords match."
@@ -389,6 +443,7 @@ function getNameError(name: string, lang: string) {
   const value = name.trim();
 
   if (!value) return "";
+
   if (value.length < 5) {
     return lang === "mm"
       ? "အမည်သည် အနည်းဆုံး စာလုံး ၅ လုံး ဖြစ်ရမည်။"
@@ -515,7 +570,7 @@ function PasswordStrength({
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="animate-in fade-in slide-in-from-top-2 space-y-3 duration-200">
       <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
         <div
           className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
@@ -529,7 +584,7 @@ function PasswordStrength({
         {items.map((item) => (
           <div
             key={item.text}
-            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-black ${
+            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition ${
               item.passed
                 ? "bg-emerald-50 text-emerald-700"
                 : "bg-slate-100 text-slate-400"
@@ -640,6 +695,7 @@ function PasswordInput({
   placeholder,
   value,
   onChange,
+  onFocus,
   show,
   setShow,
   error,
@@ -657,6 +713,7 @@ function PasswordInput({
           minLength={8}
           required
           value={value}
+          onFocus={onFocus}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
           className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
@@ -681,7 +738,11 @@ function PasswordInput({
 }
 
 function FieldError({ message }: { message: string }) {
-  return <p className="text-xs font-black text-red-600">{message}</p>;
+  return (
+    <p className="animate-in fade-in slide-in-from-top-1 text-xs font-black text-red-600 duration-150">
+      {message}
+    </p>
+  );
 }
 
 function ErrorBox({ message }: { message: string }) {
@@ -694,7 +755,7 @@ function ErrorBox({ message }: { message: string }) {
 
 function SuccessBox({ message }: { message: string }) {
   return (
-    <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700">
+    <div className="animate-in fade-in slide-in-from-top-1 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700 duration-150">
       {message}
     </div>
   );
