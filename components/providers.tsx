@@ -2,6 +2,7 @@
 
 "use client";
 
+import type React from "react";
 import { SessionProvider } from "next-auth/react";
 import {
   createContext,
@@ -11,11 +12,20 @@ import {
   useState,
 } from "react";
 
-import en from "@/messages/en.json";
-import mm from "@/messages/mm.json";
-
 type Lang = "en" | "mm";
 type Theme = "light" | "dark";
+
+type Dictionary = Record<string, string>;
+
+const dictionaries: Record<Lang, Dictionary> = {
+  en: {
+    loginFailed: "Login failed.",
+  },
+
+  mm: {
+    loginFailed: "ဝင်ရောက်မှု မအောင်မြင်ပါ။",
+  },
+};
 
 type ContextType = {
   lang: Lang;
@@ -37,11 +47,15 @@ export function useI18n() {
   return context;
 }
 
-export default function Providers({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function cleanLang(value: unknown): Lang {
+  return value === "mm" ? "mm" : "en";
+}
+
+function cleanTheme(value: unknown): Theme {
+  return value === "dark" ? "dark" : "light";
+}
+
+export default function Providers({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   const [theme, setThemeState] = useState<Theme>("light");
   const [loaded, setLoaded] = useState(false);
@@ -49,6 +63,12 @@ export default function Providers({
   useEffect(() => {
     async function loadPreferences() {
       try {
+        const savedLang = cleanLang(localStorage.getItem("lang"));
+        const savedTheme = cleanTheme(localStorage.getItem("theme"));
+
+        setLangState(savedLang);
+        setThemeState(savedTheme);
+
         const res = await fetch("/api/preferences", {
           cache: "no-store",
         });
@@ -56,42 +76,17 @@ export default function Providers({
         if (res.ok) {
           const data = await res.json();
 
-          const dbLang: Lang =
-            data.languagePreference === "mm"
-              ? "mm"
-              : "en";
-
-          const dbTheme: Theme =
-            data.themePreference === "dark"
-              ? "dark"
-              : "light";
+          const dbLang = cleanLang(data.languagePreference);
+          const dbTheme = cleanTheme(data.themePreference);
 
           setLangState(dbLang);
           setThemeState(dbTheme);
 
           localStorage.setItem("lang", dbLang);
           localStorage.setItem("theme", dbTheme);
-        } else {
-          const savedLang =
-            (localStorage.getItem("lang") as Lang) || "en";
-
-          const savedTheme =
-            (localStorage.getItem("theme") as Theme) ||
-            "light";
-
-          setLangState(savedLang);
-          setThemeState(savedTheme);
         }
-      } catch {
-        const savedLang =
-          (localStorage.getItem("lang") as Lang) || "en";
-
-        const savedTheme =
-          (localStorage.getItem("theme") as Theme) ||
-          "light";
-
-        setLangState(savedLang);
-        setThemeState(savedTheme);
+      } catch (error) {
+        console.error("Load preferences failed:", error);
       } finally {
         setLoaded(true);
       }
@@ -105,15 +100,8 @@ export default function Providers({
 
     document.documentElement.lang = lang;
 
-    document.documentElement.classList.toggle(
-      "dark",
-      theme === "dark"
-    );
-
-    document.body.classList.toggle(
-      "mm",
-      lang === "mm"
-    );
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.body.classList.toggle("mm", lang === "mm");
 
     localStorage.setItem("lang", lang);
     localStorage.setItem("theme", theme);
@@ -125,10 +113,7 @@ export default function Providers({
     );
   }, [lang, theme, loaded]);
 
-  async function savePreferences(
-    nextLang: Lang,
-    nextTheme: Theme
-  ) {
+  async function savePreferences(nextLang: Lang, nextTheme: Theme) {
     setLangState(nextLang);
     setThemeState(nextTheme);
 
@@ -147,14 +132,14 @@ export default function Providers({
         }),
       });
     } catch (error) {
-      console.error(error);
+      console.error("Save preferences failed:", error);
     }
   }
 
-  const dict = lang === "mm" ? mm : en;
+  const value = useMemo<ContextType>(() => {
+    const dict = dictionaries[lang] || dictionaries.en;
 
-  const value = useMemo(
-    () => ({
+    return {
       lang,
       theme,
 
@@ -166,17 +151,13 @@ export default function Providers({
         await savePreferences(lang, nextTheme);
       },
 
-      t: (key: string) =>
-        dict[key as keyof typeof dict] || key,
-    }),
-    [dict, lang, theme]
-  );
+      t: (key: string) => dict[key] || key,
+    };
+  }, [lang, theme]);
 
   return (
     <SessionProvider>
-      <I18nContext.Provider value={value}>
-        {children}
-      </I18nContext.Provider>
+      <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
     </SessionProvider>
   );
 }
