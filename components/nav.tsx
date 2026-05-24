@@ -9,6 +9,7 @@ import {
   Briefcase,
   Mail,
   Menu,
+  MessageCircle,
   Newspaper,
   Search,
   UserCircle,
@@ -26,6 +27,7 @@ const navText = {
     feeds: "Feed",
     jobs: "Jobs",
     directory: "Directory",
+    messages: "Messages",
     contact: "Contact",
     register: "Register",
     login: "Login",
@@ -40,6 +42,7 @@ const navText = {
     feeds: "Feed",
     jobs: "အလုပ်အကိုင်",
     directory: "အဖွဲ့ဝင်စာရင်း",
+    messages: "စာတိုများ",
     contact: "ဆက်သွယ်ရန်",
     register: "စာရင်းသွင်းမည်",
     login: "ဝင်မည်",
@@ -79,6 +82,7 @@ export default function Nav() {
     { href: "/feeds", label: t.feeds, icon: Newspaper },
     { href: "/jobs", label: t.jobs, icon: Briefcase },
     { href: "/directory", label: t.directory, icon: Users },
+    { href: "/messages", label: t.messages, icon: MessageCircle },
     { href: "/contact", label: t.contact, icon: Mail },
   ];
 
@@ -153,8 +157,15 @@ export default function Nav() {
             href={data?.user ? "/feeds" : "/"}
             className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:px-4"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-md">
-              A
+            <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl bg-white shadow-md">
+              <Image
+                src="/logo/logo-250.png"
+                alt={t.brand}
+                fill
+                sizes="32px"
+                className="object-cover"
+                priority
+              />
             </span>
 
             <span className="hidden truncate text-base font-black text-[#008B8B] sm:inline md:text-lg">
@@ -293,21 +304,19 @@ export default function Nav() {
                 );
               })}
 
-              <button
-                type="button"
-                onClick={() => {
-                  togglePageSearch();
-                  setOpen(false);
-                }}
-                className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${
-                  showPageSearch
-                    ? "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
-                    : "hidden"
-                }`}
-              >
-                <Search size={20} />
-                {t.search}
-              </button>
+              {showPageSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    togglePageSearch();
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                >
+                  <Search size={20} />
+                  {t.search}
+                </button>
+              )}
 
               <Link
                 href={profileHref}
