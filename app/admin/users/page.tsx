@@ -1,10 +1,14 @@
 // file: app/admin/users/page.tsx
 
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowLeft,
+  Ban,
+  CheckCircle2,
   Mail,
+  Search,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -13,51 +17,38 @@ import {
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
-
 import User from "@/models/User";
 
 export default async function AdminUsersPage() {
   const session = await auth();
 
-  if (!session?.user?.email) {
-    redirect("/admin/login");
-  }
+  if (!session?.user?.email) redirect("/admin/login");
 
   await connectDB();
 
-  const admin: any = await User.findOne({
-    email: session.user.email,
-  })
+  const admin: any = await User.findOne({ email: session.user.email })
     .select("_id role")
     .lean();
 
-  if (!admin || admin.role !== "admin") {
-    redirect("/admin/login");
-  }
+  if (!admin || admin.role !== "admin") redirect("/admin/login");
 
   const users: any[] = await User.find({})
     .sort({ createdAt: -1 })
-    .select(`
-      name
-      email
-      image
-      role
-      department
-      graduatedYear
-      createdAt
-      isProfilePublic
-    `)
+    .select(
+      "_id name email image role isBlocked department graduatedYear createdAt isProfilePublic"
+    )
     .lean();
 
-  return (
-    <main className="relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-6 text-slate-950">
-      <GradientBackground />
+  const totalAdmins = users.filter((user) => user.role === "admin").length;
+  const totalBlocked = users.filter((user) => user.isBlocked).length;
 
-      <div className="relative z-10 mx-auto max-w-7xl">
-        <header className="mb-6 overflow-hidden rounded-[2rem] border border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-xl">
+  return (
+    <main className="min-h-screen bg-gradient-to-br from-[#ecfeff] via-white to-[#f8fafc] text-slate-950">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        <header className="mb-6 rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-xl">
+              <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#eef2ff] text-[#4f46e5]">
                 <Users size={30} />
               </div>
 
@@ -65,20 +56,18 @@ export default async function AdminUsersPage() {
                 <p className="text-sm font-black uppercase tracking-widest text-[#008B8B]">
                   Admin Panel
                 </p>
-
-                <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">
+                <h1 className="mt-1 text-3xl font-black tracking-tight">
                   Manage Users
                 </h1>
-
                 <p className="mt-1 text-sm font-bold text-slate-500">
-                  Total Users: {users.length}
+                  View, monitor, and manage alumni accounts.
                 </p>
               </div>
             </div>
 
             <Link
               href="/admin/dashboard"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#00A8A8] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5"
             >
               <ArrowLeft size={18} />
               Dashboard
@@ -86,34 +75,41 @@ export default async function AdminUsersPage() {
           </div>
         </header>
 
-        <section className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/85 shadow-2xl backdrop-blur-xl">
-          <div className="overflow-x-auto">
+        <section className="mb-6 grid gap-4 sm:grid-cols-3">
+          <StatCard title="All Users" value={users.length} icon={<Users />} />
+          <StatCard title="Admins" value={totalAdmins} icon={<ShieldCheck />} />
+          <StatCard title="Blocked" value={totalBlocked} icon={<Ban />} />
+        </section>
+
+        <section className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-col gap-4 border-b border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-xl font-black">Users List</h2>
+              <p className="mt-1 text-sm font-bold text-slate-500">
+                Latest registered users first.
+              </p>
+            </div>
+
+            <div className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 lg:max-w-sm">
+              <Search size={18} className="text-slate-400" />
+              <input
+                placeholder="Search coming soon..."
+                disabled
+                className="w-full bg-transparent text-sm font-bold outline-none placeholder:text-slate-400"
+              />
+            </div>
+          </div>
+
+          <div className="hidden overflow-x-auto lg:block">
             <table className="min-w-full">
-              <thead className="border-b border-[#25C9C8]/15 bg-[#F8FFFF]/90">
+              <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-6 py-5 text-left text-xs font-black uppercase tracking-widest text-slate-500">
-                    User
-                  </th>
-
-                  <th className="px-6 py-5 text-left text-xs font-black uppercase tracking-widest text-slate-500">
-                    Department
-                  </th>
-
-                  <th className="px-6 py-5 text-left text-xs font-black uppercase tracking-widest text-slate-500">
-                    Year
-                  </th>
-
-                  <th className="px-6 py-5 text-left text-xs font-black uppercase tracking-widest text-slate-500">
-                    Role
-                  </th>
-
-                  <th className="px-6 py-5 text-left text-xs font-black uppercase tracking-widest text-slate-500">
-                    Visibility
-                  </th>
-
-                  <th className="px-6 py-5 text-right text-xs font-black uppercase tracking-widest text-slate-500">
-                    Actions
-                  </th>
+                  <TableHead>User</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Year</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead align="right">Actions</TableHead>
                 </tr>
               </thead>
 
@@ -121,35 +117,14 @@ export default async function AdminUsersPage() {
                 {users.map((user) => (
                   <tr
                     key={String(user._id)}
-                    className="border-b border-[#25C9C8]/10 transition hover:bg-[#F8FFFF]/70"
+                    className="border-t border-slate-100 transition hover:bg-slate-50"
                   >
                     <td className="px-6 py-5">
-                      <div className="flex items-center gap-4">
-                        <img
-                          src={user.image || "/avatar.png"}
-                          alt={user.name || "User"}
-                          className="h-14 w-14 rounded-2xl object-cover shadow-md"
-                        />
-
-                        <div className="min-w-0">
-                          <h2 className="line-clamp-1 text-sm font-black text-slate-950">
-                            {user.name || "Unknown User"}
-                          </h2>
-
-                          <div className="mt-1 flex items-center gap-2 text-xs font-bold text-slate-500">
-                            <Mail size={13} />
-                            <span className="line-clamp-1">
-                              {user.email}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                      <UserCell user={user} />
                     </td>
 
                     <td className="px-6 py-5">
-                      <span className="rounded-full bg-[#F8FFFF] px-3 py-2 text-xs font-black text-slate-700 ring-1 ring-[#25C9C8]/15">
-                        {user.department || "N/A"}
-                      </span>
+                      <Badge>{user.department || "N/A"}</Badge>
                     </td>
 
                     <td className="px-6 py-5 text-sm font-black text-slate-700">
@@ -157,45 +132,26 @@ export default async function AdminUsersPage() {
                     </td>
 
                     <td className="px-6 py-5">
-                      <span
-                        className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-black ${
-                          user.role === "admin"
-                            ? "bg-[#94EFEE] text-[#008B8B]"
-                            : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {user.role === "admin" ? (
-                          <ShieldCheck size={14} />
-                        ) : (
-                          <UserCheck size={14} />
-                        )}
-
-                        {user.role || "user"}
-                      </span>
+                      <RoleBadge role={user.role || "user"} />
                     </td>
 
                     <td className="px-6 py-5">
-                      <span
-                        className={`rounded-full px-3 py-2 text-xs font-black ${
-                          user.isProfilePublic
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-red-100 text-red-700"
-                        }`}
-                      >
-                        {user.isProfilePublic ? "Public" : "Private"}
-                      </span>
+                      <StatusBadge blocked={Boolean(user.isBlocked)} />
                     </td>
 
                     <td className="px-6 py-5">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex justify-end gap-2">
                         <Link
                           href={`/profile/${user._id}`}
-                          className="rounded-xl bg-[#F8FFFF] px-4 py-2 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/15 transition hover:bg-white"
+                          className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-black text-slate-700 transition hover:bg-slate-200"
                         >
                           View
                         </Link>
 
-                        <button className="flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white shadow-md transition hover:bg-red-600">
+                        <button
+                          type="button"
+                          className="flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-red-600"
+                        >
                           <Trash2 size={14} />
                           Delete
                         </button>
@@ -207,16 +163,50 @@ export default async function AdminUsersPage() {
             </table>
           </div>
 
+          <div className="grid gap-3 p-4 lg:hidden">
+            {users.map((user) => (
+              <article
+                key={String(user._id)}
+                className="rounded-[1.5rem] border border-slate-200 bg-slate-50 p-4"
+              >
+                <UserCell user={user} />
+
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <MiniInfo label="Department" value={user.department || "N/A"} />
+                  <MiniInfo label="Year" value={user.graduatedYear || "-"} />
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <RoleBadge role={user.role || "user"} />
+                  <StatusBadge blocked={Boolean(user.isBlocked)} />
+                </div>
+
+                <div className="mt-4 flex gap-2">
+                  <Link
+                    href={`/profile/${user._id}`}
+                    className="flex-1 rounded-xl bg-white px-4 py-2 text-center text-xs font-black text-[#008B8B] ring-1 ring-slate-200"
+                  >
+                    View
+                  </Link>
+
+                  <button
+                    type="button"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white"
+                  >
+                    <Trash2 size={14} />
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+
           {users.length === 0 && (
             <div className="p-10 text-center">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-[#F8FFFF] text-[#008B8B] shadow-lg">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-slate-100 text-[#008B8B]">
                 <Users size={36} />
               </div>
-
-              <h2 className="mt-5 text-2xl font-black text-slate-950">
-                No Users Found
-              </h2>
-
+              <h2 className="mt-5 text-2xl font-black">No Users Found</h2>
               <p className="mt-2 text-sm font-bold text-slate-500">
                 Alumni users will appear here.
               </p>
@@ -228,16 +218,122 @@ export default async function AdminUsersPage() {
   );
 }
 
-function GradientBackground() {
+function TableHead({
+  children,
+  align = "left",
+}: {
+  children: React.ReactNode;
+  align?: "left" | "right";
+}) {
   return (
-    <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
+    <th
+      className={`px-6 py-5 text-${align} text-xs font-black uppercase tracking-widest text-slate-500`}
+    >
+      {children}
+    </th>
+  );
+}
 
-      <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
+function UserCell({ user }: { user: any }) {
+  return (
+    <div className="flex items-center gap-4">
+      <Image
+        src={user.image || "/avatar.png"}
+        alt={user.name || "User"}
+        width={56}
+        height={56}
+        className="h-14 w-14 rounded-2xl object-cover shadow-sm"
+      />
 
-      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
+      <div className="min-w-0">
+        <h3 className="line-clamp-1 text-sm font-black text-slate-950">
+          {user.name || "Unknown User"}
+        </h3>
 
-      <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-    </>
+        <p className="mt-1 flex items-center gap-2 text-xs font-bold text-slate-500">
+          <Mail size={13} />
+          <span className="line-clamp-1">{user.email}</span>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function RoleBadge({ role }: { role: string }) {
+  const isAdmin = role === "admin";
+
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-black ${
+        isAdmin
+          ? "bg-[#eef2ff] text-[#4f46e5]"
+          : "bg-slate-100 text-slate-700"
+      }`}
+    >
+      {isAdmin ? <ShieldCheck size={14} /> : <UserCheck size={14} />}
+      {role}
+    </span>
+  );
+}
+
+function StatusBadge({ blocked }: { blocked: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-black ${
+        blocked ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"
+      }`}
+    >
+      {blocked ? <Ban size={14} /> : <CheckCircle2 size={14} />}
+      {blocked ? "Blocked" : "Active"}
+    </span>
+  );
+}
+
+function Badge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rounded-full bg-slate-100 px-3 py-2 text-xs font-black text-slate-700">
+      {children}
+    </span>
+  );
+}
+
+function StatCard({
+  title,
+  value,
+  icon,
+}: {
+  title: string;
+  value: number;
+  icon: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eef2ff] text-[#4f46e5]">
+          {icon}
+        </div>
+
+        <p className="text-3xl font-black">{value}</p>
+      </div>
+
+      <p className="mt-5 text-sm font-bold text-slate-500">{title}</p>
+    </div>
+  );
+}
+
+function MiniInfo({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) {
+  return (
+    <div className="rounded-2xl bg-white p-3">
+      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+        {label}
+      </p>
+      <p className="mt-1 text-sm font-black text-slate-800">{value}</p>
+    </div>
   );
 }
