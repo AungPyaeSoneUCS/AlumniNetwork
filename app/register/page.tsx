@@ -3,7 +3,7 @@
 "use client";
 
 import type React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -45,6 +45,7 @@ export default function RegisterPage() {
 
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showMatchSuccess, setShowMatchSuccess] = useState(false);
 
   const nameError = getNameError(name, lang);
   const emailError = getEmailError(email, lang);
@@ -56,16 +57,14 @@ export default function RegisterPage() {
     lang
   );
 
+  const isPasswordValid = password.length >= 8 && strength.passedCount >= 3;
+
   const showNameError = focused.name && nameError;
   const showEmailError = focused.email && emailError;
   const showPasswordError = focused.password && passwordError;
   const showPasswordHelp =
-    focused.password && password.length > 0 && strength.passedCount < 5;
+    focused.password && password.length > 0 && !isPasswordValid;
   const showConfirmError = focused.confirmPassword && confirmPasswordError;
-  const showConfirmSuccess =
-    focused.confirmPassword &&
-    confirmPassword.length > 0 &&
-    !confirmPasswordError;
 
   const canRegister =
     !nameError &&
@@ -74,10 +73,27 @@ export default function RegisterPage() {
     !confirmPasswordError &&
     name.trim().length > 0 &&
     email.trim().length > 0 &&
-    password.length >= 8 &&
-    strength.passedCount >= 3 &&
+    isPasswordValid &&
     confirmPassword.length > 0 &&
     !loading;
+
+  useEffect(() => {
+    if (
+      focused.confirmPassword &&
+      confirmPassword.length > 0 &&
+      !confirmPasswordError
+    ) {
+      setShowMatchSuccess(true);
+
+      const timeout = setTimeout(() => {
+        setShowMatchSuccess(false);
+      }, 5000);
+
+      return () => clearTimeout(timeout);
+    }
+
+    setShowMatchSuccess(false);
+  }, [focused.confirmPassword, confirmPassword, confirmPasswordError]);
 
   function otpValue() {
     return otp.join("");
@@ -114,19 +130,10 @@ export default function RegisterPage() {
       confirmPassword: true,
     });
 
-    const currentNameError = getNameError(name, lang);
-    const currentEmailError = getEmailError(email, lang);
-    const currentPasswordError = getPasswordError(password, strength, lang);
-    const currentConfirmError = getConfirmPasswordError(
-      password,
-      confirmPassword,
-      lang
-    );
-
-    if (currentNameError) return setMessage(currentNameError);
-    if (currentEmailError) return setMessage(currentEmailError);
-    if (currentPasswordError) return setMessage(currentPasswordError);
-    if (currentConfirmError) return setMessage(currentConfirmError);
+    if (nameError) return setMessage(nameError);
+    if (emailError) return setMessage(emailError);
+    if (passwordError) return setMessage(passwordError);
+    if (confirmPasswordError) return setMessage(confirmPasswordError);
 
     setLoading(true);
     setMessage("");
@@ -270,7 +277,9 @@ export default function RegisterPage() {
                   name="password"
                   label={lang === "mm" ? "စကားဝှက်" : "Password"}
                   placeholder={
-                    lang === "mm" ? "အနည်းဆုံး ၈ လုံး" : "At least 8 characters"
+                    lang === "mm"
+                      ? "အနည်းဆုံး ၈ လုံး"
+                      : "At least 8 characters"
                   }
                   value={password}
                   onFocus={() =>
@@ -316,7 +325,7 @@ export default function RegisterPage() {
                 error={showConfirmError ? confirmPasswordError : ""}
               />
 
-              {showConfirmSuccess && (
+              {showMatchSuccess && (
                 <SuccessBox
                   message={
                     lang === "mm" ? "စကားဝှက် တူညီပါသည်။" : "Passwords match."
