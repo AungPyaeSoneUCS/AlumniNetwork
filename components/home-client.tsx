@@ -18,26 +18,22 @@ import { useI18n } from "@/components/providers";
 const content = {
   en: {
     feeds: "Feeds",
-    feedsText: "Share updates and read alumni posts.",
     directory: "Directory",
-    directoryText: "Find classmates and alumni profiles.",
     jobs: "Jobs",
-    jobsText: "Explore career experience and opportunities.",
     messages: "Messages",
-    messagesText: "Connect and chat with alumni.",
     open: "Open",
+    connected: "Connected Again",
+    alumni: "UCSH Alumni Network",
   },
 
   mm: {
     feeds: "Feed",
-    feedsText: "Alumni update များကို ဖတ်ရှုပြီး မျှဝေပါ။",
     directory: "အဖွဲ့ဝင်စာရင်း",
-    directoryText: "သူငယ်ချင်းများနှင့် Alumni profile များကို ရှာပါ။",
     jobs: "အလုပ်အကိုင်",
-    jobsText: "Career experience နှင့် opportunity များကို ကြည့်ပါ။",
     messages: "စာတိုများ",
-    messagesText: "Alumni များနှင့် ဆက်သွယ်ပြောဆိုပါ။",
     open: "ဖွင့်မည်",
+    connected: "ပြန်လည်ချိတ်ဆက်ခြင်း",
+    alumni: "UCSH ကျောင်းသားဟောင်းကွန်ယက်",
   },
 };
 
@@ -46,28 +42,16 @@ export default function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
   const t = content[lang === "mm" ? "mm" : "en"];
 
   const items = [
-    {
-      href: isLoggedIn ? "/feeds" : "/login",
-      title: t.feeds,
-      text: t.feedsText,
-      icon: Newspaper,
-    },
+    { href: isLoggedIn ? "/feeds" : "/login", title: t.feeds, icon: Newspaper },
     {
       href: isLoggedIn ? "/directory" : "/login",
       title: t.directory,
-      text: t.directoryText,
       icon: Users,
     },
-    {
-      href: isLoggedIn ? "/jobs" : "/login",
-      title: t.jobs,
-      text: t.jobsText,
-      icon: Briefcase,
-    },
+    { href: isLoggedIn ? "/jobs" : "/login", title: t.jobs, icon: Briefcase },
     {
       href: isLoggedIn ? "/messages" : "/login",
       title: t.messages,
-      text: t.messagesText,
       icon: MessageCircle,
     },
   ];
@@ -77,127 +61,199 @@ export default function HomeClient({ isLoggedIn }: { isLoggedIn: boolean }) {
       <UcshBackground />
 
       <style>{`
-        @keyframes floatIcon {
-          0%, 100% { transform: translateY(0) rotate(0deg); }
-          50% { transform: translateY(-10px) rotate(2deg); }
+        @keyframes phoneFloat {
+          0%, 100% { transform: translateY(0) rotate(-1deg); }
+          50% { transform: translateY(-12px) rotate(1deg); }
         }
 
-        @keyframes pulseRing {
-          0%, 100% { transform: scale(1); opacity: 0.35; }
-          50% { transform: scale(1.18); opacity: 0.12; }
+        @keyframes handShake {
+          0%, 100% { transform: scale(1) rotate(0deg); }
+          25% { transform: scale(1.03) rotate(-2deg); }
+          50% { transform: scale(1.06) rotate(2deg); }
+          75% { transform: scale(1.03) rotate(-1deg); }
         }
 
-        @keyframes lineDraw {
-          from { stroke-dashoffset: 700; }
+        @keyframes signal {
+          0% { transform: scale(0.7); opacity: 0.45; }
+          100% { transform: scale(1.55); opacity: 0; }
+        }
+
+        @keyframes drawLine {
+          from { stroke-dashoffset: 900; }
           to { stroke-dashoffset: 0; }
         }
 
-        .float-icon {
-          animation: floatIcon 4s ease-in-out infinite;
+        @keyframes cardFloat {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-8px); }
         }
 
-        .pulse-ring {
-          animation: pulseRing 2.8s ease-in-out infinite;
+        .phone-float { animation: phoneFloat 5s ease-in-out infinite; }
+        .hand-shake { animation: handShake 2.4s ease-in-out infinite; }
+        .signal-ring { animation: signal 2.2s ease-out infinite; }
+        .draw-line {
+          stroke-dasharray: 900;
+          animation: drawLine 3s ease-in-out infinite alternate;
         }
-
-        .line-draw {
-          stroke-dasharray: 700;
-          animation: lineDraw 3s ease-in-out infinite alternate;
-        }
+        .card-float { animation: cardFloat 4s ease-in-out infinite; }
       `}</style>
 
       <section className="relative z-10 mx-auto flex min-h-[82vh] w-full max-w-7xl items-center">
-        <div className="w-full">
+        <div className="grid w-full items-center gap-8 lg:grid-cols-[0.95fr_1.05fr]">
           <motion.div
-            initial={{ opacity: 0, y: 22 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.55 }}
-            className="mx-auto mb-8 flex w-fit items-center gap-3 rounded-[2rem] border border-white/70 bg-white/80 px-5 py-3 shadow-xl backdrop-blur-xl"
+            className="phone-float mx-auto w-full max-w-xl"
           >
-            <span className="relative h-12 w-12 overflow-hidden rounded-2xl bg-white shadow-md">
-              <Image
-                src="/logo/logo-250.png"
-                alt="Alumni Network"
-                fill
-                sizes="48px"
-                className="object-cover"
-                priority
-              />
-            </span>
+            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/70 bg-white/80 p-5 shadow-2xl backdrop-blur-2xl sm:p-6">
+              <div className="absolute -left-14 -top-14 h-44 w-44 rounded-full bg-white/60 blur-3xl" />
+              <div className="absolute -bottom-20 right-0 h-60 w-60 rounded-full bg-[#25C9C8]/30 blur-3xl" />
 
-            <div>
-              <p className="text-sm font-black text-slate-950">UCSH</p>
-              <p className="text-xs font-bold text-[#008B8B]">
-                Alumni Network
-              </p>
+              <div className="relative rounded-[2rem] border border-[#25C9C8]/25 bg-[#F8FFFF] p-4 shadow-xl sm:p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="relative h-12 w-12 overflow-hidden rounded-2xl bg-white shadow-md">
+                      <Image
+                        src="/logo/logo-250.png"
+                        alt={t.alumni}
+                        fill
+                        sizes="48px"
+                        className="object-cover"
+                        priority
+                      />
+                    </div>
+
+                    <div>
+                      <p className="text-sm font-black text-slate-950">
+                        {t.alumni}
+                      </p>
+                      <p className="text-xs font-bold text-[#008B8B]">
+                        {t.connected}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="rounded-full bg-[#94EFEE]/70 px-3 py-1 text-xs font-black text-[#008B8B]">
+                    LIVE
+                  </span>
+                </div>
+
+                <div className="relative mt-6 flex h-[330px] items-center justify-center overflow-hidden rounded-[2rem] bg-gradient-to-br from-white via-[#94EFEE]/40 to-white sm:h-[390px]">
+                  <div className="signal-ring absolute h-44 w-44 rounded-full border-4 border-[#00BFC4]/40" />
+                  <div className="signal-ring absolute h-64 w-64 rounded-full border-4 border-[#008B8B]/25 [animation-delay:0.45s]" />
+                  <div className="signal-ring absolute h-80 w-80 rounded-full border-4 border-white/70 [animation-delay:0.9s]" />
+
+                  <svg
+                    viewBox="0 0 520 360"
+                    className="absolute inset-0 h-full w-full"
+                    aria-hidden="true"
+                  >
+                    <path
+                      className="draw-line"
+                      d="M55 180 C120 60, 190 68, 260 180 C330 292, 410 292, 465 145"
+                      fill="none"
+                      stroke="#008B8B"
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      opacity="0.3"
+                    />
+                    <circle cx="55" cy="180" r="8" fill="#00BFC4" />
+                    <circle cx="260" cy="180" r="9" fill="#008B8B" />
+                    <circle cx="465" cy="145" r="8" fill="#00BFC4" />
+                  </svg>
+
+                  <div className="hand-shake relative flex h-40 w-40 items-center justify-center rounded-[2rem] border border-white/70 bg-white/85 text-8xl shadow-2xl backdrop-blur sm:h-52 sm:w-52 sm:text-9xl">
+                    🤝
+                  </div>
+
+                  <FloatingBadge
+                    className="left-4 top-5"
+                    label="Feed"
+                    icon={<Newspaper size={16} />}
+                  />
+                  <FloatingBadge
+                    className="right-4 top-14"
+                    label="Jobs"
+                    icon={<Briefcase size={16} />}
+                  />
+                  <FloatingBadge
+                    className="bottom-5 left-5"
+                    label="Directory"
+                    icon={<Users size={16} />}
+                  />
+                  <FloatingBadge
+                    className="bottom-10 right-5"
+                    label="Messages"
+                    icon={<MessageCircle size={16} />}
+                  />
+                </div>
+              </div>
             </div>
           </motion.div>
 
-          <div className="relative mx-auto max-w-6xl">
-            <svg
-              viewBox="0 0 1000 360"
-              className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
-              aria-hidden="true"
-            >
-              <path
-                className="line-draw"
-                d="M160 180 C300 40, 410 300, 500 180 C610 40, 720 300, 840 180"
-                fill="none"
-                stroke="#008B8B"
-                strokeWidth="5"
-                strokeLinecap="round"
-                opacity="0.22"
-              />
-            </svg>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {items.map((item, index) => {
+              const Icon = item.icon;
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {items.map((item, index) => {
-                const Icon = item.icon;
-
-                return (
-                  <motion.div
-                    key={item.href}
-                    initial={{ opacity: 0, y: 24, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ delay: index * 0.1, duration: 0.45 }}
-                    className="float-icon"
-                    style={{ animationDelay: `${index * 0.35}s` }}
+              return (
+                <motion.div
+                  key={item.href}
+                  initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ delay: index * 0.1, duration: 0.45 }}
+                  className="card-float"
+                  style={{ animationDelay: `${index * 0.3}s` }}
+                >
+                  <Link
+                    href={item.href}
+                    className="group block overflow-hidden rounded-[2rem] border border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:bg-white hover:shadow-[0_24px_60px_rgba(0,139,139,0.25)]"
                   >
-                    <Link
-                      href={item.href}
-                      className="group relative block overflow-hidden rounded-[2rem] border border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:bg-white hover:shadow-[0_24px_60px_rgba(0,139,139,0.25)]"
-                    >
-                      <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#25C9C8]/20 blur-2xl transition group-hover:scale-150" />
-
-                      <div className="relative flex h-20 w-20 items-center justify-center rounded-[1.5rem] bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-xl transition group-hover:scale-110 group-hover:rotate-3">
-                        <div className="pulse-ring absolute inset-0 rounded-[1.5rem] bg-[#00BFC4]" />
-                        <Icon className="relative" size={34} />
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-xl transition group-hover:scale-110 group-hover:rotate-3">
+                        <Icon size={30} />
                       </div>
 
-                      <h2 className="mt-6 text-2xl font-black text-slate-950">
-                        {item.title}
-                      </h2>
+                      <ArrowRight
+                        size={22}
+                        className="text-[#008B8B] transition group-hover:translate-x-1"
+                      />
+                    </div>
 
-                      <p className="mt-3 min-h-[52px] text-sm font-bold leading-6 text-slate-600">
-                        {item.text}
-                      </p>
+                    <h2 className="mt-6 text-2xl font-black text-slate-950">
+                      {item.title}
+                    </h2>
 
-                      <div className="mt-6 flex items-center justify-between rounded-2xl bg-[#F8FFFF] px-4 py-3 text-sm font-black text-[#008B8B] ring-1 ring-[#25C9C8]/20 transition group-hover:bg-[#94EFEE]/50">
-                        {t.open}
-                        <ArrowRight
-                          size={18}
-                          className="transition group-hover:translate-x-1"
-                        />
-                      </div>
-                    </Link>
-                  </motion.div>
-                );
-              })}
-            </div>
+                    <div className="mt-5 rounded-2xl bg-[#F8FFFF] px-4 py-3 text-sm font-black text-[#008B8B] ring-1 ring-[#25C9C8]/20 transition group-hover:bg-[#94EFEE]/50">
+                      {t.open}
+                    </div>
+                  </Link>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </section>
     </main>
+  );
+}
+
+function FloatingBadge({
+  icon,
+  label,
+  className,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  className: string;
+}) {
+  return (
+    <div
+      className={`absolute flex items-center gap-2 rounded-2xl border border-[#25C9C8]/20 bg-white/90 px-3 py-2 text-xs font-black text-[#008B8B] shadow-lg backdrop-blur ${className}`}
+    >
+      {icon}
+      {label}
+    </div>
   );
 }
 
