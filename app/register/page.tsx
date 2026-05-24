@@ -58,8 +58,9 @@ export default function RegisterPage() {
 
   const showNameError = focused.name && nameError;
   const showEmailError = focused.email && emailError;
-  const showPasswordHelp =   focused.password && password.length > 0 && strength.passedCount < 5;
   const showPasswordError = focused.password && passwordError;
+  const showPasswordHelp =
+    focused.password && password.length > 0 && strength.passedCount < 5;
   const showConfirmError = focused.confirmPassword && confirmPasswordError;
   const showConfirmSuccess =
     focused.confirmPassword &&
@@ -73,7 +74,8 @@ export default function RegisterPage() {
     !confirmPasswordError &&
     name.trim().length > 0 &&
     email.trim().length > 0 &&
-    password.length > 0 &&
+    password.length >= 8 &&
+    strength.passedCount >= 3 &&
     confirmPassword.length > 0 &&
     !loading;
 
@@ -230,15 +232,14 @@ export default function RegisterPage() {
                 name="name"
                 label={lang === "mm" ? "အမည်အပြည့်အစုံ" : "Full name"}
                 placeholder={
-                  lang === "mm" ? "အနည်းဆုံး ၅ လုံး ထည့်ပါ" : "At least 5 characters"
+                  lang === "mm"
+                    ? "အနည်းဆုံး ၅ လုံး ထည့်ပါ"
+                    : "At least 5 characters"
                 }
                 icon={<UserRound size={20} />}
                 value={name}
                 onFocus={() =>
-                  setFocused((prev) => ({
-                    ...prev,
-                    name: true,
-                  }))
+                  setFocused((prev) => ({ ...prev, name: true }))
                 }
                 onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                   setName(event.target.value);
@@ -255,10 +256,7 @@ export default function RegisterPage() {
                 icon={<Mail size={20} />}
                 value={email}
                 onFocus={() =>
-                  setFocused((prev) => ({
-                    ...prev,
-                    email: true,
-                  }))
+                  setFocused((prev) => ({ ...prev, email: true }))
                 }
                 onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                   setEmail(event.target.value);
@@ -272,14 +270,11 @@ export default function RegisterPage() {
                   name="password"
                   label={lang === "mm" ? "စကားဝှက်" : "Password"}
                   placeholder={
-                    lang === "mm" ? "စကားဝှက် ထည့်ပါ" : "Enter your password"
+                    lang === "mm" ? "အနည်းဆုံး ၈ လုံး" : "At least 8 characters"
                   }
                   value={password}
                   onFocus={() =>
-                    setFocused((prev) => ({
-                      ...prev,
-                      password: true,
-                    }))
+                    setFocused((prev) => ({ ...prev, password: true }))
                   }
                   onChange={(value: string) => {
                     setPassword(value);
@@ -488,8 +483,8 @@ function getPasswordError(
 
   if (strength.passedCount < 3) {
     return lang === "mm"
-      ? "စကားဝှက် Strength အနည်းဆုံး ၃ ချက် ပြည့်ရမည်။"
-      : "Password must pass at least 3 strength conditions.";
+      ? "စကားဝှက်တွင် အနည်းဆုံး ၃ မျိုး ပါရမည်။"
+      : "Password needs at least 3 types: uppercase, lowercase, number, or special character.";
   }
 
   return "";
@@ -574,9 +569,7 @@ function PasswordStrength({
       <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
         <div
           className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
-          style={{
-            width: `${percentage}%`,
-          }}
+          style={{ width: `${percentage}%` }}
         />
       </div>
 
