@@ -1,198 +1,334 @@
 // file: app/admin/posts/page.tsx
 
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowLeft,
+  Bell,
+  Briefcase,
   Calendar,
   Eye,
+  Heart,
+  LayoutDashboard,
   MessageCircle,
   Newspaper,
+  Search,
   Trash2,
   UserRound,
+  Users,
 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
-
 import User from "@/models/User";
 import Post from "@/models/Post";
 
 export default async function AdminPostsPage() {
   const session = await auth();
 
-  if (!session?.user?.email) {
-    redirect("/admin/login");
-  }
+  if (!session?.user?.email) redirect("/admin/login");
 
   await connectDB();
 
-  const admin: any = await User.findOne({
-    email: session.user.email,
-  })
-    .select("_id role")
+  const admin: any = await User.findOne({ email: session.user.email })
+    .select("_id name email image role")
     .lean();
 
-  if (!admin || admin.role !== "admin") {
-    redirect("/admin/login");
-  }
+  if (!admin || admin.role !== "admin") redirect("/admin/login");
 
   const posts: any[] = await Post.find({})
     .sort({ createdAt: -1 })
     .populate("author", "name email image department graduatedYear")
     .lean();
 
-  return (
-    <main className="relative min-h-screen overflow-hidden bg-[#94EFEE] px-4 py-6 text-slate-950">
-      <GradientBackground />
+  const totalLikes = posts.reduce(
+    (sum, post) => sum + (Array.isArray(post.likes) ? post.likes.length : 0),
+    0
+  );
 
-      <div className="relative z-10 mx-auto max-w-7xl">
-        <header className="mb-6 overflow-hidden rounded-[2rem] border border-white/70 bg-white/85 p-5 shadow-2xl backdrop-blur-xl">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-xl">
-                <Newspaper size={30} />
+  const totalComments = posts.reduce(
+    (sum, post) =>
+      sum +
+      (Array.isArray(post.comments)
+        ? post.comments.length
+        : post.commentsCount || 0),
+    0
+  );
+
+  const editedPosts = posts.filter((post) => post.isEdited).length;
+
+  return (
+    <main className="min-h-screen bg-gradient-to-br from-[#ecfeff] via-white to-[#f8fafc] text-slate-950">
+      <div className="flex min-h-screen">
+        <aside className="hidden w-72 shrink-0 border-r border-slate-200 bg-white/90 p-6 shadow-xl backdrop-blur-xl lg:block">
+          <Link href="/admin/dashboard" className="flex items-center gap-3">
+            <div className="relative h-12 w-12 overflow-hidden rounded-2xl bg-white shadow-md">
+              <Image
+                src="/logo/logo-250.png"
+                alt="Admin"
+                fill
+                sizes="48px"
+                className="object-cover"
+              />
+            </div>
+
+            <div>
+              <h1 className="text-xl font-black text-slate-950">Admin</h1>
+              <p className="text-xs font-bold text-slate-400">Alumni Panel</p>
+            </div>
+          </Link>
+
+          <nav className="mt-10 space-y-2">
+            <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text="Dashboard" />
+            <SideLink href="/admin/users" icon={<Users />} text="Users" />
+            <SideLink href="/admin/posts" icon={<Newspaper />} text="Posts" active />
+            <SideLink href="/admin/messages" icon={<MessageCircle />} text="Messages" />
+            <SideLink href="/admin/notifications" icon={<Bell />} text="Notifications" />
+            <SideLink href="/jobs" icon={<Briefcase />} text="Jobs" />
+          </nav>
+        </aside>
+
+        <section className="min-w-0 flex-1">
+          <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/80 px-4 py-4 backdrop-blur-xl sm:px-6">
+            <div className="flex items-center justify-between gap-4">
+              <div className="hidden max-w-md flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex">
+                <Search size={18} className="text-slate-400" />
+                <input
+                  placeholder="Search posts..."
+                  disabled
+                  className="w-full bg-transparent text-sm font-bold outline-none placeholder:text-slate-400"
+                />
               </div>
 
+              <div className="ml-auto flex items-center gap-3">
+                <Link
+                  href="/admin/dashboard"
+                  className="rounded-2xl bg-[#00A8A8] px-4 py-2.5 text-sm font-black text-white shadow-lg"
+                >
+                  Dashboard
+                </Link>
+
+                <div className="flex items-center gap-3 rounded-2xl bg-white px-3 py-2 shadow-sm ring-1 ring-slate-200">
+                  <Image
+                    src={admin.image || "/avatar.png"}
+                    alt={admin.name || "Admin"}
+                    width={38}
+                    height={38}
+                    className="h-10 w-10 rounded-xl object-cover"
+                  />
+
+                  <div className="hidden sm:block">
+                    <p className="text-sm font-black">{admin.name || "Admin"}</p>
+                    <p className="text-xs font-bold text-slate-400">
+                      Administrator
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <div className="p-4 sm:p-6">
+            <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>
                 <p className="text-sm font-black uppercase tracking-widest text-[#008B8B]">
-                  Admin Panel
+                  Content Management
                 </p>
 
-                <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">
+                <h2 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">
                   Manage Posts
-                </h1>
+                </h2>
 
-                <p className="mt-1 text-sm font-bold text-slate-500">
-                  Total Posts: {posts.length}
+                <p className="mt-2 text-sm font-bold text-slate-500">
+                  Review alumni feeds, reactions, comments, and post activity.
                 </p>
               </div>
+
+              <Link
+                href="/admin/dashboard"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-sm transition hover:bg-slate-50"
+              >
+                <ArrowLeft size={18} />
+                Back
+              </Link>
             </div>
 
-            <Link
-              href="/admin/dashboard"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
-            >
-              <ArrowLeft size={18} />
-              Dashboard
-            </Link>
-          </div>
-        </header>
+            <section className="mb-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard title="All Posts" value={posts.length} icon={<Newspaper />} />
+              <StatCard title="Likes" value={totalLikes} icon={<Heart />} />
+              <StatCard title="Comments" value={totalComments} icon={<MessageCircle />} />
+              <StatCard title="Edited" value={editedPosts} icon={<Calendar />} />
+            </section>
 
-        {posts.length === 0 ? (
-          <section className="rounded-[2rem] border border-white/70 bg-white/85 p-10 text-center shadow-2xl backdrop-blur-xl">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-[#F8FFFF] text-[#008B8B] shadow-lg">
-              <Newspaper size={36} />
-            </div>
+            {posts.length === 0 ? (
+              <section className="rounded-[2rem] border border-slate-200 bg-white p-10 text-center shadow-sm">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-slate-100 text-[#008B8B]">
+                  <Newspaper size={36} />
+                </div>
 
-            <h2 className="mt-5 text-2xl font-black text-slate-950">
-              No Posts Found
-            </h2>
+                <h2 className="mt-5 text-2xl font-black">No Posts Found</h2>
 
-            <p className="mt-2 text-sm font-bold text-slate-500">
-              Alumni posts will appear here.
-            </p>
-          </section>
-        ) : (
-          <section className="grid gap-5 lg:grid-cols-2">
-            {posts.map((post) => {
-              const author = post.author || {};
+                <p className="mt-2 text-sm font-bold text-slate-500">
+                  Alumni posts will appear here.
+                </p>
+              </section>
+            ) : (
+              <section className="grid gap-5 xl:grid-cols-2">
+                {posts.map((post) => {
+                  const author = post.author || {};
+                  const commentsCount = Array.isArray(post.comments)
+                    ? post.comments.length
+                    : post.commentsCount || 0;
+                  const likesCount = Array.isArray(post.likes)
+                    ? post.likes.length
+                    : 0;
 
-              return (
-                <article
-                  key={String(post._id)}
-                  className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/85 shadow-2xl backdrop-blur-xl transition hover:-translate-y-1 hover:bg-white hover:shadow-[0_24px_60px_rgba(0,139,139,0.18)]"
-                >
-                  <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B]" />
+                  return (
+                    <article
+                      key={String(post._id)}
+                      className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
+                    >
+                      <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B]" />
 
-                  <div className="p-5">
-                    <div className="flex items-start gap-4">
-                      <img
-                        src={author.image || "/avatar.png"}
-                        alt={author.name || "Alumni"}
-                        className="h-14 w-14 rounded-2xl object-cover shadow-md"
-                      />
+                      <div className="p-5">
+                        <div className="flex items-start gap-4">
+                          <Image
+                            src={author.image || "/avatar.png"}
+                            alt={author.name || "Alumni"}
+                            width={56}
+                            height={56}
+                            className="h-14 w-14 rounded-2xl object-cover shadow-sm"
+                          />
 
-                      <div className="min-w-0 flex-1">
-                        <h2 className="line-clamp-1 text-base font-black text-slate-950">
-                          {author.name || "Unknown Alumni"}
-                        </h2>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="line-clamp-1 text-base font-black text-slate-950">
+                              {author.name || "Unknown Alumni"}
+                            </h3>
 
-                        <p className="line-clamp-1 text-xs font-bold text-slate-500">
-                          {author.email || "No email"}
+                            <p className="line-clamp-1 text-xs font-bold text-slate-500">
+                              {author.email || "No email"}
+                            </p>
+
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              <Badge>{post.category || "General"}</Badge>
+                              {post.isEdited && <Badge>Edited</Badge>}
+                            </div>
+                          </div>
+
+                          <span className="rounded-full bg-slate-100 px-3 py-2 text-xs font-black text-slate-600">
+                            Post
+                          </span>
+                        </div>
+
+                        <p className="mt-5 line-clamp-5 whitespace-pre-line break-words rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-bold leading-7 text-slate-700">
+                          {post.content || "No content"}
                         </p>
 
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <Badge text={post.category || "General"} />
-                          {post.isEdited && <Badge text="Edited" />}
+                        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                          <InfoBox
+                            icon={<Calendar size={16} />}
+                            label="Created"
+                            value={formatDate(post.createdAt)}
+                          />
+
+                          <InfoBox
+                            icon={<MessageCircle size={16} />}
+                            label="Comments"
+                            value={String(commentsCount)}
+                          />
+
+                          <InfoBox
+                            icon={<Heart size={16} />}
+                            label="Likes"
+                            value={String(likesCount)}
+                          />
+                        </div>
+
+                        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                          <Link
+                            href={`/profile/${author._id}`}
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-white hover:shadow-md"
+                          >
+                            <Eye size={17} />
+                            View Author
+                          </Link>
+
+                          <button
+                            type="button"
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-red-500 px-4 py-3 text-sm font-black text-white shadow-lg transition hover:bg-red-600"
+                          >
+                            <Trash2 size={17} />
+                            Delete Post
+                          </button>
                         </div>
                       </div>
-
-                      <span className="rounded-full bg-[#F8FFFF] px-3 py-2 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/20">
-                        Post
-                      </span>
-                    </div>
-
-                    <p className="mt-5 line-clamp-5 whitespace-pre-line break-words rounded-2xl border border-[#25C9C8]/15 bg-[#F8FFFF] p-4 text-sm font-bold leading-7 text-slate-700">
-                      {post.content || "No content"}
-                    </p>
-
-                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                      <InfoBox
-                        icon={<Calendar size={16} />}
-                        label="Created"
-                        value={formatDate(post.createdAt)}
-                      />
-
-                      <InfoBox
-                        icon={<MessageCircle size={16} />}
-                        label="Comments"
-                        value={String(
-                          Array.isArray(post.comments)
-                            ? post.comments.length
-                            : post.commentsCount || 0
-                        )}
-                      />
-
-                      <InfoBox
-                        icon={<UserRound size={16} />}
-                        label="Likes"
-                        value={String(Array.isArray(post.likes) ? post.likes.length : 0)}
-                      />
-                    </div>
-
-                    <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                      <Link
-                        href={`/profile/${author._id}`}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 text-sm font-black text-[#008B8B] transition hover:bg-white hover:shadow-md"
-                      >
-                        <Eye size={17} />
-                        View Author
-                      </Link>
-
-                      <button
-                        type="button"
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-red-500 px-4 py-3 text-sm font-black text-white shadow-lg transition hover:bg-red-600"
-                      >
-                        <Trash2 size={17} />
-                        Delete Post
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-        )}
+                    </article>
+                  );
+                })}
+              </section>
+            )}
+          </div>
+        </section>
       </div>
     </main>
   );
 }
 
-function Badge({ text }: { text: string }) {
+function SideLink({
+  href,
+  icon,
+  text,
+  active,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  text: string;
+  active?: boolean;
+}) {
   return (
-    <span className="rounded-full bg-[#94EFEE]/60 px-3 py-1 text-[11px] font-black text-[#008B8B] ring-1 ring-[#25C9C8]/20">
+    <Link
+      href={href}
+      className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${
+        active
+          ? "bg-[#eef2ff] text-[#4f46e5]"
+          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+      }`}
+    >
+      <span className="h-5 w-5">{icon}</span>
       {text}
+    </Link>
+  );
+}
+
+function StatCard({
+  title,
+  value,
+  icon,
+}: {
+  title: string;
+  value: number;
+  icon: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
+      <div className="flex items-center justify-between">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eef2ff] text-[#4f46e5]">
+          {icon}
+        </div>
+
+        <p className="text-3xl font-black">{value}</p>
+      </div>
+
+      <p className="mt-5 text-sm font-bold text-slate-500">{title}</p>
+    </div>
+  );
+}
+
+function Badge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-black text-slate-600">
+      {children}
     </span>
   );
 }
@@ -207,9 +343,10 @@ function InfoBox({
   value: string;
 }) {
   return (
-    <div className="rounded-2xl border border-[#25C9C8]/15 bg-white px-4 py-3">
+    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
       <div className="flex items-center gap-2 text-[#008B8B]">
         {icon}
+
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
           {label}
         </p>
@@ -228,15 +365,4 @@ function formatDate(value?: string | Date) {
     day: "numeric",
     year: "numeric",
   });
-}
-
-function GradientBackground() {
-  return (
-    <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-80 w-80 rounded-full bg-white/45 blur-3xl" />
-      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-    </>
-  );
 }
