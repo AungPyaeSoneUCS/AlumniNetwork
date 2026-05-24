@@ -13,7 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { pusherClient } from "@/lib/pusher-client";
+import { getPusherClient } from "@/lib/pusher-client";
 
 type UserInfo = {
   _id: string;
@@ -84,6 +84,9 @@ export default function MessagesPage() {
   useEffect(() => {
     if (!me?._id || !selectedUser?._id) return;
 
+    const pusherClient = getPusherClient();
+    if (!pusherClient) return;
+
     const conversationId = getConversationId(me._id, selectedUser._id);
     const channelName = `chat-${conversationId}`;
     const channel = pusherClient.subscribe(channelName);
@@ -122,9 +125,7 @@ export default function MessagesPage() {
         }),
       });
 
-      if (!res.ok) {
-        setText(messageText);
-      }
+      if (!res.ok) setText(messageText);
     } finally {
       setSending(false);
     }
