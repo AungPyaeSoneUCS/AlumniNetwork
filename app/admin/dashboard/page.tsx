@@ -1,258 +1,378 @@
 // file: app/admin/dashboard/page.tsx
 
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+
 import {
   Briefcase,
   LayoutDashboard,
   LogOut,
   Newspaper,
-  Search,
   ShieldCheck,
   Users,
 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
+
 import User from "@/models/User";
 import Post from "@/models/Post";
+import Job from "@/models/Job";
 
 export default async function AdminDashboardPage() {
   const session = await auth();
-  if (!session?.user?.email) redirect("/admin/login");
+
+  if (!session?.user?.email) {
+    redirect("/admin/login");
+  }
 
   await connectDB();
 
-  const admin: any = await User.findOne({ email: session.user.email })
-    .select("_id name email image role")
+  const admin: any = await User.findOne({
+    email: session.user.email,
+  })
+    .select("_id name image role")
     .lean();
 
-  if (!admin || admin.role !== "admin") redirect("/admin/login");
+  if (!admin || admin.role !== "admin") {
+    redirect("/admin/login");
+  }
 
-  const [totalUsers, totalAdmins, totalPosts] = await Promise.all([
-    User.countDocuments({ role: { $ne: "admin" } }),
-    User.countDocuments({ role: "admin" }),
-    Post.countDocuments({}),
-  ]);
+  const [totalUsers, totalAdmins, totalJobs, totalPosts] =
+    await Promise.all([
+      User.countDocuments({
+        role: { $ne: "admin" },
+      }),
 
-  const recentUsers: any[] = await User.find({})
-    .sort({ createdAt: -1 })
-    .limit(5)
-    .select("name email image role department graduatedYear createdAt")
-    .lean();
+      User.countDocuments({
+        role: "admin",
+      }),
+
+      Job.countDocuments(),
+
+      Post.countDocuments(),
+    ]);
+
+  const stats = [
+    {
+      title: "Users",
+      value: totalUsers,
+      icon: Users,
+      color:
+        "from-blue-500/20 to-cyan-500/20 border-blue-200 dark:border-blue-900",
+      iconBg: "bg-blue-500",
+      bars: [60, 90, 70, 95, 80],
+    },
+
+    {
+      title: "Admins",
+      value: totalAdmins,
+      icon: ShieldCheck,
+      color:
+        "from-violet-500/20 to-purple-500/20 border-violet-200 dark:border-violet-900",
+      iconBg: "bg-violet-500",
+      bars: [40, 70, 60, 80, 55],
+    },
+
+    {
+      title: "Jobs",
+      value: totalJobs,
+      icon: Briefcase,
+      color:
+        "from-emerald-500/20 to-green-500/20 border-emerald-200 dark:border-emerald-900",
+      iconBg: "bg-emerald-500",
+      bars: [30, 45, 70, 90, 85],
+    },
+
+    {
+      title: "Posts",
+      value: totalPosts,
+      icon: Newspaper,
+      color:
+        "from-pink-500/20 to-rose-500/20 border-pink-200 dark:border-pink-900",
+      iconBg: "bg-pink-500",
+      bars: [20, 50, 80, 75, 95],
+    },
+  ];
+
+  const sidebarItems = [
+    {
+      label: "Dashboard",
+      icon: LayoutDashboard,
+      href: "/admin/dashboard",
+    },
+
+    {
+      label: "Users",
+      icon: Users,
+      href: "/admin/users",
+    },
+
+    {
+      label: "Jobs",
+      icon: Briefcase,
+      href: "/admin/jobs",
+    },
+
+    {
+      label: "Posts",
+      icon: Newspaper,
+      href: "/admin/posts",
+    },
+  ];
 
   return (
-    <main className="h-screen overflow-hidden bg-gradient-to-br from-[#ecfeff] via-white to-[#f8fafc] text-slate-950">
-      <div className="flex h-full">
-        <aside className="fixed left-0 top-0 hidden h-screen w-72 border-r border-slate-200 bg-white p-6 shadow-xl lg:block">
-          <Link href="/admin/dashboard" className="flex items-center gap-3">
-            <div className="relative h-12 w-12 overflow-hidden rounded-2xl bg-white shadow-md">
-              <Image
-                src="/logo/logo-250.png"
-                alt="Admin"
-                fill
-                sizes="48px"
-                className="object-cover"
-                priority
-              />
+    <main className="min-h-screen bg-gradient-to-br from-slate-100 via-white to-indigo-100 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950">
+      <div className="flex min-h-screen">
+        {/* SIDEBAR */}
+        <aside className="hidden lg:flex w-72 flex-col justify-between border-r border-white/10 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-6">
+          <div>
+            <div className="mb-10">
+              <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+                Alumni Panel
+              </h1>
+
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                Modern Admin Dashboard
+              </p>
             </div>
 
-            <div>
-              <h1 className="text-xl font-black">Admin</h1>
-              <p className="text-xs font-bold text-slate-400">Alumni Panel</p>
+            <nav className="space-y-3">
+              {sidebarItems.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className={`group flex items-center gap-4 rounded-3xl px-5 py-4 transition-all duration-300 ${
+                      item.label === "Dashboard"
+                        ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-500/20"
+                        : "bg-white/70 text-slate-700 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <div
+                      className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
+                        item.label === "Dashboard"
+                          ? "bg-white/20"
+                          : "bg-slate-100 dark:bg-slate-700"
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+
+                    <span className="text-[15px] font-semibold">
+                      {item.label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <Link
+            href="/api/auth/signout"
+            className="flex items-center gap-4 rounded-3xl bg-red-500 px-5 py-4 text-white transition hover:bg-red-600"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20">
+              <LogOut className="h-5 w-5" />
             </div>
+
+            <span className="font-semibold">Logout</span>
           </Link>
+        </aside>
 
-          <nav className="mt-10 space-y-2">
-            <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text="Dashboard" active />
-            <SideLink href="/admin/users" icon={<Users />} text="Users" />
-            <SideLink href="/admin/jobs" icon={<Briefcase />} text="Jobs" />
-            <SideLink href="/admin/posts" icon={<Newspaper />} text="Posts" />
-          </nav>
+        {/* MAIN */}
+        <section className="flex-1 p-5 md:p-8 lg:p-10">
+          {/* MOBILE TOP */}
+          <div className="mb-8 flex items-center justify-between lg:hidden">
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white">
+              Alumni Panel
+            </h1>
 
-          <div className="absolute bottom-6 left-6 right-6">
             <Link
-              href="/login"
-              className="flex items-center justify-center gap-2 rounded-2xl bg-red-500 px-4 py-3 text-sm font-black text-white shadow-lg transition hover:bg-red-600"
+              href="/api/auth/signout"
+              className="rounded-2xl bg-red-500 px-4 py-2 text-sm font-semibold text-white"
             >
-              <LogOut size={18} />
               Logout
             </Link>
           </div>
-        </aside>
 
-        <section className="h-full min-w-0 flex-1 overflow-y-auto lg:ml-72">
-          <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 px-4 py-4 backdrop-blur-xl sm:px-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="hidden max-w-md flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex">
-                <Search size={18} className="text-slate-400" />
-                <input
-                  placeholder="Search admin panel..."
-                  className="w-full bg-transparent text-sm font-bold outline-none placeholder:text-slate-400"
-                />
-              </div>
+          {/* HERO */}
+          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 p-8 md:p-10 text-white shadow-2xl">
+            <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-white/10 blur-3xl" />
 
-              <div className="ml-auto flex items-center gap-3">
-                <Link
-                  href="/feeds"
-                  className="rounded-2xl bg-[#00A8A8] px-4 py-2.5 text-sm font-black text-white shadow-lg"
-                >
-                  Back to App
-                </Link>
+            <div className="absolute -bottom-20 left-10 h-52 w-52 rounded-full bg-white/10 blur-3xl" />
 
-                <div className="flex items-center gap-3 rounded-2xl bg-white px-3 py-2 shadow-sm ring-1 ring-slate-200">
-                  <Image
-                    src={admin.image || "/avatar.png"}
-                    alt={admin.name || "Admin"}
-                    width={40}
-                    height={40}
-                    className="h-10 w-10 rounded-xl object-cover"
-                  />
-
-                  <div className="hidden sm:block">
-                    <p className="text-sm font-black">{admin.name || "Admin"}</p>
-                    <p className="text-xs font-bold text-slate-400">
-                      Administrator
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </header>
-
-          <div className="p-4 sm:p-6">
-            <div className="mb-6">
-              <p className="text-sm font-black uppercase tracking-widest text-[#008B8B]">
-                Overview
+            <div className="relative z-10">
+              <p className="text-sm uppercase tracking-[0.3em] text-white/70">
+                Welcome Back
               </p>
 
-              <h2 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">
-                Dashboard
+              <h2 className="mt-3 text-4xl font-black md:text-5xl">
+                {admin?.name || "Admin"}
               </h2>
+
+              <p className="mt-4 max-w-2xl text-white/80">
+                Manage alumni users, jobs, and community posts with a modern
+                responsive dashboard.
+              </p>
+            </div>
+          </div>
+
+          {/* STATS */}
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+            {stats.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <div
+                  key={item.title}
+                  className={`rounded-[2rem] border bg-gradient-to-br ${item.color} p-6 shadow-lg backdrop-blur-xl`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                        {item.title}
+                      </p>
+
+                      <h3 className="mt-3 text-4xl font-black text-slate-900 dark:text-white">
+                        {item.value}
+                      </h3>
+                    </div>
+
+                    <div
+                      className={`flex h-14 w-14 items-center justify-center rounded-2xl ${item.iconBg} text-white shadow-lg`}
+                    >
+                      <Icon className="h-7 w-7" />
+                    </div>
+                  </div>
+
+                  {/* GRAPH */}
+                  <div className="mt-8 flex h-20 items-end gap-2">
+                    {item.bars.map((bar, index) => (
+                      <div
+                        key={index}
+                        className="flex-1 rounded-full bg-slate-900/10 dark:bg-white/10"
+                      >
+                        <div
+                          className={`w-full rounded-full ${item.iconBg}`}
+                          style={{
+                            height: `${bar}%`,
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* ANALYTICS */}
+          <div className="mt-10 grid gap-6 xl:grid-cols-3">
+            {/* USERS GRAPH */}
+            <div className="xl:col-span-2 rounded-[2rem] border border-white/10 bg-white/70 p-8 shadow-xl backdrop-blur-xl dark:bg-slate-900/70">
+              <div className="mb-8 flex items-center justify-between">
+                <div>
+                  <h3 className="text-2xl font-black text-slate-900 dark:text-white">
+                    Users Growth
+                  </h3>
+
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    Alumni platform activity
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-indigo-100 px-4 py-2 text-sm font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
+                  Analytics
+                </div>
+              </div>
+
+              <div className="flex h-72 items-end justify-between gap-4">
+                {[40, 65, 55, 90, 75, 100, 85].map((height, index) => (
+                  <div
+                    key={index}
+                    className="flex flex-1 flex-col items-center gap-3"
+                  >
+                    <div className="relative flex w-full items-end justify-center rounded-3xl bg-slate-100 dark:bg-slate-800">
+                      <div
+                        className="w-full rounded-3xl bg-gradient-to-t from-indigo-600 to-violet-500 transition-all duration-500"
+                        style={{
+                          height: `${height * 2}px`,
+                        }}
+                      />
+                    </div>
+
+                    <span className="text-xs font-semibold text-slate-500">
+                      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][index]}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard title="Users" value={totalUsers} icon={<Users />} />
-              <StatCard title="Admins" value={totalAdmins} icon={<ShieldCheck />} />
-              <StatCard title="Jobs" value={totalUsers} icon={<Briefcase />} />
-              <StatCard title="Posts" value={totalPosts} icon={<Newspaper />} />
-            </section>
+            {/* ACTIVITY */}
+            <div className="rounded-[2rem] border border-white/10 bg-white/70 p-8 shadow-xl backdrop-blur-xl dark:bg-slate-900/70">
+              <h3 className="text-2xl font-black text-slate-900 dark:text-white">
+                Platform Activity
+              </h3>
 
-            <section className="mt-6 grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">
-              <div className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xl font-black">Recent Users</h3>
+              <div className="mt-8 space-y-5">
+                {[
+                  {
+                    title: "New Alumni Joined",
+                    value: totalUsers,
+                    color: "bg-blue-500",
+                  },
 
-                  <Link
-                    href="/admin/users"
-                    className="text-sm font-black text-[#008B8B]"
+                  {
+                    title: "Published Posts",
+                    value: totalPosts,
+                    color: "bg-pink-500",
+                  },
+
+                  {
+                    title: "Active Jobs",
+                    value: totalJobs,
+                    color: "bg-emerald-500",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="rounded-3xl bg-slate-100 p-5 dark:bg-slate-800"
                   >
-                    View all
-                  </Link>
-                </div>
-
-                <div className="mt-5 space-y-3">
-                  {recentUsers.map((user) => (
-                    <div
-                      key={String(user._id)}
-                      className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3"
-                    >
-                      <Image
-                        src={user.image || "/avatar.png"}
-                        alt={user.name || "User"}
-                        width={48}
-                        height={48}
-                        className="h-12 w-12 rounded-2xl object-cover"
-                      />
-
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-1 text-sm font-black">
-                          {user.name || "Unknown User"}
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                          {item.title}
                         </p>
 
-                        <p className="line-clamp-1 text-xs font-bold text-slate-500">
-                          {user.email}
-                        </p>
+                        <h4 className="mt-2 text-3xl font-black text-slate-900 dark:text-white">
+                          {item.value}
+                        </h4>
                       </div>
 
-                      <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-[#008B8B]">
-                        {user.role || "user"}
-                      </span>
+                      <div
+                        className={`h-4 w-4 rounded-full ${item.color}`}
+                      />
                     </div>
-                  ))}
-                </div>
-              </div>
 
-              <div className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm">
-                <h3 className="text-xl font-black">System Summary</h3>
-
-                <div className="mt-5 space-y-3">
-                  <SummaryRow label="Users" value={totalUsers} />
-                  <SummaryRow label="Admins" value={totalAdmins} />
-                  <SummaryRow label="Posts" value={totalPosts} />
-                </div>
+                    <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                      <div
+                        className={`h-full rounded-full ${item.color}`}
+                        style={{
+                          width: `${Math.min(item.value * 10, 100)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
-            </section>
+            </div>
           </div>
         </section>
       </div>
     </main>
-  );
-}
-
-function SideLink({
-  href,
-  icon,
-  text,
-  active,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  text: string;
-  active?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${
-        active
-          ? "bg-[#eef2ff] text-[#4f46e5]"
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
-      }`}
-    >
-      <span className="h-5 w-5">{icon}</span>
-      {text}
-    </Link>
-  );
-}
-
-function StatCard({
-  title,
-  value,
-  icon,
-}: {
-  title: string;
-  value: number;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eef2ff] text-[#4f46e5]">
-        {icon}
-      </div>
-
-      <p className="mt-6 text-sm font-bold text-slate-500">{title}</p>
-      <h3 className="mt-2 text-4xl font-black">{value}</h3>
-    </div>
-  );
-}
-
-function SummaryRow({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
-      <span className="text-sm font-bold text-slate-500">{label}</span>
-      <span className="text-lg font-black">{value}</span>
-    </div>
   );
 }
