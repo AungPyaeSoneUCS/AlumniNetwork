@@ -1,3 +1,4 @@
+// file: app/posts/page.tsx
 "use client";
 
 import type React from "react";
@@ -16,11 +17,11 @@ import {
   Megaphone,
   MessageCircle,
   MoreHorizontal,
+  PenLine,
   Search,
   Send,
   Share2,
   UserRound,
-  Users,
 } from "lucide-react";
 
 type Category = "General" | "Job" | "Event" | "Announcement" | "Question";
@@ -83,16 +84,10 @@ export default function FeedsPage() {
   const [postCategory, setPostCategory] = useState<Category>("General");
   const [filterCategory, setFilterCategory] = useState("");
 
-  const [authorFilter, setAuthorFilter] = useState<"all" | "me" | string>(
-    "all"
-  );
-
   const [selectedDate, setSelectedDate] = useState("");
   const [calendarMonth, setCalendarMonth] = useState(() => new Date());
 
-  const [showComposer, setShowComposer] = useState(true);
-  const [showSearch, setShowSearch] = useState(false);
-  const [showUserFilter, setShowUserFilter] = useState(true);
+  const [activeMode, setActiveMode] = useState<"post" | "search">("post");
   const [showCalendarFilter, setShowCalendarFilter] = useState(true);
 
   useEffect(() => {
@@ -159,49 +154,24 @@ export default function FeedsPage() {
     }
   }
 
-  const authors = useMemo(() => {
-    const map = new Map<string, Post["author"]>();
-
-    posts.forEach((post) => {
-      if (post.author?._id) map.set(post.author._id, post.author);
-    });
-
-    return Array.from(map.values());
-  }, [posts]);
-
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
       const matchesSearch = search
-        ? post.content.toLowerCase().includes(search.toLowerCase())
+        ? post.content.toLowerCase().includes(search.toLowerCase()) ||
+          post.author?.name?.toLowerCase().includes(search.toLowerCase())
         : true;
 
       const matchesCategory = filterCategory
         ? post.category === filterCategory
         : true;
 
-      const matchesAuthor =
-        authorFilter === "all"
-          ? true
-          : authorFilter === "me"
-            ? post.author?._id === currentUser?._id
-            : post.author?._id === authorFilter;
-
       const matchesDate = selectedDate
         ? toDateKey(post.createdAt) === selectedDate
         : true;
 
-      return (
-        matchesSearch && matchesCategory && matchesAuthor && matchesDate
-      );
+      return matchesSearch && matchesCategory && matchesDate;
     });
-  }, [
-    posts,
-    search,
-    filterCategory,
-    authorFilter,
-    selectedDate,
-    currentUser?._id,
-  ]);
+  }, [posts, search, filterCategory, selectedDate]);
 
   const postDates = useMemo(() => {
     const set = new Set<string>();
@@ -220,10 +190,10 @@ export default function FeedsPage() {
   );
 
   return (
-    <main className="h-[calc(100vh-70px)] overflow-hidden bg-[#f4f7fb]">
-      <div className="mx-auto grid h-full max-w-[1800px] grid-cols-1 gap-5 px-5 py-5 xl:grid-cols-[320px_minmax(500px,1fr)_390px]">
+    <main className="h-[calc(100vh-70px)] overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50/40 to-teal-50/40">
+      <div className="mx-auto grid h-full max-w-[1800px] grid-cols-1 gap-5 px-4 py-5 lg:px-5 xl:grid-cols-[300px_minmax(500px,1fr)_370px]">
         <aside className="hidden h-full overflow-hidden xl:block">
-          <div className="h-full rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="h-full rounded-[34px] border border-white/70 bg-white/85 p-5 shadow-xl shadow-slate-200/60 backdrop-blur">
             <h2 className="mb-5 text-lg font-black text-slate-900">
               Categories
             </h2>
@@ -250,62 +220,58 @@ export default function FeedsPage() {
         </aside>
 
         <section className="flex h-full min-w-0 flex-col overflow-hidden">
-          <div className="mb-5 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setShowComposer(true);
-                setShowSearch(false);
-              }}
-              className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition ${
-                showComposer
-                  ? "border-teal-500 bg-teal-50 text-teal-600 shadow-lg shadow-teal-500/10"
-                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-              }`}
-              title="Create Post"
-            >
-              <Send size={22} />
-            </button>
+          <div className="mb-5 rounded-[32px] border border-white/70 bg-white/90 p-4 shadow-xl shadow-slate-200/60 backdrop-blur">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveMode("post")}
+                className={`grid h-13 w-13 place-items-center rounded-2xl border transition ${
+                  activeMode === "post"
+                    ? "border-teal-500 bg-teal-600 text-white shadow-lg shadow-teal-500/25"
+                    : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                }`}
+                title="Create Post"
+              >
+                <PenLine size={22} />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setShowSearch(true);
-                setShowComposer(false);
-              }}
-              className={`flex h-14 w-14 items-center justify-center rounded-2xl border transition ${
-                showSearch
-                  ? "border-blue-500 bg-blue-50 text-blue-600 shadow-lg shadow-blue-500/10"
-                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-              }`}
-              title="Search Posts"
-            >
-              <Search size={22} />
-            </button>
+              <button
+                type="button"
+                onClick={() => setActiveMode("search")}
+                className={`grid h-13 w-13 place-items-center rounded-2xl border transition ${
+                  activeMode === "search"
+                    ? "border-blue-500 bg-blue-600 text-white shadow-lg shadow-blue-500/25"
+                    : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                }`}
+                title="Search Posts"
+              >
+                <Search size={22} />
+              </button>
 
-            <div>
-              <h2 className="text-lg font-black text-slate-900">
-                {showComposer ? "Create Post" : "Search Posts"}
-              </h2>
-              <p className="text-sm font-semibold text-slate-400">
-                {showComposer
-                  ? "Share something with alumni"
-                  : "Search alumni posts"}
-              </p>
+              <div className="min-w-0">
+                <h2 className="text-lg font-black text-slate-900">
+                  {activeMode === "post" ? "Create Post" : "Search Posts"}
+                </h2>
+                <p className="text-sm font-semibold text-slate-400">
+                  {activeMode === "post"
+                    ? "Share updates with alumni"
+                    : "Find posts by keyword or author"}
+                </p>
+              </div>
             </div>
           </div>
 
-          {showComposer && (
-            <div className="mb-5 rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm">
+          {activeMode === "post" && (
+            <div className="mb-5 rounded-[34px] border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/60 backdrop-blur">
               <div className="flex gap-4">
                 <Avatar src={currentUser?.image} name={currentUser?.name} />
 
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <textarea
                     value={content}
                     onChange={(event) => setContent(event.target.value)}
-                    placeholder="Share something with alumni..."
-                    className="min-h-32 w-full resize-none rounded-3xl border border-slate-200 bg-slate-50 p-5 text-sm font-semibold outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
+                    placeholder="What do you want to share?"
+                    className="min-h-32 w-full resize-none rounded-3xl border border-slate-200 bg-slate-50/80 p-5 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-500/10"
                   />
 
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -316,7 +282,7 @@ export default function FeedsPage() {
                         onClick={() => setPostCategory(category)}
                         className={`rounded-full px-4 py-2 text-xs font-black transition ${
                           postCategory === category
-                            ? "bg-teal-600 text-white"
+                            ? "bg-teal-600 text-white shadow-lg shadow-teal-500/20"
                             : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                         }`}
                       >
@@ -325,10 +291,10 @@ export default function FeedsPage() {
                     ))}
                   </div>
 
-                  <div className="mt-5 flex justify-between">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                     <button
                       type="button"
-                      className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-3 text-sm font-black text-slate-700"
+                      className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-200"
                     >
                       <ImagePlus size={18} />
                       Upload Photo
@@ -338,7 +304,7 @@ export default function FeedsPage() {
                       type="button"
                       onClick={createPost}
                       disabled={saving || !content.trim()}
-                      className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-6 py-3 text-sm font-black text-white shadow-lg shadow-teal-600/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-6 py-3 text-sm font-black text-white shadow-lg shadow-teal-600/20 transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {saving ? (
                         <Loader2 className="animate-spin" size={18} />
@@ -353,19 +319,19 @@ export default function FeedsPage() {
             </div>
           )}
 
-          {showSearch && (
-            <div className="mb-5 rounded-[32px] border border-slate-200 bg-white p-5 shadow-sm">
+          {activeMode === "search" && (
+            <div className="mb-5 rounded-[34px] border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/60 backdrop-blur">
               <div className="relative">
                 <Search
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  size={18}
+                  className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400"
+                  size={20}
                 />
 
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search posts..."
-                  className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-sm font-semibold outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  placeholder="Search posts or author name..."
+                  className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50/80 pl-14 pr-4 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
                 />
               </div>
             </div>
@@ -374,14 +340,11 @@ export default function FeedsPage() {
           <div className="min-h-0 flex-1 overflow-y-auto pr-1">
             <div className="space-y-5 pb-10">
               {loading ? (
-                <div className="grid min-h-[400px] place-items-center rounded-[32px] bg-white">
-                  <Loader2
-                    className="animate-spin text-teal-600"
-                    size={35}
-                  />
+                <div className="grid min-h-[400px] place-items-center rounded-[34px] bg-white/90 shadow-sm">
+                  <Loader2 className="animate-spin text-teal-600" size={35} />
                 </div>
               ) : filteredPosts.length === 0 ? (
-                <div className="grid min-h-[400px] place-items-center rounded-[32px] bg-white">
+                <div className="grid min-h-[400px] place-items-center rounded-[34px] bg-white/90 shadow-sm">
                   <div className="text-center">
                     <MessageCircle
                       className="mx-auto mb-3 text-slate-300"
@@ -402,111 +365,56 @@ export default function FeedsPage() {
         </section>
 
         <aside className="hidden h-full overflow-hidden xl:block">
-          <div className="flex h-full flex-col gap-5">
-            <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-sm">
-              <button
-                type="button"
-                onClick={() => setShowUserFilter(!showUserFilter)}
-                className="flex w-full items-center justify-between border-b border-slate-100 px-5 py-4"
-              >
-                <div className="flex items-center gap-2">
-                  <Users size={18} className="text-teal-600" />
-                  <span className="font-black text-slate-900">
-                    Filter by User
-                  </span>
-                </div>
-
-                <span className="text-xs font-black text-slate-400">
-                  {showUserFilter ? "Hide" : "Show"}
+          <section className="overflow-hidden rounded-[34px] border border-white/70 bg-white/90 shadow-xl shadow-slate-200/60 backdrop-blur">
+            <button
+              type="button"
+              onClick={() => setShowCalendarFilter(!showCalendarFilter)}
+              className="flex w-full items-center justify-between border-b border-slate-100 px-5 py-4"
+            >
+              <div className="flex items-center gap-2">
+                <CalendarDays size={18} className="text-blue-600" />
+                <span className="font-black text-slate-900">
+                  Calendar Filter
                 </span>
-              </button>
+              </div>
 
-              {showUserFilter && (
-                <div className="p-5">
-                  <div className="space-y-2">
-                    <AuthorButton
-                      active={authorFilter === "all"}
-                      name="All Users"
-                      image=""
-                      onClick={() => setAuthorFilter("all")}
-                    />
+              <span className="text-xs font-black text-slate-400">
+                {showCalendarFilter ? "Hide" : "Show"}
+              </span>
+            </button>
 
-                    <AuthorButton
-                      active={authorFilter === "me"}
-                      name="My Posts"
-                      image={currentUser?.image}
-                      onClick={() => setAuthorFilter("me")}
-                    />
-
-                    <div className="my-2 h-px bg-slate-100" />
-
-                    <div className="max-h-[240px] space-y-2 overflow-y-auto pr-1">
-                      {authors.map((author) => (
-                        <AuthorButton
-                          key={author._id}
-                          active={authorFilter === author._id}
-                          name={author.name}
-                          image={author.image}
-                          onClick={() => setAuthorFilter(author._id)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </section>
-
-            <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-sm">
-              <button
-                type="button"
-                onClick={() => setShowCalendarFilter(!showCalendarFilter)}
-                className="flex w-full items-center justify-between border-b border-slate-100 px-5 py-4"
-              >
-                <div className="flex items-center gap-2">
-                  <CalendarDays size={18} className="text-blue-600" />
-                  <span className="font-black text-slate-900">
-                    Calendar Filter
-                  </span>
-                </div>
-
-                <span className="text-xs font-black text-slate-400">
-                  {showCalendarFilter ? "Hide" : "Show"}
-                </span>
-              </button>
-
-              {showCalendarFilter && (
-                <div className="p-5">
-                  <CalendarFilter
-                    month={calendarMonth}
-                    days={monthDays}
-                    postDates={postDates}
-                    selectedDate={selectedDate}
-                    onPrevious={() =>
-                      setCalendarMonth(
-                        new Date(
-                          calendarMonth.getFullYear(),
-                          calendarMonth.getMonth() - 1,
-                          1
-                        )
+            {showCalendarFilter && (
+              <div className="p-5">
+                <CalendarFilter
+                  month={calendarMonth}
+                  days={monthDays}
+                  postDates={postDates}
+                  selectedDate={selectedDate}
+                  onPrevious={() =>
+                    setCalendarMonth(
+                      new Date(
+                        calendarMonth.getFullYear(),
+                        calendarMonth.getMonth() - 1,
+                        1
                       )
-                    }
-                    onNext={() =>
-                      setCalendarMonth(
-                        new Date(
-                          calendarMonth.getFullYear(),
-                          calendarMonth.getMonth() + 1,
-                          1
-                        )
+                    )
+                  }
+                  onNext={() =>
+                    setCalendarMonth(
+                      new Date(
+                        calendarMonth.getFullYear(),
+                        calendarMonth.getMonth() + 1,
+                        1
                       )
-                    }
-                    onSelectDate={(date: string) =>
-                      setSelectedDate(selectedDate === date ? "" : date)
-                    }
-                  />
-                </div>
-              )}
-            </section>
-          </div>
+                    )
+                  }
+                  onSelectDate={(date: string) =>
+                    setSelectedDate(selectedDate === date ? "" : date)
+                  }
+                />
+              </div>
+            )}
+          </section>
         </aside>
       </div>
     </main>
@@ -542,7 +450,7 @@ function CategoryButton({
 
 function PostCard({ post }: { post: Post }) {
   return (
-    <article className="overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-sm">
+    <article className="overflow-hidden rounded-[34px] border border-white/70 bg-white/95 shadow-xl shadow-slate-200/50">
       <div className="p-6">
         <div className="flex gap-4">
           <Avatar src={post.author?.image} name={post.author?.name} />
@@ -555,7 +463,7 @@ function PostCard({ post }: { post: Post }) {
                 </h3>
 
                 <p className="text-sm font-semibold text-slate-400">
-                  {formatTime(post.createdAt)}
+                  {formatTime(post.createdAt)} • {post.category}
                 </p>
               </div>
 
@@ -601,34 +509,6 @@ function PostCard({ post }: { post: Post }) {
   );
 }
 
-function AuthorButton({
-  active,
-  name,
-  image,
-  onClick,
-}: {
-  active: boolean;
-  name: string;
-  image?: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex w-full items-center gap-3 rounded-2xl p-3 transition ${
-        active ? "bg-teal-50 ring-1 ring-teal-200" : "hover:bg-slate-50"
-      }`}
-    >
-      <Avatar src={image} name={name} />
-
-      <span className="line-clamp-1 text-sm font-black text-slate-800">
-        {name}
-      </span>
-    </button>
-  );
-}
-
 function CalendarFilter({
   month,
   days,
@@ -652,12 +532,12 @@ function CalendarFilter({
         <button
           type="button"
           onClick={onPrevious}
-          className="grid h-10 w-10 place-items-center rounded-full bg-slate-100"
+          className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 hover:bg-slate-200"
         >
           <ChevronLeft size={18} />
         </button>
 
-        <h3 className="text-sm font-black">
+        <h3 className="text-sm font-black text-slate-900">
           {month.toLocaleDateString("en-US", {
             month: "long",
             year: "numeric",
@@ -667,7 +547,7 @@ function CalendarFilter({
         <button
           type="button"
           onClick={onNext}
-          className="grid h-10 w-10 place-items-center rounded-full bg-slate-100"
+          className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 hover:bg-slate-200"
         >
           <ChevronRight size={18} />
         </button>
@@ -695,7 +575,7 @@ function CalendarFilter({
                 active
                   ? "bg-teal-600 text-white"
                   : day.inMonth
-                    ? "hover:bg-slate-100"
+                    ? "text-slate-700 hover:bg-slate-100"
                     : "text-slate-300"
               }`}
             >
@@ -712,6 +592,16 @@ function CalendarFilter({
           );
         })}
       </div>
+
+      {selectedDate && (
+        <button
+          type="button"
+          onClick={() => onSelectDate(selectedDate)}
+          className="mt-4 w-full rounded-2xl bg-slate-100 py-3 text-sm font-black text-slate-700 hover:bg-slate-200"
+        >
+          Clear Date Filter
+        </button>
+      )}
     </div>
   );
 }
@@ -736,7 +626,7 @@ function ActionButton({
 
 function Avatar({ src, name }: { src?: string; name?: string }) {
   return (
-    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-200">
+    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-slate-200 ring-4 ring-white">
       {src ? (
         <Image src={src} alt={name || "user"} fill className="object-cover" />
       ) : (
@@ -769,7 +659,6 @@ function buildCalendarDays(month: Date): CalendarDay[] {
 
   return Array.from({ length: 42 }, (_, index) => {
     const date = new Date(startDate);
-
     date.setDate(startDate.getDate() + index);
 
     return {
