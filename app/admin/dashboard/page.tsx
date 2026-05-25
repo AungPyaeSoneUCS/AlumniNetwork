@@ -4,9 +4,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Briefcase,
+  Database,
   LayoutDashboard,
   LogOut,
   Newspaper,
+  TrendingUp,
   Users,
 } from "lucide-react";
 
@@ -35,225 +37,276 @@ export default async function AdminDashboardPage() {
     Job.countDocuments(),
   ]);
 
+  const totalRecords = totalUsers + totalPosts + totalJobs;
+  const maxValue = Math.max(totalUsers, totalPosts, totalJobs, 1);
+
   const chartData = [
     {
       title: "Users",
+      label: "Total Users",
       value: totalUsers,
+      href: "/admin/users",
       icon: Users,
       color: "from-blue-500 to-cyan-400",
       bg: "bg-blue-500",
-      bars: [35, 50, 45, 70, 65, 90, 75],
     },
     {
       title: "Posts",
+      label: "Total Posts",
       value: totalPosts,
+      href: "/admin/posts",
       icon: Newspaper,
       color: "from-pink-500 to-rose-400",
       bg: "bg-pink-500",
-      bars: [25, 45, 75, 60, 85, 70, 95],
     },
     {
       title: "Jobs",
+      label: "Total Jobs",
       value: totalJobs,
+      href: "/admin/jobs",
       icon: Briefcase,
       color: "from-emerald-500 to-green-400",
       bg: "bg-emerald-500",
-      bars: [20, 35, 55, 45, 70, 60, 80],
+    },
+  ];
+
+  const sidebarLinks = [
+    {
+      label: "Dashboard",
+      href: "/admin/dashboard",
+      icon: LayoutDashboard,
+      active: true,
+    },
+    {
+      label: "Users",
+      href: "/admin/users",
+      icon: Users,
+    },
+    {
+      label: "Jobs",
+      href: "/admin/jobs",
+      icon: Briefcase,
+    },
+    {
+      label: "Posts",
+      href: "/admin/posts",
+      icon: Newspaper,
     },
   ];
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#f6f7fb] text-slate-900 dark:bg-slate-950 dark:text-white">
-      {/* FIXED SIDEBAR */}
-      <aside className="fixed left-0 top-0 z-40 hidden h-screen w-64 flex-col justify-between border-r border-slate-200 bg-white px-4 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:flex">
-        <div>
-          <div className="mb-7 rounded-[22px] bg-gradient-to-br from-indigo-600 to-violet-600 px-5 py-5 text-white shadow-lg shadow-indigo-500/20">
-            <p className="text-xs font-semibold text-white/70">Admin</p>
-            <h1 className="mt-1 text-xl font-black">Alumni Panel</h1>
+    <main className="min-h-screen bg-[#eef2f7] p-4 text-slate-950 dark:bg-slate-950 dark:text-white">
+      <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1600px] gap-5">
+        {/* LEFT ROUNDED SIDEBAR */}
+        <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-[270px] shrink-0 flex-col justify-between rounded-[34px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 lg:flex">
+          <div>
+            <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl shadow-indigo-500/25">
+              <p className="text-sm font-bold text-white/75">Admin</p>
+              <h1 className="mt-2 text-2xl font-black">Alumni Panel</h1>
+            </div>
+
+            <nav className="mt-7 space-y-3">
+              {sidebarLinks.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className={`flex items-center gap-3 rounded-[22px] px-5 py-4 text-sm font-black transition ${
+                      item.active
+                        ? "bg-slate-950 text-white shadow-xl shadow-slate-900/20 dark:bg-white dark:text-slate-950"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
 
-          <nav className="space-y-2">
-            {[
-              {
-                label: "Dashboard",
-                href: "/admin/dashboard",
-                icon: LayoutDashboard,
-                active: true,
-              },
-              {
-                label: "Users",
-                href: "/admin/users",
-                icon: Users,
-              },
-              {
-                label: "Jobs",
-                href: "/admin/jobs",
-                icon: Briefcase,
-              },
-              {
-                label: "Posts",
-                href: "/admin/posts",
-                icon: Newspaper,
-              },
-            ].map((item) => {
-              const Icon = item.icon;
+          <Link
+            href="/api/auth/signout"
+            className="flex items-center gap-3 rounded-[22px] border border-red-200 bg-red-50 px-5 py-4 text-sm font-black text-red-500 transition hover:bg-red-500 hover:text-white dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+          >
+            <LogOut className="h-5 w-5" />
+            Logout
+          </Link>
+        </aside>
 
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`flex items-center gap-3 rounded-[18px] px-4 py-3 text-sm font-bold transition ${
-                    item.active
-                      ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950"
-                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
+        {/* RIGHT ROUNDED CONTENT BOX */}
+        <section className="min-w-0 flex-1 overflow-hidden rounded-[34px] border border-slate-200 bg-white/80 shadow-2xl shadow-slate-200/70 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-black/30">
+          <div className="h-[calc(100vh-2rem)] overflow-y-auto p-4 sm:p-5 lg:p-6">
+            <div className="mb-4 flex items-center justify-between lg:hidden">
+              <h1 className="text-xl font-black">Alumni Panel</h1>
 
-        <Link
-          href="/api/auth/signout"
-          className="flex items-center gap-3 rounded-[18px] bg-red-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-600"
-        >
-          <LogOut className="h-4 w-4" />
-          Logout
-        </Link>
-      </aside>
+              <Link
+                href="/api/auth/signout"
+                className="rounded-xl bg-red-500 px-4 py-2 text-xs font-bold text-white"
+              >
+                Logout
+              </Link>
+            </div>
 
-      {/* RIGHT CONTENT */}
-      <section className="h-screen overflow-y-auto lg:ml-64">
-        <div className="mx-auto max-w-7xl px-4 py-4 sm:px-5 lg:px-6">
-          <div className="mb-4 flex items-center justify-between lg:hidden">
-            <h1 className="text-xl font-black">Alumni Panel</h1>
+            {/* TOP CARDS */}
+            <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              {chartData.map((item) => {
+                const Icon = item.icon;
 
-            <Link
-              href="/api/auth/signout"
-              className="rounded-xl bg-red-500 px-4 py-2 text-xs font-bold text-white"
-            >
-              Logout
-            </Link>
-          </div>
+                return (
+                  <Link
+                    key={item.title}
+                    href={item.href}
+                    className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 transition hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+                          {item.title}
+                        </p>
 
-          {/* TOP CHART CARDS */}
-          <div className="grid gap-4 md:grid-cols-3">
-            {chartData.map((item) => {
-              const Icon = item.icon;
+                        <h2 className="mt-3 text-4xl font-black">
+                          {item.value}
+                        </h2>
 
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
-                        {item.title}
-                      </p>
+                        <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                          {item.label}
+                        </p>
+                      </div>
 
-                      <h2 className="mt-1 text-3xl font-black">
-                        {item.value}
-                      </h2>
+                      <div
+                        className={`flex h-14 w-14 items-center justify-center rounded-[20px] bg-gradient-to-br ${item.color} text-white shadow-lg`}
+                      >
+                        <Icon className="h-6 w-6" />
+                      </div>
                     </div>
+                  </Link>
+                );
+              })}
 
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${item.color} text-white`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </div>
+              <div className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+                      Total Records
+                    </p>
+
+                    <h2 className="mt-3 text-4xl font-black">
+                      {totalRecords}
+                    </h2>
+
+                    <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                      All Data
+                    </p>
                   </div>
 
-                  <div className="mt-5 flex h-24 items-end gap-2">
-                    {item.bars.map((bar, index) => (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
+                    <Database className="h-6 w-6" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* CHART AREA */}
+            <section className="mt-5 grid gap-5 xl:grid-cols-[1.35fr_0.95fr]">
+              <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
+                <div className="mb-6">
+                  <h2 className="text-2xl font-black">Analytics Overview</h2>
+                  <p className="mt-1 text-sm font-semibold text-slate-400">
+                    User, post and job data overview
+                  </p>
+                </div>
+
+                <div className="relative h-[330px]">
+                  <div className="absolute inset-0">
+                    {[20, 15, 10, 5, 0].map((number) => (
                       <div
-                        key={index}
-                        className="flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                        key={number}
+                        className="flex h-1/5 items-start gap-4 text-xs font-bold text-slate-400"
                       >
+                        <span className="w-6">{number}</span>
+                        <div className="mt-2 flex-1 border-t border-dashed border-slate-200 dark:border-slate-800" />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="absolute bottom-0 left-12 right-4 flex h-[280px] items-end justify-around border-b border-slate-200 dark:border-slate-800">
+                    {chartData.map((item) => (
+                      <div key={item.title} className="text-center">
+                        <p className="mb-2 text-xs font-black">{item.value}</p>
+
                         <div
-                          className={`w-full rounded-full bg-gradient-to-t ${item.color}`}
-                          style={{ height: `${bar}%` }}
+                          className={`mx-auto w-24 rounded-t-[26px] bg-gradient-to-t ${item.color} shadow-lg`}
+                          style={{
+                            height: `${Math.max(
+                              (item.value / maxValue) * 190,
+                              item.value === 0 ? 4 : 42
+                            )}px`,
+                          }}
                         />
+
+                        <p className="mt-3 text-sm font-black">{item.title}</p>
+                        <p className="text-xs font-semibold text-slate-400">
+                          {item.value} total
+                        </p>
                       </div>
                     ))}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-
-          {/* MAIN WINDOWS VIEW */}
-          <div className="mt-4 grid gap-4 xl:grid-cols-[1.3fr_0.7fr]">
-            <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="mb-5 flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-black">Analytics Overview</h2>
-                  <p className="text-xs text-slate-400">
-                    User, post and job data chart
-                  </p>
-                </div>
               </div>
 
-              <div className="flex h-[330px] items-end justify-center gap-12">
-                {chartData.map((item) => (
-                  <div key={item.title} className="text-center">
-                    <div className="flex h-64 items-end justify-center">
-                      <div
-                        className={`w-24 rounded-t-[26px] bg-gradient-to-t ${item.color} shadow-lg`}
-                        style={{
-                          height: `${Math.max(item.value * 12, 45)}px`,
-                        }}
-                      />
-                    </div>
+              <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
+                <h2 className="text-2xl font-black">Data Comparison</h2>
 
-                    <p className="mt-3 text-sm font-black">{item.title}</p>
-                    <p className="text-xs font-semibold text-slate-400">
-                      {item.value} total
+                <div className="mt-8 space-y-7">
+                  {chartData.map((item) => (
+                    <div key={item.title}>
+                      <div className="mb-3 flex justify-between text-sm font-black">
+                        <span>{item.title}</span>
+                        <span>{item.value}</span>
+                      </div>
+
+                      <div className="h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <div
+                          className={`h-full rounded-full ${item.bg}`}
+                          style={{
+                            width: `${Math.max(
+                              (item.value / maxValue) * 100,
+                              item.value === 0 ? 0 : 8
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-10 flex items-center justify-between rounded-[24px] bg-slate-50 p-6 shadow-inner dark:bg-slate-900">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+                      Total Records
+                    </p>
+
+                    <h3 className="mt-2 text-4xl font-black">
+                      {totalRecords}
+                    </h3>
+
+                    <p className="mt-2 text-sm font-semibold text-slate-400">
+                      All data in system
                     </p>
                   </div>
-                ))}
-              </div>
-            </div>
 
-            <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="text-xl font-black">Data Comparison</h2>
-
-              <div className="mt-7 space-y-6">
-                {chartData.map((item) => (
-                  <div key={item.title}>
-                    <div className="mb-2 flex justify-between text-sm font-bold">
-                      <span>{item.title}</span>
-                      <span>{item.value}</span>
-                    </div>
-
-                    <div className="h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div
-                        className={`h-full rounded-full ${item.bg}`}
-                        style={{
-                          width: `${Math.min(item.value * 8, 100)}%`,
-                        }}
-                      />
-                    </div>
+                  <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-violet-100 text-violet-600 dark:bg-violet-500/20 dark:text-violet-300">
+                    <TrendingUp className="h-7 w-7" />
                   </div>
-                ))}
+                </div>
               </div>
-
-              <div className="mt-8 rounded-[20px] bg-slate-50 p-5 dark:bg-slate-800">
-                <p className="text-xs font-bold uppercase text-slate-400">
-                  Total Records
-                </p>
-
-                <h3 className="mt-2 text-4xl font-black">
-                  {totalUsers + totalPosts + totalJobs}
-                </h3>
-              </div>
-            </div>
+            </section>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }
