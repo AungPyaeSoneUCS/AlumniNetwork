@@ -3,16 +3,21 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Edit,
   Filter,
   Heart,
+  ImagePlus,
+  Loader2,
   MessageCircle,
   MoreVertical,
   Search,
   Send,
+  Share2,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -55,15 +60,27 @@ type Post = {
   isOwner?: boolean;
 };
 
-const categories: Category[] = [
-  "General",
-  "Job",
-  "Event",
-  "Announcement",
-  "Question",
-];
+type CurrentUser = {
+  _id?: string;
+  name?: string;
+  email?: string;
+  image?: string;
+  department?: string;
+  graduatedYear?: number | null;
+};
+
+const categories: Category[] = ["General", "Job", "Event", "Announcement", "Question"];
+
+const categoryStyles: Record<Category, string> = {
+  General: "bg-slate-100 text-slate-700",
+  Job: "bg-emerald-100 text-emerald-700",
+  Event: "bg-purple-100 text-purple-700",
+  Announcement: "bg-amber-100 text-amber-700",
+  Question: "bg-sky-100 text-sky-700",
+};
 
 export default function FeedsPage() {
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -80,36 +97,38 @@ export default function FeedsPage() {
   const [editContent, setEditContent] = useState("");
   const [editCategory, setEditCategory] = useState<Category>("General");
 
+  const filteredLabel = useMemo(() => filterCategory || "All posts", [filterCategory]);
+
   useEffect(() => {
-    function handleSearchToggle() {
-      setShowFilters((value) => !value);
-    }
-
+    loadCurrentUser();
+    function handleSearchToggle() { setShowFilters((value) => !value); }
     window.addEventListener("alumni-search-toggle", handleSearchToggle);
-
-    return () => {
-      window.removeEventListener("alumni-search-toggle", handleSearchToggle);
-    };
+    return () => window.removeEventListener("alumni-search-toggle", handleSearchToggle);
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(loadPosts, 300);
+    return () => clearTimeout(timer);
+  }, [search, filterCategory]);
+
+  async function loadCurrentUser() {
+    try {
+      const res = await fetch("/api/me", { cache: "no-store" });
+      if (res.ok) setCurrentUser(await res.json());
+    } catch (error) {
+      console.error("Load current user failed:", error);
+    }
+  }
 
   async function loadPosts() {
     setLoading(true);
-
     try {
       const params = new URLSearchParams();
-
       if (search.trim()) params.set("q", search.trim());
       if (filterCategory) params.set("category", filterCategory);
 
-      const res = await fetch(`/api/posts?${params.toString()}`, {
-        cache: "no-store",
-      });
-
-      if (res.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-
+      const res = await fetch(`/api/posts?${params.toString()}`, { cache: "no-store" });
+      if (res.status === 401) { window.location.href = "/login"; return; }
       const data = await res.json();
       setPosts(Array.isArray(data) ? data : []);
     } catch (error) {
@@ -120,36 +139,17 @@ export default function FeedsPage() {
     }
   }
 
-  useEffect(() => {
-    const timer = setTimeout(loadPosts, 300);
-    return () => clearTimeout(timer);
-  }, [search, filterCategory]);
-
   async function createPost() {
     if (!content.trim() || saving) return;
-
     setSaving(true);
-
     try {
       const res = await fetch("/api/posts", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          content,
-          category: postCategory,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, category: postCategory }),
       });
-
-      if (!res.ok) {
-        const error = await res.json();
-        alert(error.error || "Failed to create post");
-        return;
-      }
-
+      if (!res.ok) { const error = await res.json(); alert(error.error || "Failed to create post"); return; }
       const newPost = await res.json();
-
       setPosts((prev) => [newPost, ...prev]);
       setContent("");
       setPostCategory("General");
@@ -170,34 +170,16 @@ export default function FeedsPage() {
 
   async function updatePost() {
     if (!editingPost || !editContent.trim() || saving) return;
-
     setSaving(true);
-
     try {
       const res = await fetch(`/api/posts/${editingPost._id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          content: editContent,
-          category: editCategory,
-          image: editingPost.image || "",
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: editContent, category: editCategory, image: editingPost.image || "" }),
       });
-
-      if (!res.ok) {
-        const error = await res.json();
-        alert(error.error || "Failed to update post");
-        return;
-      }
-
+      if (!res.ok) { const error = await res.json(); alert(error.error || "Failed to update post"); return; }
       const updatedPost = await res.json();
-
-      setPosts((prev) =>
-        prev.map((post) => (post._id === updatedPost._id ? updatedPost : post))
-      );
-
+      setPosts((prev) => prev.map((post) => (post._id === updatedPost._id ? updatedPost : post)));
       setEditingPost(null);
       setEditContent("");
       setEditCategory("General");
@@ -211,18 +193,9 @@ export default function FeedsPage() {
 
   async function deletePost(postId: string) {
     if (!confirm("Delete this post?")) return;
-
     try {
-      const res = await fetch(`/api/posts/${postId}`, {
-        method: "DELETE",
-      });
-
-      if (!res.ok) {
-        const error = await res.json();
-        alert(error.error || "Failed to delete post");
-        return;
-      }
-
+      const res = await fetch(`/api/posts/${postId}`, { method: "DELETE" });
+      if (!res.ok) { const error = await res.json(); alert(error.error || "Failed to delete post"); return; }
       setPosts((prev) => prev.filter((post) => post._id !== postId));
     } catch (error) {
       console.error("Delete post failed:", error);
@@ -232,237 +205,114 @@ export default function FeedsPage() {
 
   async function toggleLike(postId: string) {
     try {
-      const res = await fetch(`/api/posts/${postId}/like`, {
-        method: "PATCH",
-      });
-
+      const res = await fetch(`/api/posts/${postId}/like`, { method: "PATCH" });
       if (!res.ok) return;
-
       const data = await res.json();
-
-      setPosts((prev) =>
-        prev.map((post) =>
-          post._id === postId
-            ? {
-                ...post,
-                likes: data.likes || [],
-                likedByMe: Boolean(data.liked),
-              }
-            : post
-        )
-      );
+      setPosts((prev) => prev.map((post) => post._id === postId ? { ...post, likes: data.likes || [], likedByMe: Boolean(data.liked) } : post));
     } catch (error) {
       console.error("Like failed:", error);
     }
   }
 
   function updatePostComments(postId: string, comments: Comment[]) {
-    setPosts((prev) =>
-      prev.map((post) =>
-        post._id === postId
-          ? {
-              ...post,
-              comments,
-              commentsCount: comments.length,
-            }
-          : post
-      )
-    );
-  }
-
-  function clearFilters() {
-    setSearch("");
-    setFilterCategory("");
+    setPosts((prev) => prev.map((post) => post._id === postId ? { ...post, comments, commentsCount: comments.length } : post));
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-5 text-slate-950 sm:px-4 sm:py-8">
-      <GradientBackground />
+    <section className="min-h-screen bg-[#eef2f5] px-3 py-5 text-slate-950 sm:px-5 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-[290px_1fr_320px]">
+        <aside className="hidden space-y-4 lg:block">
+          <ProfileMiniCard user={currentUser} />
+          <div className="rounded-2xl bg-white p-4 shadow-sm">
+            <h3 className="mb-3 font-black">Categories</h3>
+            <CategoryButton active={!filterCategory} label="All posts" onClick={() => setFilterCategory("")} />
+            {categories.map((category) => <CategoryButton key={category} active={filterCategory === category} label={category} onClick={() => setFilterCategory(category)} />)}
+          </div>
+        </aside>
 
-      <style>{`
-        @keyframes feedFadeUp {
-          from { opacity: 0; transform: translateY(18px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
+        <main className="space-y-4">
+          <div className="overflow-hidden rounded-[28px] bg-white shadow-sm">
+            <div className="bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-6 text-white">
+              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest opacity-90"><Sparkles size={15} />Alumni Feed</p>
+              <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Connect with your alumni community</h1>
+              <p className="mt-2 text-sm font-semibold opacity-90">Share updates, jobs, events, announcements and questions.</p>
+            </div>
 
-        @keyframes filterDrop {
-          from { opacity: 0; transform: translateY(-14px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .feed-animate {
-          animation: feedFadeUp 0.42s ease-out both;
-        }
-
-        .filter-animate {
-          animation: filterDrop 0.28s ease-out both;
-        }
-      `}</style>
-
-      <div className="relative z-10 mx-auto w-full max-w-3xl space-y-5">
-        {showFilters && (
-          <div className="filter-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
-
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search posts..."
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                />
+            <div className="border-b border-slate-100 p-4">
+              <div className="flex gap-3">
+                <Avatar user={currentUser} size="md" />
+                <button onClick={() => setComposerActive(true)} type="button" className="flex-1 rounded-full bg-slate-100 px-5 py-3 text-left font-bold text-slate-500 transition hover:bg-slate-200">
+                  What&apos;s on your mind, {currentUser?.name?.split(" ")[0] || "Alumni"}?
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
-              >
-                Clear
-              </button>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <CategoryButton
-                active={!filterCategory}
-                label="All"
-                onClick={() => setFilterCategory("")}
-              />
-
-              {categories.map((item) => (
-                <CategoryButton
-                  key={item}
-                  active={filterCategory === item}
-                  label={item}
-                  onClick={() => setFilterCategory(item)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="feed-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
-          <textarea
-            value={content}
-            onFocus={() => setComposerActive(true)}
-            onChange={(event) => {
-              setContent(event.target.value);
-              setComposerActive(true);
-            }}
-            rows={composerActive || content ? 5 : 1}
-            placeholder="Share an update with alumni..."
-            className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition-all duration-300 placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-          />
-
-          {(composerActive || content) && (
-            <div className="filter-animate mt-4 flex flex-col gap-3 sm:flex-row">
-              <select
-                value={postCategory}
-                onChange={(event) =>
-                  setPostCategory(event.target.value as Category)
-                }
-                className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:w-48"
-              >
-                {categories.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                onClick={createPost}
-                disabled={!content.trim() || saving}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Send size={18} />
-                {saving ? "Posting..." : "Post"}
-              </button>
-
-              {!content && (
-                <button
-                  type="button"
-                  onClick={() => setComposerActive(false)}
-                  className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-500 transition hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
+              {composerActive && (
+                <div className="mt-4 rounded-[24px] border border-slate-200 bg-slate-50 p-4">
+                  <textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder="Share your update..." rows={5} className="w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 font-semibold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10" />
+                  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <select value={postCategory} onChange={(event) => setPostCategory(event.target.value as Category)} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none focus:border-[#00BFC4]">
+                      {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                    </select>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => { setComposerActive(false); setContent(""); }} className="rounded-2xl bg-white px-5 py-3 font-black text-slate-600">Cancel</button>
+                      <button type="button" onClick={createPost} disabled={saving || !content.trim()} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#008B8B] px-5 py-3 font-black text-white shadow-lg disabled:opacity-60">
+                        {saving ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+                        Post
+                      </button>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
-          )}
-        </div>
 
-        {loading ? (
-          <EmptyState text="Loading posts..." />
-        ) : posts.length === 0 ? (
-          <EmptyState
-            text="No posts found"
-            subText="Create a post or try another search."
-          />
-        ) : (
-          posts.map((post, index) => (
-            <PostCard
-              key={post._id}
-              post={post}
-              index={index}
-              onEdit={startEdit}
-              onDelete={deletePost}
-              onLike={toggleLike}
-              onCommentsChange={updatePostComments}
-            />
-          ))
-        )}
+            <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search posts" className="w-full rounded-full border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10" />
+              </div>
+              <button type="button" onClick={() => setShowFilters((v) => !v)} className="inline-flex items-center justify-center gap-2 rounded-full bg-slate-100 px-5 py-3 font-black text-slate-700"><Filter size={18} />{filteredLabel}</button>
+            </div>
+
+            {showFilters && (
+              <div className="flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-3">
+                <Pill active={!filterCategory} onClick={() => setFilterCategory("")}>All</Pill>
+                {categories.map((category) => <Pill key={category} active={filterCategory === category} onClick={() => setFilterCategory(category)}>{category}</Pill>)}
+              </div>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="rounded-[28px] bg-white p-8 text-center shadow-sm"><Loader2 className="mx-auto mb-3 animate-spin text-[#008B8B]" /><p className="font-black text-slate-500">Loading posts...</p></div>
+          ) : posts.length === 0 ? (
+            <div className="rounded-[28px] bg-white p-10 text-center shadow-sm"><ImagePlus className="mx-auto mb-3 text-slate-300" size={42} /><h3 className="text-xl font-black">No posts found</h3><p className="mt-2 font-semibold text-slate-500">Create the first post or change your search filters.</p></div>
+          ) : (
+            posts.map((post) => <PostCard key={post._id} post={post} onLike={toggleLike} onEdit={startEdit} onDelete={deletePost} onCommentsChange={updatePostComments} />)
+          )}
+        </main>
+
+        <aside className="hidden space-y-4 xl:block">
+          <div className="rounded-2xl bg-white p-5 shadow-sm">
+            <h3 className="font-black">Profile-style feed upgrade</h3>
+            <p className="mt-2 text-sm font-semibold leading-6 text-slate-500">Posts now use Facebook-like cards with avatar, author identity, reactions, comments and owner actions.</p>
+          </div>
+        </aside>
       </div>
 
       {editingPost && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-[2rem] border border-white/70 bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-2xl font-black text-slate-950">
-                Edit Post
-              </h2>
-
-              <button
-                type="button"
-                onClick={() => setEditingPost(null)}
-                className="rounded-xl bg-slate-100 p-2 text-slate-500 transition hover:bg-slate-200"
-              >
-                <X size={20} />
-              </button>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:items-center">
+          <div className="w-full max-w-2xl overflow-hidden rounded-[28px] bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 p-4">
+              <h2 className="text-xl font-black">Edit post</h2>
+              <button type="button" onClick={() => setEditingPost(null)} className="rounded-full bg-slate-100 p-2"><X size={18} /></button>
             </div>
-
-            <div className="mt-5 space-y-4">
-              <textarea
-                value={editContent}
-                onChange={(event) => setEditContent(event.target.value)}
-                rows={6}
-                className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-              />
-
-              <select
-                value={editCategory}
-                onChange={(event) =>
-                  setEditCategory(event.target.value as Category)
-                }
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-              >
-                {categories.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                onClick={updatePost}
-                disabled={!editContent.trim() || saving}
-                className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {saving ? "Saving..." : "Save Changes"}
-              </button>
+            <div className="p-4">
+              <textarea value={editContent} onChange={(event) => setEditContent(event.target.value)} rows={7} className="w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-semibold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10" />
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <select value={editCategory} onChange={(event) => setEditCategory(event.target.value as Category)} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none">
+                  {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+                </select>
+                <button type="button" onClick={updatePost} disabled={saving || !editContent.trim()} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#008B8B] px-5 py-3 font-black text-white disabled:opacity-60">{saving ? <Loader2 size={18} className="animate-spin" /> : <Edit size={18} />}Save changes</button>
+              </div>
             </div>
           </div>
         </div>
@@ -471,343 +321,98 @@ export default function FeedsPage() {
   );
 }
 
-function PostCard({
-  post,
-  index,
-  onEdit,
-  onDelete,
-  onLike,
-  onCommentsChange,
-}: {
-  post: Post;
-  index: number;
-  onEdit: (post: Post) => void;
-  onDelete: (id: string) => void;
-  onLike: (id: string) => void;
-  onCommentsChange: (postId: string, comments: Comment[]) => void;
-}) {
+function PostCard({ post, onLike, onEdit, onDelete, onCommentsChange }: { post: Post; onLike: (id: string) => void; onEdit: (post: Post) => void; onDelete: (id: string) => void; onCommentsChange: (postId: string, comments: Comment[]) => void; }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const [showComments, setShowComments] = useState(false);
-  const [commentText, setCommentText] = useState("");
-  const [commenting, setCommenting] = useState(false);
-
-  const [localComments, setLocalComments] = useState<Comment[]>(
-    post.comments || []
-  );
-
-  useEffect(() => {
-    setLocalComments(post.comments || []);
-  }, [post.comments]);
-
-  const needsReadMore = post.content.length > 420;
-  const liked = Boolean(post.likedByMe);
-  const commentsCount = localComments.length || post.commentsCount || 0;
-
-  async function submitComment() {
-    if (!commentText.trim() || commenting) return;
-
-    setCommenting(true);
-
-    try {
-      const res = await fetch(`/api/posts/${post._id}/comments`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          content: commentText,
-        }),
-      });
-
-      if (!res.ok) {
-        const error = await res.json();
-        alert(error.error || "Failed to comment");
-        return;
-      }
-
-      const newComment = await res.json();
-      const nextComments = [...localComments, newComment];
-
-      setLocalComments(nextComments);
-      onCommentsChange(post._id, nextComments);
-      setCommentText("");
-      setShowComments(true);
-    } catch (error) {
-      console.error("Comment failed:", error);
-      alert("Failed to comment");
-    } finally {
-      setCommenting(false);
-    }
-  }
+  const likeCount = post.likes?.length || 0;
+  const commentCount = post.commentsCount ?? post.comments?.length ?? 0;
 
   return (
-    <article
-      className="feed-animate overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/90 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
-      style={{ animationDelay: `${Math.min(index, 12) * 55}ms` }}
-    >
-      <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
-
+    <article className="overflow-hidden rounded-[28px] bg-white shadow-sm">
       <div className="p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <Image
-            src={post.author?.image || "/avatar.png"}
-            alt={post.author?.name || "Alumni"}
-            width={52}
-            height={52}
-            className="h-[52px] w-[52px] rounded-2xl object-cover"
-          />
-
-          <div className="min-w-0 flex-1">
-            <h2 className="break-words text-base font-black text-slate-950">
-              {post.author?.name || "Unknown Alumni"}
-            </h2>
-
-            <p className="mt-0.5 line-clamp-1 text-xs font-bold text-slate-500">
-              {post.author?.department || "Alumni"}
-              {post.author?.graduatedYear
-                ? ` • ${post.author.graduatedYear}`
-                : ""}
-            </p>
-
-            <p className="mt-0.5 text-xs font-bold text-slate-400">
-              {formatDate(post.createdAt)}
-              {post.isEdited ? " • Edited" : ""}
-            </p>
-          </div>
-
-          <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
-            {post.category}
-          </span>
-
-          {post.isOwner && (
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((value) => !value)}
-                className="rounded-xl p-2 text-slate-500 transition hover:bg-[#F8FFFF] hover:text-[#008B8B]"
-              >
-                <MoreVertical size={18} />
-              </button>
-
-              {menuOpen && (
-                <div className="absolute right-0 top-10 z-20 w-36 overflow-hidden rounded-2xl border border-[#25C9C8]/20 bg-white shadow-xl">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onEdit(post);
-                    }}
-                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-slate-700 hover:bg-[#F8FFFF]"
-                  >
-                    <Edit size={15} />
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onDelete(post._id);
-                    }}
-                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-red-500 hover:bg-red-50"
-                  >
-                    <Trash2 size={15} />
-                    Delete
-                  </button>
-                </div>
-              )}
+        <div className="flex items-start justify-between gap-3">
+          <Link href={`/profile/${post.author?._id}`} className="flex min-w-0 gap-3">
+            <Avatar user={post.author} size="md" />
+            <div className="min-w-0">
+              <h3 className="truncate font-black text-slate-950 hover:underline">{post.author?.name || "Unknown Alumni"}</h3>
+              <p className="truncate text-xs font-bold text-slate-500">{authorMeta(post)} • {formatDate(post.createdAt)} {post.isEdited ? "• edited" : ""}</p>
             </div>
-          )}
-        </div>
+          </Link>
 
-        <p
-          className={`mt-5 whitespace-pre-line break-words text-sm font-bold leading-7 text-slate-700 sm:text-base ${
-            expanded ? "" : "line-clamp-5"
-          }`}
-        >
-          {post.content}
-        </p>
-
-        {needsReadMore && (
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            className="mt-2 text-sm font-black text-[#008B8B] hover:underline"
-          >
-            {expanded ? "Show less" : "Read more"}
-          </button>
-        )}
-
-        <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[#25C9C8]/20 pt-4">
-          <ActionButton
-            active={liked}
-            icon={
-              <Heart
-                size={18}
-                className={liked ? "fill-rose-500 text-rose-500" : ""}
-              />
-            }
-            label={`${post.likes?.length || 0}`}
-            onClick={() => onLike(post._id)}
-          />
-
-          <ActionButton
-            active={showComments}
-            icon={<MessageCircle size={18} />}
-            label={`${commentsCount}`}
-            onClick={() => setShowComments((value) => !value)}
-          />
-        </div>
-
-        {showComments && (
-          <div className="mt-4 space-y-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3">
-            <div className="flex gap-2">
-              <input
-                value={commentText}
-                onChange={(event) => setCommentText(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") submitComment();
-                }}
-                placeholder="Write a comment..."
-                className="min-w-0 flex-1 rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-              />
-
-              <button
-                type="button"
-                onClick={submitComment}
-                disabled={!commentText.trim() || commenting}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] font-black text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Send size={17} />
-              </button>
-            </div>
-
-            {localComments.length === 0 ? (
-              <p className="px-2 text-sm font-bold text-slate-500">
-                No comments yet.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {localComments.map((comment) => (
-                  <div key={comment._id} className="flex items-start gap-3">
-                    <Image
-                      src={comment.author.image || "/avatar.png"}
-                      alt={comment.author.name || "Alumni"}
-                      width={36}
-                      height={36}
-                      className="h-9 w-9 rounded-xl object-cover"
-                    />
-
-                    <div className="min-w-0 flex-1 rounded-2xl bg-white px-4 py-3 shadow-sm">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-black text-slate-900">
-                          {comment.author.name || "Unknown Alumni"}
-                        </p>
-
-                        <span className="text-xs font-bold text-slate-400">
-                          {formatDate(comment.createdAt)}
-                        </span>
-                      </div>
-
-                      <p className="mt-1 whitespace-pre-line break-words text-sm font-bold leading-6 text-slate-600">
-                        {comment.content}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+          <div className="relative">
+            <button type="button" onClick={() => setMenuOpen((v) => !v)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><MoreVertical size={19} /></button>
+            {menuOpen && post.isOwner && (
+              <div className="absolute right-0 top-10 z-10 w-40 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl">
+                <button type="button" onClick={() => { setMenuOpen(false); onEdit(post); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-bold hover:bg-slate-50"><Edit size={16} />Edit</button>
+                <button type="button" onClick={() => { setMenuOpen(false); onDelete(post._id); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-bold text-red-600 hover:bg-red-50"><Trash2 size={16} />Delete</button>
               </div>
             )}
           </div>
-        )}
+        </div>
+
+        <span className={`mt-4 inline-flex rounded-full px-3 py-1 text-xs font-black ${categoryStyles[post.category || "General"]}`}>{post.category || "General"}</span>
+        <p className="mt-3 whitespace-pre-line break-words text-[15px] font-semibold leading-7 text-slate-800">{post.content}</p>
       </div>
+
+      {post.image && <div className="relative aspect-video w-full bg-slate-100"><Image src={post.image} alt="Post image" fill className="object-cover" /></div>}
+
+      <div className="px-4 py-3">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3 text-sm font-bold text-slate-500">
+          <span>{likeCount} likes</span>
+          <button type="button" onClick={() => setShowComments((v) => !v)}>{commentCount} comments</button>
+        </div>
+        <div className="grid grid-cols-3 gap-1 pt-2">
+          <ActionButton active={Boolean(post.likedByMe)} onClick={() => onLike(post._id)} icon={<Heart size={19} fill={post.likedByMe ? "currentColor" : "none"} />} label="Like" />
+          <ActionButton onClick={() => setShowComments((v) => !v)} icon={<MessageCircle size={19} />} label="Comment" />
+          <ActionButton onClick={() => navigator.clipboard?.writeText(window.location.href)} icon={<Share2 size={19} />} label="Share" />
+        </div>
+      </div>
+
+      {showComments && <CommentsPanel post={post} onCommentsChange={onCommentsChange} />}
     </article>
   );
 }
 
-function CategoryButton({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
+function CommentsPanel({ post, onCommentsChange }: { post: Post; onCommentsChange: (postId: string, comments: Comment[]) => void }) {
+  const [comment, setComment] = useState("");
+  const [saving, setSaving] = useState(false);
+  const comments = post.comments || [];
+
+  async function submitComment() {
+    if (!comment.trim() || saving) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/posts/${post._id}/comments`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: comment }) });
+      if (!res.ok) return;
+      const data = await res.json();
+      onCommentsChange(post._id, Array.isArray(data.comments) ? data.comments : [...comments, data]);
+      setComment("");
+    } catch (error) {
+      console.error("Comment failed:", error);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full px-4 py-2 text-xs font-black transition ${
-        active
-          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
-          : "bg-[#F8FFFF] text-[#008B8B] ring-1 ring-[#25C9C8]/30 hover:bg-white"
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
-
-function ActionButton({
-  icon,
-  label,
-  active,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  active?: boolean;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-black transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md ${
-        active
-          ? "bg-[#94EFEE]/70 text-[#008B8B]"
-          : "bg-[#F8FFFF] text-slate-600 hover:text-[#008B8B]"
-      }`}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
-function EmptyState({ text, subText }: { text: string; subText?: string }) {
-  return (
-    <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
-      <Filter className="mx-auto text-[#008B8B]" size={34} />
-
-      <h2 className="mt-4 text-xl font-black text-slate-950">{text}</h2>
-
-      {subText && (
-        <p className="mt-2 text-sm font-bold text-slate-500">{subText}</p>
-      )}
+    <div className="border-t border-slate-100 bg-slate-50 px-4 py-4">
+      <div className="space-y-3">
+        {comments.map((item) => <div key={item._id} className="flex gap-2"><Avatar user={item.author} size="sm" /><div className="rounded-2xl bg-white px-4 py-2 shadow-sm"><p className="text-sm font-black">{item.author?.name || "Alumni"}</p><p className="text-sm font-semibold leading-6 text-slate-700">{item.content}</p></div></div>)}
+      </div>
+      <div className="mt-4 flex gap-2">
+        <input value={comment} onChange={(event) => setComment(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submitComment(); }} placeholder="Write a comment..." className="min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-[#00BFC4]" />
+        <button type="button" onClick={submitComment} disabled={saving || !comment.trim()} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#008B8B] text-white disabled:opacity-60">{saving ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}</button>
+      </div>
     </div>
   );
 }
 
-function formatDate(value?: string) {
-  if (!value) return "";
-
-  return new Date(value).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+function ProfileMiniCard({ user }: { user: CurrentUser | null }) {
+  return <div className="overflow-hidden rounded-2xl bg-white shadow-sm"><div className="h-20 bg-gradient-to-r from-[#00BFC4] to-[#008B8B]" /><div className="-mt-8 p-4"><Avatar user={user} size="lg" /><h3 className="mt-3 font-black">{user?.name || "Alumni"}</h3><p className="mt-1 text-sm font-bold text-slate-500">{user?.department || "UCSH Alumni"}{user?.graduatedYear ? ` • ${user.graduatedYear}` : ""}</p><Link href="/settings" className="mt-4 block rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 hover:bg-slate-200">Edit profile</Link></div></div>;
 }
-
-function GradientBackground() {
-  return (
-    <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
-      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8]" />
-    </>
-  );
-}
+function Avatar({ user, size = "md" }: { user?: { name?: string; image?: string } | null; size?: "sm" | "md" | "lg" }) { const cls = size === "lg" ? "h-16 w-16" : size === "sm" ? "h-8 w-8" : "h-11 w-11"; return <div className={`${cls} relative shrink-0 overflow-hidden rounded-full bg-slate-200 ring-2 ring-white`}><Image src={user?.image || "/avatar.png"} alt={user?.name || "Alumni"} fill className="object-cover" /></div>; }
+function CategoryButton({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) { return <button type="button" onClick={onClick} className={`mb-1 block w-full rounded-xl px-3 py-2 text-left text-sm font-black transition ${active ? "bg-[#94EFEE]/70 text-[#008B8B]" : "text-slate-600 hover:bg-slate-50"}`}>{label}</button>; }
+function Pill({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) { return <button type="button" onClick={onClick} className={`shrink-0 rounded-full px-4 py-2 text-sm font-black ${active ? "bg-[#008B8B] text-white" : "bg-slate-100 text-slate-600"}`}>{children}</button>; }
+function ActionButton({ active, onClick, icon, label }: { active?: boolean; onClick: () => void; icon: React.ReactNode; label: string }) { return <button type="button" onClick={onClick} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-black transition hover:bg-slate-100 ${active ? "text-rose-600" : "text-slate-600"}`}>{icon}{label}</button>; }
+function authorMeta(post: Post) { return [post.author?.department, post.author?.graduatedYear ? `Class of ${post.author.graduatedYear}` : ""].filter(Boolean).join(" • ") || "Alumni"; }
+function formatDate(value?: string) { if (!value) return "Just now"; const date = new Date(value); if (Number.isNaN(date.getTime())) return "Just now"; return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
