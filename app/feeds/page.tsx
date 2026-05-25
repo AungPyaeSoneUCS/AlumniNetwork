@@ -3,9 +3,10 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
+  CalendarDays,
   Edit,
   Filter,
   Heart,
@@ -14,6 +15,7 @@ import {
   Search,
   Send,
   Trash2,
+  UserRound,
   X,
 } from "lucide-react";
 
@@ -71,6 +73,9 @@ export default function FeedsPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
+  const [filterAuthor, setFilterAuthor] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
 
   const [composerActive, setComposerActive] = useState(false);
   const [content, setContent] = useState("");
@@ -124,6 +129,39 @@ export default function FeedsPage() {
     const timer = setTimeout(loadPosts, 300);
     return () => clearTimeout(timer);
   }, [search, filterCategory]);
+
+  const authors = useMemo(() => {
+    const map = new Map<string, string>();
+
+    posts.forEach((post) => {
+      if (post.author?._id) {
+        map.set(post.author._id, post.author.name || "Unknown Alumni");
+      }
+    });
+
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [posts]);
+
+  const filteredPosts = useMemo(() => {
+    return posts.filter((post) => {
+      if (filterAuthor && post.author?._id !== filterAuthor) return false;
+
+      if (dateFrom || dateTo) {
+        if (!post.createdAt) return false;
+
+        const postDate = new Date(post.createdAt);
+        const fromDate = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
+        const toDate = dateTo ? new Date(`${dateTo}T23:59:59`) : null;
+
+        if (fromDate && postDate < fromDate) return false;
+        if (toDate && postDate > toDate) return false;
+      }
+
+      return true;
+    });
+  }, [posts, filterAuthor, dateFrom, dateTo]);
 
   async function createPost() {
     if (!content.trim() || saving) return;
@@ -273,6 +311,9 @@ export default function FeedsPage() {
   function clearFilters() {
     setSearch("");
     setFilterCategory("");
+    setFilterAuthor("");
+    setDateFrom("");
+    setDateTo("");
   }
 
   return (
@@ -321,6 +362,47 @@ export default function FeedsPage() {
               >
                 Clear
               </button>
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="relative">
+                <UserRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
+
+                <select
+                  value={filterAuthor}
+                  onChange={(event) => setFilterAuthor(event.target.value)}
+                  className="w-full appearance-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                >
+                  <option value="">All Authors</option>
+                  {authors.map((author) => (
+                    <option key={author.id} value={author.id}>
+                      {author.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="relative">
+                <CalendarDays className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
+
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(event) => setDateFrom(event.target.value)}
+                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                />
+              </div>
+
+              <div className="relative">
+                <CalendarDays className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
+
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(event) => setDateTo(event.target.value)}
+                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                />
+              </div>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -396,13 +478,13 @@ export default function FeedsPage() {
 
         {loading ? (
           <EmptyState text="Loading posts..." />
-        ) : posts.length === 0 ? (
+        ) : filteredPosts.length === 0 ? (
           <EmptyState
             text="No posts found"
             subText="Create a post or try another search."
           />
         ) : (
-          posts.map((post, index) => (
+          filteredPosts.map((post, index) => (
             <PostCard
               key={post._id}
               post={post}
