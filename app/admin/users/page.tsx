@@ -3,16 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import {
   Ban,
   Briefcase,
   CheckCircle2,
+  Eye,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   Mail,
   Newspaper,
   ShieldCheck,
-  Trash2,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -20,6 +22,34 @@ import {
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
+
+async function updateUserStatus(formData: FormData) {
+  "use server";
+
+  const id = String(formData.get("id") || "");
+  const status = String(formData.get("status") || "");
+
+  if (!id) return;
+
+  const session = await auth();
+
+  if (!session?.user?.email) redirect("/admin/login");
+
+  await connectDB();
+
+  const admin: any = await User.findOne({ email: session.user.email })
+    .select("_id role")
+    .lean();
+
+  if (!admin || admin.role !== "admin") redirect("/admin/login");
+
+  await User.findByIdAndUpdate(id, {
+    isBlocked: status === "blocked",
+  });
+
+  revalidatePath("/admin/users");
+  revalidatePath(`/admin/users/${id}`);
+}
 
 export default async function AdminUsersPage() {
   const session = await auth();
@@ -44,10 +74,43 @@ export default async function AdminUsersPage() {
   const totalAdmins = users.filter((user) => user.role === "admin").length;
   const totalBlocked = users.filter((user) => user.isBlocked).length;
   const totalActive = users.length - totalBlocked;
+  const graduatedUsers = users.filter((user) => user.graduatedYear).length;
+
+  const totalUsers = users.length || 1;
+
+  const chartData = [
+    {
+      title: "All Users",
+      value: users.length,
+      icon: Users,
+      color: "from-indigo-500 to-violet-500",
+      percent: 100,
+    },
+    {
+      title: "Active",
+      value: totalActive,
+      icon: CheckCircle2,
+      color: "from-emerald-500 to-green-400",
+      percent: Math.round((totalActive / totalUsers) * 100),
+    },
+    {
+      title: "Blocked",
+      value: totalBlocked,
+      icon: Ban,
+      color: "from-red-500 to-rose-400",
+      percent: Math.round((totalBlocked / totalUsers) * 100),
+    },
+    {
+      title: "Graduated",
+      value: graduatedUsers,
+      icon: GraduationCap,
+      color: "from-blue-500 to-cyan-400",
+      percent: Math.round((graduatedUsers / totalUsers) * 100),
+    },
+  ];
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f6f7fb] text-slate-900 dark:bg-slate-950 dark:text-white">
-      {/* FIXED LEFT SIDEBAR */}
       <aside className="fixed left-0 top-0 z-40 hidden h-screen w-64 flex-col justify-between border-r border-slate-200 bg-white px-4 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:flex">
         <div>
           <div className="mb-7 rounded-[22px] bg-gradient-to-br from-indigo-600 to-violet-600 px-5 py-5 text-white shadow-lg shadow-indigo-500/20">
@@ -72,7 +135,6 @@ export default async function AdminUsersPage() {
         </Link>
       </aside>
 
-      {/* RIGHT SCROLLABLE CONTENT */}
       <section className="h-screen overflow-y-auto lg:ml-64">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-5 lg:px-6">
           <div className="mb-4 flex items-center justify-between lg:hidden">
@@ -86,20 +148,108 @@ export default async function AdminUsersPage() {
             </Link>
           </div>
 
-          {/* STATS */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard title="All Users" value={users.length} icon={<Users />} />
-            <StatCard title="Admins" value={totalAdmins} icon={<ShieldCheck />} />
-            <StatCard title="Active" value={totalActive} icon={<CheckCircle2 />} />
-            <StatCard title="Blocked" value={totalBlocked} icon={<Ban />} />
+            {chartData.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex items-center justify-between">
+                    <div
+                      className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${item.color} text-white`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+
+                    <p className="text-3xl font-black">{item.value}</p>
+                  </div>
+
+                  <p className="mt-4 text-sm font-bold text-slate-400">
+                    {item.title}
+                  </p>
+
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div
+                      className={`h-full rounded-full bg-gradient-to-r ${item.color}`}
+                      style={{ width: `${Math.min(item.percent, 100)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </section>
 
-          {/* USERS TABLE */}
+          <section className="mt-4 grid gap-4 xl:grid-cols-[1.25fr_0.75fr]">
+            <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="text-xl font-black">Users Analytics</h2>
+              <p className="mt-1 text-xs font-semibold text-slate-400">
+                Account status, degree and role overview.
+              </p>
+
+              <div className="mt-6 flex h-[260px] items-end justify-center gap-8">
+                {chartData.map((item) => (
+                  <div key={item.title} className="text-center">
+                    <div className="flex h-48 items-end justify-center">
+                      <div
+                        className={`w-20 rounded-t-[26px] bg-gradient-to-t ${item.color}`}
+                        style={{
+                          height: `${Math.max(item.value * 18, 42)}px`,
+                        }}
+                      />
+                    </div>
+
+                    <p className="mt-3 text-sm font-black">{item.title}</p>
+                    <p className="text-xs font-bold text-slate-400">
+                      {item.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="text-xl font-black">Circle Chart</h2>
+
+              <div className="mt-6 grid grid-cols-2 gap-4">
+                <CircleChart
+                  label="Active"
+                  value={totalActive}
+                  percent={Math.round((totalActive / totalUsers) * 100)}
+                  color="text-emerald-500"
+                />
+
+                <CircleChart
+                  label="Blocked"
+                  value={totalBlocked}
+                  percent={Math.round((totalBlocked / totalUsers) * 100)}
+                  color="text-red-500"
+                />
+
+                <CircleChart
+                  label="Degree"
+                  value={graduatedUsers}
+                  percent={Math.round((graduatedUsers / totalUsers) * 100)}
+                  color="text-blue-500"
+                />
+
+                <CircleChart
+                  label="Admins"
+                  value={totalAdmins}
+                  percent={Math.round((totalAdmins / totalUsers) * 100)}
+                  color="text-indigo-500"
+                />
+              </div>
+            </div>
+          </section>
+
           <section className="mt-4 overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
               <h2 className="text-xl font-black">Users Management</h2>
               <p className="mt-1 text-xs font-semibold text-slate-400">
-                Manage alumni accounts, roles and status.
+                View account details and change active or blocked status.
               </p>
             </div>
 
@@ -145,19 +295,27 @@ export default async function AdminUsersPage() {
                       <td className="px-5 py-4">
                         <div className="flex justify-end gap-2">
                           <Link
-                            href={`/profile/${user._id}`}
-                            className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+                            href={`/admin/users/${user._id}`}
+                            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white transition hover:bg-indigo-700"
                           >
+                            <Eye size={14} />
                             View
                           </Link>
 
-                          <button
-                            type="button"
-                            className="flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white transition hover:bg-red-600"
-                          >
-                            <Trash2 size={14} />
-                            Delete
-                          </button>
+                          <form action={updateUserStatus}>
+                            <input type="hidden" name="id" value={String(user._id)} />
+                            <button
+                              name="status"
+                              value={user.isBlocked ? "active" : "blocked"}
+                              className={`rounded-xl px-4 py-2 text-xs font-black text-white transition ${
+                                user.isBlocked
+                                  ? "bg-emerald-500 hover:bg-emerald-600"
+                                  : "bg-red-500 hover:bg-red-600"
+                              }`}
+                            >
+                              {user.isBlocked ? "Unblock" : "Block"}
+                            </button>
+                          </form>
                         </div>
                       </td>
                     </tr>
@@ -166,7 +324,6 @@ export default async function AdminUsersPage() {
               </table>
             </div>
 
-            {/* MOBILE CARDS */}
             <div className="grid gap-3 p-4 lg:hidden">
               {users.map((user) => (
                 <article
@@ -187,19 +344,25 @@ export default async function AdminUsersPage() {
 
                   <div className="mt-4 flex gap-2">
                     <Link
-                      href={`/profile/${user._id}`}
-                      className="flex-1 rounded-xl bg-white px-4 py-2 text-center text-xs font-black text-indigo-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
+                      href={`/admin/users/${user._id}`}
+                      className="flex-1 rounded-xl bg-indigo-600 px-4 py-2 text-center text-xs font-black text-white"
                     >
                       View
                     </Link>
 
-                    <button
-                      type="button"
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white"
-                    >
-                      <Trash2 size={14} />
-                      Delete
-                    </button>
+                    <form action={updateUserStatus} className="flex-1">
+                      <input type="hidden" name="id" value={String(user._id)} />
+
+                      <button
+                        name="status"
+                        value={user.isBlocked ? "active" : "blocked"}
+                        className={`w-full rounded-xl px-4 py-2 text-xs font-black text-white ${
+                          user.isBlocked ? "bg-emerald-500" : "bg-red-500"
+                        }`}
+                      >
+                        {user.isBlocked ? "Unblock" : "Block"}
+                      </button>
+                    </form>
                   </div>
                 </article>
               ))}
@@ -288,6 +451,41 @@ function UserCell({ user }: { user: any }) {
   );
 }
 
+function CircleChart({
+  label,
+  value,
+  percent,
+  color,
+}: {
+  label: string;
+  value: number;
+  percent: number;
+  color: string;
+}) {
+  return (
+    <div className={`rounded-[22px] bg-slate-50 p-4 text-center dark:bg-slate-800 ${color}`}>
+      <div
+        className="mx-auto flex h-24 w-24 items-center justify-center rounded-full"
+        style={{
+          background: `conic-gradient(currentColor ${Math.min(
+            percent,
+            100
+          )}%, #e5e7eb 0)`,
+        }}
+      >
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white dark:bg-slate-900">
+          <span className="text-lg font-black">{percent}%</span>
+        </div>
+      </div>
+
+      <p className="mt-3 text-sm font-black text-slate-900 dark:text-white">
+        {label}
+      </p>
+      <p className="text-xs font-bold text-slate-400">{value} total</p>
+    </div>
+  );
+}
+
 function RoleBadge({ role }: { role: string }) {
   const isAdmin = role === "admin";
 
@@ -325,30 +523,6 @@ function Badge({ children }: { children: React.ReactNode }) {
     <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-800 dark:text-slate-300">
       {children}
     </span>
-  );
-}
-
-function StatCard({
-  title,
-  value,
-  icon,
-}: {
-  title: string;
-  value: number;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
-          {icon}
-        </div>
-
-        <p className="text-3xl font-black">{value}</p>
-      </div>
-
-      <p className="mt-4 text-sm font-bold text-slate-400">{title}</p>
-    </div>
   );
 }
 
