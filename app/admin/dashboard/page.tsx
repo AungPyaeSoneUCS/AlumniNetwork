@@ -70,35 +70,11 @@ export default async function AdminDashboardPage() {
     },
   ];
 
-  const sidebarLinks = [
-    {
-      label: "Dashboard",
-      href: "/admin/dashboard",
-      icon: LayoutDashboard,
-      active: true,
-    },
-    {
-      label: "Users",
-      href: "/admin/users",
-      icon: Users,
-    },
-    {
-      label: "Jobs",
-      href: "/admin/jobs",
-      icon: Briefcase,
-    },
-    {
-      label: "Posts",
-      href: "/admin/posts",
-      icon: Newspaper,
-    },
-  ];
-
   return (
-    <main className="min-h-screen bg-[#eef2f7] p-4 text-slate-950 dark:bg-slate-950 dark:text-white">
-      <div className="mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1600px] gap-5">
+    <main className="h-screen overflow-hidden bg-[#eef2f7] p-4 text-slate-950 dark:bg-slate-950 dark:text-white">
+      <div className="mx-auto flex h-full max-w-[1600px] gap-5 overflow-hidden">
         {/* LEFT ROUNDED SIDEBAR */}
-        <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-[270px] shrink-0 flex-col justify-between rounded-[34px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 lg:flex">
+        <aside className="hidden h-full w-[270px] shrink-0 flex-col justify-between rounded-[34px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 lg:flex">
           <div>
             <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl shadow-indigo-500/25">
               <p className="text-sm font-bold text-white/75">Admin</p>
@@ -106,24 +82,10 @@ export default async function AdminDashboardPage() {
             </div>
 
             <nav className="mt-7 space-y-3">
-              {sidebarLinks.map((item) => {
-                const Icon = item.icon;
-
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className={`flex items-center gap-3 rounded-[22px] px-5 py-4 text-sm font-black transition ${
-                      item.active
-                        ? "bg-slate-950 text-white shadow-xl shadow-slate-900/20 dark:bg-white dark:text-slate-950"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                    {item.label}
-                  </Link>
-                );
-              })}
+              <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text="Dashboard" active />
+              <SideLink href="/admin/users" icon={<Users />} text="Users" />
+              <SideLink href="/admin/jobs" icon={<Briefcase />} text="Jobs" />
+              <SideLink href="/admin/posts" icon={<Newspaper />} text="Posts" />
             </nav>
           </div>
 
@@ -136,9 +98,9 @@ export default async function AdminDashboardPage() {
           </Link>
         </aside>
 
-        {/* RIGHT ROUNDED CONTENT BOX */}
+        {/* RIGHT ROUNDED CONTENT */}
         <section className="min-w-0 flex-1 overflow-hidden rounded-[34px] border border-slate-200 bg-white/80 shadow-2xl shadow-slate-200/70 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-black/30">
-          <div className="h-[calc(100vh-2rem)] overflow-y-auto p-4 sm:p-5 lg:p-6">
+          <div className="h-full overflow-y-auto p-4 sm:p-5 lg:p-6">
             <div className="mb-4 flex items-center justify-between lg:hidden">
               <h1 className="text-xl font-black">Alumni Panel</h1>
 
@@ -308,5 +270,31 @@ export default async function AdminDashboardPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+function SideLink({
+  href,
+  icon,
+  text,
+  active,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  text: string;
+  active?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`flex items-center gap-3 rounded-[22px] px-5 py-4 text-sm font-black transition ${
+        active
+          ? "bg-slate-950 text-white shadow-xl shadow-slate-900/20 dark:bg-white dark:text-slate-950"
+          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+      }`}
+    >
+      <span className="[&_svg]:h-5 [&_svg]:w-5">{icon}</span>
+      {text}
+    </Link>
   );
 }
