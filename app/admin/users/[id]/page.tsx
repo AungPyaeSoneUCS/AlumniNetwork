@@ -259,28 +259,20 @@ export default async function AdminUserDetailsPage({ params }: PageProps) {
               </div>
             </section>
 
-            <section className="mt-5 grid gap-5 xl:grid-cols-3">
-              <Panel title="Skills">
-                <div className="flex flex-wrap gap-2">
-                  {skills.length ? (
-                    skills.map((skill: string, i: number) => (
-                      <Badge key={i}>{skill}</Badge>
-                    ))
-                  ) : (
-                    <EmptyText>No skills added.</EmptyText>
-                  )}
-                </div>
-              </Panel>
-
-              <Panel title="Experiences">
-                <div className="space-y-3">
-                  {experiences.length ? (
-                    experiences.map((item: any, i: number) => (
+            {experiences.length > 0 && (
+              <section className="mt-5">
+                <Panel title="Experiences">
+                  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {experiences.map((item: any, i: number) => (
                       <div
                         key={i}
-                        className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900"
+                        className="rounded-[24px] bg-slate-50 p-5 shadow-inner dark:bg-slate-900"
                       >
-                        <h3 className="font-black">
+                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                          <Briefcase className="h-5 w-5" />
+                        </div>
+
+                        <h3 className="text-lg font-black">
                           {item.position || "Position N/A"}
                         </h3>
 
@@ -288,41 +280,16 @@ export default async function AdminUserDetailsPage({ params }: PageProps) {
                           {item.company || "Company N/A"}
                         </p>
 
-                        <p className="mt-2 text-xs font-bold text-slate-400">
+                        <p className="mt-3 rounded-full bg-white px-3 py-2 text-xs font-black text-slate-500 dark:bg-slate-950 dark:text-slate-300">
                           {item.startDate || "Unknown"} -{" "}
                           {item.isCurrent ? "Current" : item.endDate || "Unknown"}
                         </p>
                       </div>
-                    ))
-                  ) : (
-                    <EmptyText>No experiences added.</EmptyText>
-                  )}
-                </div>
-              </Panel>
-
-              <Panel title="Projects">
-                <div className="space-y-3">
-                  {projects.length ? (
-                    projects.map((item: any, i: number) => (
-                      <div
-                        key={i}
-                        className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900"
-                      >
-                        <h3 className="font-black">
-                          {item.title || item.name || "Project"}
-                        </h3>
-
-                        <p className="mt-1 line-clamp-2 text-sm font-semibold text-slate-400">
-                          {item.description || "No description"}
-                        </p>
-                      </div>
-                    ))
-                  ) : (
-                    <EmptyText>No projects added.</EmptyText>
-                  )}
-                </div>
-              </Panel>
-            </section>
+                    ))}
+                  </div>
+                </Panel>
+              </section>
+            )}
           </div>
         </section>
       </div>
@@ -489,8 +456,4 @@ function Badge({ children }: { children: React.ReactNode }) {
       {children}
     </span>
   );
-}
-
-function EmptyText({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm font-bold text-slate-400">{children}</p>;
 }
