@@ -13,7 +13,12 @@ const PostSchema = z.object({
   category: z
     .enum(["General", "Job", "Event", "Announcement", "Question"])
     .default("General"),
+
+  // old single image support
   image: z.string().optional(),
+
+  // new 1 to 3 photos support
+  images: z.array(z.string()).max(3, "Maximum 3 photos allowed").optional(),
 });
 
 function cleanComment(comment: any) {
@@ -40,11 +45,22 @@ function cleanPost(post: any, currentUserId?: string) {
   const comments = Array.isArray(post?.comments) ? post.comments : [];
   const likes = Array.isArray(post?.likes) ? post.likes.map(String) : [];
 
+  const images = Array.isArray(post?.images)
+    ? post.images.filter(Boolean)
+    : post?.image
+      ? [post.image]
+      : [];
+
   return {
     _id: String(post?._id || ""),
     content: post?.content || "",
     category: post?.category || "General",
-    image: post?.image || "",
+
+    // old support
+    image: post?.image || images[0] || "",
+
+    // new support
+    images,
 
     likes,
     likedByMe: currentUserId ? likes.includes(String(currentUserId)) : false,
@@ -161,11 +177,24 @@ export async function POST(req: Request) {
       );
     }
 
+    const images =
+      parsed.data.images && parsed.data.images.length > 0
+        ? parsed.data.images.slice(0, 3).filter(Boolean)
+        : parsed.data.image
+          ? [parsed.data.image]
+          : [];
+
     const post = await Post.create({
       author: currentUser._id,
       content: parsed.data.content,
       category: parsed.data.category,
-      image: parsed.data.image || "",
+
+      // keep old image field for compatibility
+      image: images[0] || "",
+
+      // new multiple image field
+      images,
+
       likes: [],
       comments: [],
       isEdited: false,

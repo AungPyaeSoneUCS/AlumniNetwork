@@ -19,7 +19,12 @@ const UpdatePostSchema = z.object({
   category: z
     .enum(["General", "Job", "Event", "Announcement", "Question"])
     .default("General"),
+
+  // old single image support
   image: z.string().optional(),
+
+  // new 1 to 3 photos support
+  images: z.array(z.string()).max(3, "Maximum 3 photos allowed").optional(),
 });
 
 function cleanComment(comment: any) {
@@ -46,11 +51,19 @@ function cleanPost(post: any, currentUserId?: string) {
   const comments = Array.isArray(post?.comments) ? post.comments : [];
   const likes = Array.isArray(post?.likes) ? post.likes.map(String) : [];
 
+  const images = Array.isArray(post?.images)
+    ? post.images.filter(Boolean)
+    : post?.image
+      ? [post.image]
+      : [];
+
   return {
     _id: String(post?._id || ""),
     content: post?.content || "",
     category: post?.category || "General",
-    image: post?.image || "",
+
+    image: post?.image || images[0] || "",
+    images,
 
     likes,
     likedByMe: currentUserId ? likes.includes(String(currentUserId)) : false,
@@ -80,7 +93,6 @@ function cleanPost(post: any, currentUserId?: string) {
 export async function PUT(req: Request, { params }: Props) {
   try {
     const { id } = await params;
-
     const session = await auth();
 
     if (!session?.user?.email) {
@@ -125,13 +137,21 @@ export async function PUT(req: Request, { params }: Props) {
       );
     }
 
+    const images =
+      parsed.data.images && parsed.data.images.length > 0
+        ? parsed.data.images.slice(0, 3)
+        : parsed.data.image
+          ? [parsed.data.image]
+          : [];
+
     const updatedPost = await Post.findByIdAndUpdate(
       id,
       {
         $set: {
           content: parsed.data.content,
           category: parsed.data.category,
-          image: parsed.data.image || "",
+          image: images[0] || "",
+          images,
           isEdited: true,
         },
       },
@@ -158,7 +178,6 @@ export async function PUT(req: Request, { params }: Props) {
 export async function DELETE(_req: Request, { params }: Props) {
   try {
     const { id } = await params;
-
     const session = await auth();
 
     if (!session?.user?.email) {

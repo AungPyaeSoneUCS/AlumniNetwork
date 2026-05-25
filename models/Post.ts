@@ -46,9 +46,22 @@ const PostSchema = new Schema(
       index: true,
     },
 
+    // old single image support
     image: {
       type: String,
       default: "",
+    },
+
+    // new multiple images support: 1 to 3 photos
+    images: {
+      type: [String],
+      default: [],
+      validate: {
+        validator(value: string[]) {
+          return value.length <= 3;
+        },
+        message: "Maximum 3 photos allowed",
+      },
     },
 
     likes: {

@@ -1,34 +1,21 @@
-// file: app/posts/page.tsx
+// file: app/feeds/page.tsx
+
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
-  Briefcase,
-  CalendarDays,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
+  Edit,
   Filter,
   Heart,
-  HelpCircle,
-  ImagePlus,
-  Loader2,
-  Megaphone,
   MessageCircle,
-  MoreHorizontal,
-  PenLine,
+  MoreVertical,
   Search,
   Send,
-  UserRound,
+  Trash2,
   X,
 } from "lucide-react";
-
-/* =========================
-   TYPES
-   ========================= */
 
 type Category = "General" | "Job" | "Event" | "Announcement" | "Question";
 
@@ -36,8 +23,7 @@ type Comment = {
   _id: string;
   content: string;
   createdAt?: string;
-  updatedAt?: string;
-  author?: {
+  author: {
     _id: string;
     name: string;
     image?: string;
@@ -55,32 +41,19 @@ type Post = {
   likedByMe?: boolean;
   comments?: Comment[];
   commentsCount?: number;
+  isEdited?: boolean;
   createdAt?: string;
+  updatedAt?: string;
   author: {
     _id: string;
     name: string;
+    email?: string;
     image?: string;
+    department?: string;
+    graduatedYear?: number | null;
   };
+  isOwner?: boolean;
 };
-
-type CurrentUser = {
-  _id?: string;
-  name?: string;
-  image?: string;
-};
-
-type CalendarDay = {
-  label: string;
-  date: string;
-  inMonth: boolean;
-};
-
-/* =========================
-   CONSTANTS
-   ========================= */
-
-const MAX_POST_TEXT_LENGTH = 3000;
-const CROPPED_IMAGE_SIZE = 250;
 
 const categories: Category[] = [
   "General",
@@ -90,83 +63,47 @@ const categories: Category[] = [
   "Question",
 ];
 
-const categoryIcons: Record<Category | "All", React.ReactNode> = {
-  All: <FileText size={18} />,
-  General: <MessageCircle size={18} />,
-  Job: <Briefcase size={18} />,
-  Event: <CalendarDays size={18} />,
-  Announcement: <Megaphone size={18} />,
-  Question: <HelpCircle size={18} />,
-};
-
-/* =========================
-   MAIN PAGE
-   ========================= */
-
 export default function FeedsPage() {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
   const [posts, setPosts] = useState<Post[]>([]);
-  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
-
-  // Loading states
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
-  // Post composer states
+  const [showFilters, setShowFilters] = useState(false);
   const [search, setSearch] = useState("");
+  const [filterCategory, setFilterCategory] = useState("");
+
+  const [composerActive, setComposerActive] = useState(false);
   const [content, setContent] = useState("");
   const [postCategory, setPostCategory] = useState<Category>("General");
 
-  // Photo crop/upload states
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState("");
-
-  // Filter states
-  const [filterCategory, setFilterCategory] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
-  const [calendarMonth, setCalendarMonth] = useState(() => new Date());
-
-  // UI show/hide states
-  const [activePanel, setActivePanel] = useState<"post" | "search" | null>(
-    null
-  );
-  const [showCategories, setShowCategories] = useState(false);
-  const [showCalendar, setShowCalendar] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState<Post | null>(null);
+  const [editContent, setEditContent] = useState("");
+  const [editCategory, setEditCategory] = useState<Category>("General");
 
   useEffect(() => {
-    loadCurrentUser();
-    loadPosts();
+    function handleSearchToggle() {
+      setShowFilters((value) => !value);
+    }
+
+    window.addEventListener("alumni-search-toggle", handleSearchToggle);
+
+    return () => {
+      window.removeEventListener("alumni-search-toggle", handleSearchToggle);
+    };
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (imagePreview) URL.revokeObjectURL(imagePreview);
-    };
-  }, [imagePreview]);
-
-  /* =========================
-     LOAD CURRENT USER
-     ========================= */
-  async function loadCurrentUser() {
-    try {
-      const res = await fetch("/api/me", { cache: "no-store" });
-      if (res.ok) setCurrentUser(await res.json());
-    } catch (error) {
-      console.error("Load user failed:", error);
-    }
-  }
-
-  /* =========================
-     LOAD POSTS
-     ========================= */
   async function loadPosts() {
-    try {
-      setLoading(true);
+    setLoading(true);
 
-      const res = await fetch("/api/posts", { cache: "no-store" });
+    try {
+      const params = new URLSearchParams();
+
+      if (search.trim()) params.set("q", search.trim());
+      if (filterCategory) params.set("category", filterCategory);
+
+      const res = await fetch(`/api/posts?${params.toString()}`, {
+        cache: "no-store",
+      });
 
       if (res.status === 401) {
         window.location.href = "/login";
@@ -183,988 +120,598 @@ export default function FeedsPage() {
     }
   }
 
-  /* =========================
-     TEXT LIMIT 3000
-     ========================= */
-  function handleContentChange(event: React.ChangeEvent<HTMLTextAreaElement>) {
-    const value = event.target.value;
+  useEffect(() => {
+    const timer = setTimeout(loadPosts, 300);
+    return () => clearTimeout(timer);
+  }, [search, filterCategory]);
 
-    if (value.length <= MAX_POST_TEXT_LENGTH) {
-      setContent(value);
-    } else {
-      setContent(value.slice(0, MAX_POST_TEXT_LENGTH));
-    }
-  }
-
-  /* =========================
-     PHOTO SELECT + AUTO CROP 250x250
-     ========================= */
-  async function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-
-    if (!allowedTypes.includes(file.type)) {
-      alert("Only JPG, PNG, WEBP, GIF images are allowed.");
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      alert("Image must be under 5MB.");
-      event.target.value = "";
-      return;
-    }
-
-    try {
-      const croppedFile = await cropImageToSquare(file, CROPPED_IMAGE_SIZE);
-
-      if (imagePreview) URL.revokeObjectURL(imagePreview);
-
-      setImageFile(croppedFile);
-      setImagePreview(URL.createObjectURL(croppedFile));
-    } catch (error) {
-      console.error("Crop image failed:", error);
-      alert("Image crop failed. Please try another image.");
-    } finally {
-      event.target.value = "";
-    }
-  }
-
-  /* =========================
-     REMOVE SELECTED PHOTO
-     ========================= */
-  function removeSelectedImage() {
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-
-    setImageFile(null);
-    setImagePreview("");
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  }
-
-  /* =========================
-     UPLOAD PHOTO TO API
-     ========================= */
-  async function uploadPostImage() {
-    if (!imageFile) return "";
-
-    setUploading(true);
-
-    const formData = new FormData();
-    formData.append("file", imageFile);
-
-    const res = await fetch("/api/posts/upload", {
-      method: "POST",
-      body: formData,
-    });
-
-    if (!res.ok) {
-      const data = await res.json().catch(() => null);
-      throw new Error(data?.error || "Image upload failed");
-    }
-
-    const data: { url?: string } = await res.json();
-    return data.url || "";
-  }
-
-  /* =========================
-     CREATE POST
-     ========================= */
   async function createPost() {
-    if ((!content.trim() && !imageFile) || saving || uploading) return;
+    if (!content.trim() || saving) return;
+
+    setSaving(true);
 
     try {
-      setSaving(true);
-
-      const imageUrl = await uploadPostImage();
-
       const res = await fetch("/api/posts", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          content: content.trim(),
+          content,
           category: postCategory,
-          image: imageUrl,
         }),
       });
 
-      if (!res.ok) throw new Error("Create post failed");
+      if (!res.ok) {
+        const error = await res.json();
+        alert(error.error || "Failed to create post");
+        return;
+      }
 
+      const newPost = await res.json();
+
+      setPosts((prev) => [newPost, ...prev]);
       setContent("");
-      removeSelectedImage();
       setPostCategory("General");
-      setActivePanel(null);
-
-      await loadPosts();
+      setComposerActive(false);
     } catch (error) {
       console.error("Create post failed:", error);
-      alert("Post create failed. Please check upload API and try again.");
+      alert("Failed to create post");
     } finally {
       setSaving(false);
-      setUploading(false);
     }
   }
 
-  /* =========================
-     LIKE POST
-     ========================= */
+  function startEdit(post: Post) {
+    setEditingPost(post);
+    setEditContent(post.content);
+    setEditCategory(post.category || "General");
+  }
+
+  async function updatePost() {
+    if (!editingPost || !editContent.trim() || saving) return;
+
+    setSaving(true);
+
+    try {
+      const res = await fetch(`/api/posts/${editingPost._id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          content: editContent,
+          category: editCategory,
+          image: editingPost.image || "",
+        }),
+      });
+
+      if (!res.ok) {
+        const error = await res.json();
+        alert(error.error || "Failed to update post");
+        return;
+      }
+
+      const updatedPost = await res.json();
+
+      setPosts((prev) =>
+        prev.map((post) => (post._id === updatedPost._id ? updatedPost : post))
+      );
+
+      setEditingPost(null);
+      setEditContent("");
+      setEditCategory("General");
+    } catch (error) {
+      console.error("Update post failed:", error);
+      alert("Failed to update post");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deletePost(postId: string) {
+    if (!confirm("Delete this post?")) return;
+
+    try {
+      const res = await fetch(`/api/posts/${postId}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) {
+        const error = await res.json();
+        alert(error.error || "Failed to delete post");
+        return;
+      }
+
+      setPosts((prev) => prev.filter((post) => post._id !== postId));
+    } catch (error) {
+      console.error("Delete post failed:", error);
+      alert("Failed to delete post");
+    }
+  }
+
   async function toggleLike(postId: string) {
-    if (!currentUser?._id) return;
-
-    const previousPosts = posts;
-
-    setPosts((items) =>
-      items.map((post) => {
-        if (post._id !== postId) return post;
-
-        const liked =
-          post.likedByMe || post.likes?.includes(currentUser._id!) || false;
-
-        const nextLikes = liked
-          ? (post.likes || []).filter((id) => id !== currentUser._id)
-          : [...(post.likes || []), currentUser._id!];
-
-        return {
-          ...post,
-          likedByMe: !liked,
-          likes: nextLikes,
-        };
-      })
-    );
-
     try {
       const res = await fetch(`/api/posts/${postId}/like`, {
         method: "PATCH",
       });
 
-      if (!res.ok) throw new Error("Like failed");
+      if (!res.ok) return;
 
-      const data: {
-        liked: boolean;
-        likes: string[];
-        likesCount: number;
-      } = await res.json();
+      const data = await res.json();
 
-      setPosts((items) =>
-        items.map((post) =>
+      setPosts((prev) =>
+        prev.map((post) =>
           post._id === postId
             ? {
                 ...post,
-                likedByMe: data.liked,
-                likes: data.likes,
+                likes: data.likes || [],
+                likedByMe: Boolean(data.liked),
               }
             : post
         )
       );
     } catch (error) {
       console.error("Like failed:", error);
-      setPosts(previousPosts);
     }
   }
 
-  /* =========================
-     ADD COMMENT
-     ========================= */
-  async function addComment(postId: string, comment: string) {
-    if (!comment.trim()) return;
-
-    const res = await fetch(`/api/posts/${postId}/comments`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ content: comment.trim() }),
-    });
-
-    if (!res.ok) throw new Error("Comment failed");
-
-    const newComment: Comment = await res.json();
-
-    setPosts((items) =>
-      items.map((post) => {
-        if (post._id !== postId) return post;
-
-        const oldComments = post.comments || [];
-
-        return {
-          ...post,
-          comments: [...oldComments, newComment],
-          commentsCount: (post.commentsCount ?? oldComments.length) + 1,
-        };
-      })
+  function updatePostComments(postId: string, comments: Comment[]) {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post._id === postId
+          ? {
+              ...post,
+              comments,
+              commentsCount: comments.length,
+            }
+          : post
+      )
     );
   }
 
-  /* =========================
-     FILTER POSTS
-     ========================= */
-  const filteredPosts = useMemo(() => {
-    return posts.filter((post) => {
-      const keyword = search.toLowerCase();
-
-      const matchesSearch = search
-        ? post.content.toLowerCase().includes(keyword) ||
-          post.author?.name?.toLowerCase().includes(keyword)
-        : true;
-
-      const matchesCategory = filterCategory
-        ? post.category === filterCategory
-        : true;
-
-      const matchesDate = selectedDate
-        ? toDateKey(post.createdAt) === selectedDate
-        : true;
-
-      return matchesSearch && matchesCategory && matchesDate;
-    });
-  }, [posts, search, filterCategory, selectedDate]);
-
-  /* =========================
-     CALENDAR POST DATES
-     ========================= */
-  const postDates = useMemo(() => {
-    const set = new Set<string>();
-
-    posts.forEach((post) => {
-      const key = toDateKey(post.createdAt);
-      if (key) set.add(key);
-    });
-
-    return set;
-  }, [posts]);
-
-  const monthDays = useMemo<CalendarDay[]>(
-    () => buildCalendarDays(calendarMonth),
-    [calendarMonth]
-  );
-
-  const filterPanel = (
-    <FilterPanel
-      activePanel={activePanel}
-      setActivePanel={setActivePanel}
-      filterCategory={filterCategory}
-      setFilterCategory={setFilterCategory}
-      showCategories={showCategories}
-      setShowCategories={setShowCategories}
-      showCalendar={showCalendar}
-      setShowCalendar={setShowCalendar}
-      calendarMonth={calendarMonth}
-      setCalendarMonth={setCalendarMonth}
-      monthDays={monthDays}
-      postDates={postDates}
-      selectedDate={selectedDate}
-      setSelectedDate={setSelectedDate}
-    />
-  );
+  function clearFilters() {
+    setSearch("");
+    setFilterCategory("");
+  }
 
   return (
-    <main className="h-[calc(100vh-70px)] overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50/50 to-teal-50/40">
-      <div className="mx-auto grid h-full max-w-[1800px] grid-cols-1 gap-4 px-3 py-4 sm:px-4 lg:px-6 xl:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="hidden h-full overflow-y-auto xl:block">
-          {filterPanel}
-        </aside>
+    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-5 text-slate-950 sm:px-4 sm:py-8">
+      <GradientBackground />
 
-        <section className="flex h-full min-w-0 flex-col overflow-hidden">
-          <div className="mb-4 flex items-center gap-3 xl:hidden">
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(true)}
-              className="grid h-12 w-12 place-items-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm"
-            >
-              <Filter size={21} />
-            </button>
+      <style>{`
+        @keyframes feedFadeUp {
+          from { opacity: 0; transform: translateY(18px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
 
-            <button
-              type="button"
-              onClick={() =>
-                setActivePanel(activePanel === "post" ? null : "post")
-              }
-              className={`grid h-12 w-12 place-items-center rounded-2xl border ${
-                activePanel === "post"
-                  ? "border-teal-500 bg-teal-600 text-white"
-                  : "border-slate-200 bg-white text-slate-500"
-              }`}
-            >
-              <PenLine size={21} />
-            </button>
+        @keyframes filterDrop {
+          from { opacity: 0; transform: translateY(-14px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
 
-            <button
-              type="button"
-              onClick={() =>
-                setActivePanel(activePanel === "search" ? null : "search")
-              }
-              className={`grid h-12 w-12 place-items-center rounded-2xl border ${
-                activePanel === "search"
-                  ? "border-blue-500 bg-blue-600 text-white"
-                  : "border-slate-200 bg-white text-slate-500"
-              }`}
-            >
-              <Search size={21} />
-            </button>
-          </div>
+        .feed-animate {
+          animation: feedFadeUp 0.42s ease-out both;
+        }
 
-          {activePanel === "post" && (
-            <div className="mb-5 rounded-[28px] border border-white/70 bg-white/95 p-4 shadow-xl shadow-slate-200/60 backdrop-blur sm:rounded-[34px] sm:p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-black text-slate-900">
-                  Create Post
-                </h2>
+        .filter-animate {
+          animation: filterDrop 0.28s ease-out both;
+        }
+      `}</style>
 
-                <button
-                  type="button"
-                  onClick={() => setActivePanel(null)}
-                  className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"
-                >
-                  <X size={18} />
-                </button>
+      <div className="relative z-10 mx-auto w-full max-w-3xl space-y-5">
+        {showFilters && (
+          <div className="filter-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
+
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search posts..."
+                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                />
               </div>
-
-              <div className="flex gap-3 sm:gap-4">
-                <Avatar src={currentUser?.image} name={currentUser?.name} />
-
-                <div className="min-w-0 flex-1">
-                  {/* Post text input with 3000 character limit */}
-                  <textarea
-                    value={content}
-                    maxLength={MAX_POST_TEXT_LENGTH}
-                    onChange={handleContentChange}
-                    placeholder="What do you want to share?"
-                    className="min-h-[150px] w-full resize-none rounded-3xl border border-slate-200 bg-slate-50/80 p-4 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-500/10 sm:min-h-[190px] sm:p-5"
-                  />
-
-                  <div className="mt-2 text-right text-xs font-bold text-slate-400">
-                    {content.length}/{MAX_POST_TEXT_LENGTH}
-                  </div>
-
-                  {/* 250px x 250px cropped photo preview */}
-                  {imagePreview && (
-                    <div className="mt-4">
-                      <div className="relative h-[250px] w-[250px] overflow-hidden rounded-3xl border border-slate-200 bg-slate-100">
-                        <img
-                          src={imagePreview}
-                          alt="Preview"
-                          className="h-full w-full object-cover"
-                        />
-
-                        <button
-                          type="button"
-                          onClick={removeSelectedImage}
-                          className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white"
-                        >
-                          <X size={18} />
-                        </button>
-                      </div>
-
-                      <p className="mt-2 text-xs font-bold text-slate-400">
-                        Cropped automatically to 250px × 250px
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Choose category for new post */}
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {categories.map((category) => (
-                      <button
-                        key={category}
-                        type="button"
-                        onClick={() => setPostCategory(category)}
-                        className={`rounded-full px-4 py-2 text-xs font-black transition ${
-                          postCategory === category
-                            ? "bg-teal-600 text-white"
-                            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                        }`}
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Upload and submit buttons */}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-slate-100 px-4 py-3 text-sm font-black text-slate-700 hover:bg-slate-200">
-                      <ImagePlus size={18} />
-                      {imageFile ? "Change Photo" : "Upload Photo"}
-
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        className="hidden"
-                        onChange={handleImageChange}
-                      />
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={createPost}
-                      disabled={
-                        saving || uploading || (!content.trim() && !imageFile)
-                      }
-                      className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-7 py-3 text-sm font-black text-white shadow-lg shadow-teal-600/20 hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {saving || uploading ? (
-                        <Loader2 className="animate-spin" size={18} />
-                      ) : (
-                        <Send size={18} />
-                      )}
-                      {uploading
-                        ? "Uploading..."
-                        : saving
-                          ? "Posting..."
-                          : "Post"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activePanel === "search" && (
-            <SearchPanel
-              search={search}
-              setSearch={setSearch}
-              setActivePanel={setActivePanel}
-            />
-          )}
-
-          <div className="min-h-0 flex-1 overflow-y-auto pr-0 sm:pr-1">
-            <div className="space-y-5 pb-10">
-              {loading ? (
-                <div className="grid min-h-[450px] place-items-center rounded-[28px] bg-white/90 shadow-sm sm:rounded-[34px]">
-                  <Loader2 className="animate-spin text-teal-600" size={35} />
-                </div>
-              ) : filteredPosts.length === 0 ? (
-                <div className="grid min-h-[450px] place-items-center rounded-[28px] bg-white/90 shadow-sm sm:rounded-[34px]">
-                  <div className="text-center">
-                    <MessageCircle
-                      className="mx-auto mb-3 text-slate-300"
-                      size={45}
-                    />
-                    <h2 className="text-xl font-black text-slate-700">
-                      No posts found
-                    </h2>
-                  </div>
-                </div>
-              ) : (
-                filteredPosts.map((post) => (
-                  <PostCard
-                    key={post._id}
-                    post={post}
-                    currentUser={currentUser}
-                    onLike={toggleLike}
-                    onComment={addComment}
-                  />
-                ))
-              )}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 xl:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen(false)}
-            className="absolute inset-0 bg-slate-950/40"
-          />
-
-          <aside className="absolute left-0 top-0 h-full w-[86%] max-w-[340px] overflow-y-auto bg-white p-4 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-black text-slate-900">Filters</h2>
 
               <button
                 type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-slate-500"
+                onClick={clearFilters}
+                className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
               >
-                <X size={18} />
+                Clear
               </button>
             </div>
 
-            {filterPanel}
-          </aside>
-        </div>
-      )}
-    </main>
-  );
-}
+            <div className="mt-4 flex flex-wrap gap-2">
+              <CategoryButton
+                active={!filterCategory}
+                label="All"
+                onClick={() => setFilterCategory("")}
+              />
 
-/* =========================
-   SEARCH PANEL
-   - Shows search box when user clicks search icon
-   ========================= */
-
-function SearchPanel({
-  search,
-  setSearch,
-  setActivePanel,
-}: {
-  search: string;
-  setSearch: React.Dispatch<React.SetStateAction<string>>;
-  setActivePanel: React.Dispatch<
-    React.SetStateAction<"post" | "search" | null>
-  >;
-}) {
-  return (
-    <div className="mb-5 rounded-[28px] border border-white/70 bg-white/95 p-4 shadow-xl shadow-slate-200/60 backdrop-blur sm:rounded-[34px] sm:p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-black text-slate-900">Search Posts</h2>
-
-        <button
-          type="button"
-          onClick={() => setActivePanel(null)}
-          className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"
-        >
-          <X size={18} />
-        </button>
-      </div>
-
-      <div className="relative">
-        <Search
-          className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400"
-          size={20}
-        />
-
-        <input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search posts or author..."
-          className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50/80 pl-14 pr-4 text-sm font-semibold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
-        />
-      </div>
-    </div>
-  );
-}
-
-/* =========================
-   FILTER PANEL
-   - Left sidebar on desktop
-   - Drawer panel on mobile
-   - Contains Post icon, Search icon, Categories, Calendar
-   ========================= */
-
-function FilterPanel({
-  activePanel,
-  setActivePanel,
-  filterCategory,
-  setFilterCategory,
-  showCategories,
-  setShowCategories,
-  showCalendar,
-  setShowCalendar,
-  calendarMonth,
-  setCalendarMonth,
-  monthDays,
-  postDates,
-  selectedDate,
-  setSelectedDate,
-}: {
-  activePanel: "post" | "search" | null;
-  setActivePanel: React.Dispatch<
-    React.SetStateAction<"post" | "search" | null>
-  >;
-  filterCategory: string;
-  setFilterCategory: React.Dispatch<React.SetStateAction<string>>;
-  showCategories: boolean;
-  setShowCategories: React.Dispatch<React.SetStateAction<boolean>>;
-  showCalendar: boolean;
-  setShowCalendar: React.Dispatch<React.SetStateAction<boolean>>;
-  calendarMonth: Date;
-  setCalendarMonth: React.Dispatch<React.SetStateAction<Date>>;
-  monthDays: CalendarDay[];
-  postDates: Set<string>;
-  selectedDate: string;
-  setSelectedDate: React.Dispatch<React.SetStateAction<string>>;
-}) {
-  return (
-    <div className="rounded-[34px] border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/60 backdrop-blur">
-      {/* Top action icons: Post and Search */}
-      <div className="mb-5 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() =>
-            setActivePanel(activePanel === "post" ? null : "post")
-          }
-          className={`grid h-12 w-12 place-items-center rounded-2xl border transition ${
-            activePanel === "post"
-              ? "border-teal-500 bg-teal-600 text-white shadow-lg shadow-teal-500/25"
-              : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-          }`}
-          title="Create Post"
-        >
-          <PenLine size={21} />
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            setActivePanel(activePanel === "search" ? null : "search")
-          }
-          className={`grid h-12 w-12 place-items-center rounded-2xl border transition ${
-            activePanel === "search"
-              ? "border-blue-500 bg-blue-600 text-white shadow-lg shadow-blue-500/25"
-              : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-          }`}
-          title="Search Posts"
-        >
-          <Search size={21} />
-        </button>
-      </div>
-
-      {/* Categories show/hide section */}
-      <CollapseButton
-        icon={<FileText size={18} className="text-teal-600" />}
-        label="Categories"
-        open={showCategories}
-        onClick={() => setShowCategories(!showCategories)}
-      />
-
-      {showCategories && (
-        <div className="mt-3 space-y-3">
-          <CategoryButton
-            active={!filterCategory}
-            icon={categoryIcons.All}
-            label="All Posts"
-            onClick={() => setFilterCategory("")}
-          />
-
-          {categories.map((category) => (
-            <CategoryButton
-              key={category}
-              active={filterCategory === category}
-              icon={categoryIcons[category]}
-              label={category}
-              onClick={() => setFilterCategory(category)}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Calendar show/hide section */}
-      <div className="mt-5 border-t border-slate-100 pt-5">
-        <CollapseButton
-          icon={<CalendarDays size={18} className="text-blue-600" />}
-          label="Calendar"
-          open={showCalendar}
-          onClick={() => setShowCalendar(!showCalendar)}
-        />
-
-        {showCalendar && (
-          <div className="mt-4">
-            <CalendarFilter
-              month={calendarMonth}
-              days={monthDays}
-              postDates={postDates}
-              selectedDate={selectedDate}
-              onPrevious={() =>
-                setCalendarMonth(
-                  new Date(
-                    calendarMonth.getFullYear(),
-                    calendarMonth.getMonth() - 1,
-                    1
-                  )
-                )
-              }
-              onNext={() =>
-                setCalendarMonth(
-                  new Date(
-                    calendarMonth.getFullYear(),
-                    calendarMonth.getMonth() + 1,
-                    1
-                  )
-                )
-              }
-              onSelectDate={(date: string) =>
-                setSelectedDate(selectedDate === date ? "" : date)
-              }
-            />
+              {categories.map((item) => (
+                <CategoryButton
+                  key={item}
+                  active={filterCategory === item}
+                  label={item}
+                  onClick={() => setFilterCategory(item)}
+                />
+              ))}
+            </div>
           </div>
         )}
+
+        <div className="feed-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
+          <textarea
+            value={content}
+            onFocus={() => setComposerActive(true)}
+            onChange={(event) => {
+              setContent(event.target.value);
+              setComposerActive(true);
+            }}
+            rows={composerActive || content ? 5 : 1}
+            placeholder="Share an update with alumni..."
+            className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition-all duration-300 placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+          />
+
+          {(composerActive || content) && (
+            <div className="filter-animate mt-4 flex flex-col gap-3 sm:flex-row">
+              <select
+                value={postCategory}
+                onChange={(event) =>
+                  setPostCategory(event.target.value as Category)
+                }
+                className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:w-48"
+              >
+                {categories.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={createPost}
+                disabled={!content.trim() || saving}
+                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Send size={18} />
+                {saving ? "Posting..." : "Post"}
+              </button>
+
+              {!content && (
+                <button
+                  type="button"
+                  onClick={() => setComposerActive(false)}
+                  className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-500 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {loading ? (
+          <EmptyState text="Loading posts..." />
+        ) : posts.length === 0 ? (
+          <EmptyState
+            text="No posts found"
+            subText="Create a post or try another search."
+          />
+        ) : (
+          posts.map((post, index) => (
+            <PostCard
+              key={post._id}
+              post={post}
+              index={index}
+              onEdit={startEdit}
+              onDelete={deletePost}
+              onLike={toggleLike}
+              onCommentsChange={updatePostComments}
+            />
+          ))
+        )}
       </div>
-    </div>
+
+      {editingPost && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-2xl rounded-[2rem] border border-white/70 bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-2xl font-black text-slate-950">
+                Edit Post
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => setEditingPost(null)}
+                className="rounded-xl bg-slate-100 p-2 text-slate-500 transition hover:bg-slate-200"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              <textarea
+                value={editContent}
+                onChange={(event) => setEditContent(event.target.value)}
+                rows={6}
+                className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              />
+
+              <select
+                value={editCategory}
+                onChange={(event) =>
+                  setEditCategory(event.target.value as Category)
+                }
+                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              >
+                {categories.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={updatePost}
+                disabled={!editContent.trim() || saving}
+                className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
-
-/* =========================
-   COLLAPSE BUTTON
-   - Reusable show/hide button for Categories and Calendar
-   ========================= */
-
-function CollapseButton({
-  icon,
-  label,
-  open,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  open: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center justify-between rounded-2xl bg-slate-50 px-4 py-4 text-sm font-black text-slate-800 hover:bg-slate-100"
-    >
-      <span className="flex items-center gap-2">
-        {icon}
-        {label}
-      </span>
-
-      <span className="flex items-center gap-1 text-xs text-slate-400">
-        {open ? "Hide" : "Show"}
-
-        <ChevronDown
-          size={16}
-          className={`transition ${open ? "rotate-180" : ""}`}
-        />
-      </span>
-    </button>
-  );
-}
-
-/* =========================
-   CATEGORY BUTTON
-   - Filter posts by category
-   ========================= */
-
-function CategoryButton({
-  active,
-  icon,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex w-full items-center gap-4 rounded-2xl px-4 py-4 text-sm font-black transition ${
-        active
-          ? "bg-teal-50 text-teal-700 ring-1 ring-teal-200"
-          : "text-slate-700 hover:bg-slate-50"
-      }`}
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
-}
-
-
-/* =========================
-   POST CARD
-   - Shows each post
-   - Image is displayed as 250px x 250px
-   - Text shows 5 lines first
-   - Read more / Show less button
-   - Like and Comment actions
-   ========================= */
 
 function PostCard({
   post,
-  currentUser,
+  index,
+  onEdit,
+  onDelete,
   onLike,
-  onComment,
+  onCommentsChange,
 }: {
   post: Post;
-  currentUser: CurrentUser | null;
-  onLike: (postId: string) => void;
-  onComment: (postId: string, comment: string) => Promise<void>;
+  index: number;
+  onEdit: (post: Post) => void;
+  onDelete: (id: string) => void;
+  onLike: (id: string) => void;
+  onCommentsChange: (postId: string, comments: Comment[]) => void;
 }) {
-  const [commentOpen, setCommentOpen] = useState(false);
-  const [comment, setComment] = useState("");
-  const [commentSaving, setCommentSaving] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [commentText, setCommentText] = useState("");
+  const [commenting, setCommenting] = useState(false);
 
-  const liked =
-    !!post.likedByMe ||
-    (!!currentUser?._id && !!post.likes?.includes(currentUser._id));
+  const [localComments, setLocalComments] = useState<Comment[]>(
+    post.comments || []
+  );
 
-  const comments = post.comments || [];
-  const commentsCount = post.commentsCount ?? comments.length;
+  useEffect(() => {
+    setLocalComments(post.comments || []);
+  }, [post.comments]);
 
-  const contentLineCount = post.content
-    ? post.content.split(/\r\n|\r|\n/).length
-    : 0;
-
-  const shouldShowReadMore =
-    post.content.length > 260 || contentLineCount > 5;
+  const needsReadMore = post.content.length > 420;
+  const liked = Boolean(post.likedByMe);
+  const commentsCount = localComments.length || post.commentsCount || 0;
 
   async function submitComment() {
-    if (!comment.trim() || commentSaving) return;
+    if (!commentText.trim() || commenting) return;
+
+    setCommenting(true);
 
     try {
-      setCommentSaving(true);
-      await onComment(post._id, comment);
-      setComment("");
-      setCommentOpen(true);
+      const res = await fetch(`/api/posts/${post._id}/comments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          content: commentText,
+        }),
+      });
+
+      if (!res.ok) {
+        const error = await res.json();
+        alert(error.error || "Failed to comment");
+        return;
+      }
+
+      const newComment = await res.json();
+      const nextComments = [...localComments, newComment];
+
+      setLocalComments(nextComments);
+      onCommentsChange(post._id, nextComments);
+      setCommentText("");
+      setShowComments(true);
     } catch (error) {
       console.error("Comment failed:", error);
+      alert("Failed to comment");
     } finally {
-      setCommentSaving(false);
+      setCommenting(false);
     }
   }
 
   return (
-    <article className="overflow-hidden rounded-[28px] border border-white/70 bg-white/95 shadow-xl shadow-slate-200/50 sm:rounded-[34px]">
-      {/* Post header and text */}
-      <div className="p-4 sm:p-6">
-        <div className="flex gap-3 sm:gap-4">
-          <Avatar src={post.author?.image} name={post.author?.name} />
+    <article
+      className="feed-animate overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/90 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
+      style={{ animationDelay: `${Math.min(index, 12) * 55}ms` }}
+    >
+      <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+
+      <div className="p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <Image
+            src={post.author?.image || "/avatar.png"}
+            alt={post.author?.name || "Alumni"}
+            width={52}
+            height={52}
+            className="h-[52px] w-[52px] rounded-2xl object-cover"
+          />
 
           <div className="min-w-0 flex-1">
-            {/* Author info */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate font-black text-slate-900">
-                  {post.author?.name || "Unknown User"}
-                </h3>
+            <h2 className="break-words text-base font-black text-slate-950">
+              {post.author?.name || "Unknown Alumni"}
+            </h2>
 
-                <p className="text-xs font-semibold text-slate-400 sm:text-sm">
-                  {formatTime(post.createdAt)} • {post.category}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-100"
-              >
-                <MoreHorizontal size={20} />
-              </button>
-            </div>
-
-            {/* Post text: show 5 lines first */}
-            <p
-              className={`mt-5 whitespace-pre-wrap text-sm font-medium leading-7 text-slate-800 sm:text-[15px] sm:leading-8 ${
-                expanded ? "" : "line-clamp-5"
-              }`}
-            >
-              {post.content}
+            <p className="mt-0.5 line-clamp-1 text-xs font-bold text-slate-500">
+              {post.author?.department || "Alumni"}
+              {post.author?.graduatedYear
+                ? ` • ${post.author.graduatedYear}`
+                : ""}
             </p>
 
-            {shouldShowReadMore && (
+            <p className="mt-0.5 text-xs font-bold text-slate-400">
+              {formatDate(post.createdAt)}
+              {post.isEdited ? " • Edited" : ""}
+            </p>
+          </div>
+
+          <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+            {post.category}
+          </span>
+
+          {post.isOwner && (
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => setExpanded(!expanded)}
-                className="mt-2 text-sm font-black text-teal-600 hover:text-teal-700"
+                onClick={() => setMenuOpen((value) => !value)}
+                className="rounded-xl p-2 text-slate-500 transition hover:bg-[#F8FFFF] hover:text-[#008B8B]"
               >
-                {expanded ? "Show less" : "Read more"}
+                <MoreVertical size={18} />
               </button>
-            )}
-          </div>
-        </div>
-      </div>
 
-      {/* Post image: already cropped to 250x250 before upload */}
-      {post.image && (
-        <div className="px-4 pb-5 sm:px-6">
-          <div className="relative h-[250px] w-[250px] overflow-hidden rounded-3xl border border-slate-200 bg-slate-100">
-            <Image
-              src={post.image}
-              alt="post image"
-              fill
-              className="object-cover"
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Like and comment counts */}
-      <div className="px-4 pb-5 sm:px-6">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3 text-sm font-semibold text-slate-400">
-          <span>{post.likes?.length || 0} likes</span>
-          <span>{commentsCount} comments</span>
-        </div>
-
-        {/* Action buttons */}
-        <div className="grid grid-cols-2 gap-2 pt-3">
-          <button
-            type="button"
-            onClick={() => onLike(post._id)}
-            className={`inline-flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-black transition ${
-              liked
-                ? "bg-rose-50 text-rose-600"
-                : "text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            <Heart size={18} className={liked ? "fill-current" : ""} />
-            {liked ? "Liked" : "Like"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setCommentOpen(!commentOpen)}
-            className="inline-flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-black text-slate-600 hover:bg-slate-50"
-          >
-            <MessageCircle size={18} />
-            Comment
-          </button>
-        </div>
-
-        {/* Comment input and comment list */}
-        {commentOpen && (
-          <div className="mt-4 border-t border-slate-100 pt-4">
-            <div className="flex gap-3">
-              <Avatar src={currentUser?.image} name={currentUser?.name} />
-
-              <div className="flex-1">
-                <textarea
-                  value={comment}
-                  maxLength={1000}
-                  onChange={(event) => setComment(event.target.value)}
-                  placeholder="Write a comment..."
-                  className="min-h-20 w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold outline-none focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10"
-                />
-
-                <div className="mt-3 flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-400">
-                    {comment.length}/1000
-                  </span>
+              {menuOpen && (
+                <div className="absolute right-0 top-10 z-20 w-36 overflow-hidden rounded-2xl border border-[#25C9C8]/20 bg-white shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onEdit(post);
+                    }}
+                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-slate-700 hover:bg-[#F8FFFF]"
+                  >
+                    <Edit size={15} />
+                    Edit
+                  </button>
 
                   <button
                     type="button"
-                    onClick={submitComment}
-                    disabled={!comment.trim() || commentSaving}
-                    className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2.5 text-sm font-black text-white disabled:opacity-50"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onDelete(post._id);
+                    }}
+                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-red-500 hover:bg-red-50"
                   >
-                    {commentSaving ? (
-                      <Loader2 size={16} className="animate-spin" />
-                    ) : (
-                      <Send size={16} />
-                    )}
-                    Send
+                    <Trash2 size={15} />
+                    Delete
                   </button>
                 </div>
-              </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <p
+          className={`mt-5 whitespace-pre-line break-words text-sm font-bold leading-7 text-slate-700 sm:text-base ${
+            expanded ? "" : "line-clamp-5"
+          }`}
+        >
+          {post.content}
+        </p>
+
+        {needsReadMore && (
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="mt-2 text-sm font-black text-[#008B8B] hover:underline"
+          >
+            {expanded ? "Show less" : "Read more"}
+          </button>
+        )}
+
+        <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[#25C9C8]/20 pt-4">
+          <ActionButton
+            active={liked}
+            icon={
+              <Heart
+                size={18}
+                className={liked ? "fill-rose-500 text-rose-500" : ""}
+              />
+            }
+            label={`${post.likes?.length || 0}`}
+            onClick={() => onLike(post._id)}
+          />
+
+          <ActionButton
+            active={showComments}
+            icon={<MessageCircle size={18} />}
+            label={`${commentsCount}`}
+            onClick={() => setShowComments((value) => !value)}
+          />
+        </div>
+
+        {showComments && (
+          <div className="mt-4 space-y-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3">
+            <div className="flex gap-2">
+              <input
+                value={commentText}
+                onChange={(event) => setCommentText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") submitComment();
+                }}
+                placeholder="Write a comment..."
+                className="min-w-0 flex-1 rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+              />
+
+              <button
+                type="button"
+                onClick={submitComment}
+                disabled={!commentText.trim() || commenting}
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] font-black text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Send size={17} />
+              </button>
             </div>
 
-            {comments.length > 0 && (
-              <div className="mt-5 space-y-3">
-                {comments.map((item) => (
-                  <div key={item._id} className="flex gap-3">
-                    <Avatar src={item.author?.image} name={item.author?.name} />
+            {localComments.length === 0 ? (
+              <p className="px-2 text-sm font-bold text-slate-500">
+                No comments yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {localComments.map((comment) => (
+                  <div key={comment._id} className="flex items-start gap-3">
+                    <Image
+                      src={comment.author.image || "/avatar.png"}
+                      alt={comment.author.name || "Alumni"}
+                      width={36}
+                      height={36}
+                      className="h-9 w-9 rounded-xl object-cover"
+                    />
 
-                    <div className="rounded-2xl bg-slate-50 px-4 py-3">
-                      <p className="text-sm font-black text-slate-800">
-                        {item.author?.name || "User"}
-                      </p>
+                    <div className="min-w-0 flex-1 rounded-2xl bg-white px-4 py-3 shadow-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-black text-slate-900">
+                          {comment.author.name || "Unknown Alumni"}
+                        </p>
 
-                      <p className="mt-1 whitespace-pre-wrap text-sm font-medium leading-6 text-slate-700">
-                        {item.content}
+                        <span className="text-xs font-bold text-slate-400">
+                          {formatDate(comment.createdAt)}
+                        </span>
+                      </div>
+
+                      <p className="mt-1 whitespace-pre-line break-words text-sm font-bold leading-6 text-slate-600">
+                        {comment.content}
                       </p>
                     </div>
                   </div>
@@ -1178,281 +725,89 @@ function PostCard({
   );
 }
 
-/* =========================
-   CALENDAR FILTER
-   - Select date to filter posts
-   ========================= */
-
-function CalendarFilter({
-  month,
-  days,
-  postDates,
-  selectedDate,
-  onPrevious,
-  onNext,
-  onSelectDate,
+function CategoryButton({
+  active,
+  label,
+  onClick,
 }: {
-  month: Date;
-  days: CalendarDay[];
-  postDates: Set<string>;
-  selectedDate: string;
-  onPrevious: () => void;
-  onNext: () => void;
-  onSelectDate: (date: string) => void;
+  active: boolean;
+  label: string;
+  onClick: () => void;
 }) {
   return (
-    <div>
-      {/* Calendar month navigation */}
-      <div className="mb-4 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onPrevious}
-          className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 hover:bg-slate-200"
-        >
-          <ChevronLeft size={18} />
-        </button>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-full px-4 py-2 text-xs font-black transition ${
+        active
+          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
+          : "bg-[#F8FFFF] text-[#008B8B] ring-1 ring-[#25C9C8]/30 hover:bg-white"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
 
-        <h3 className="text-sm font-black text-slate-900">
-          {month.toLocaleDateString("en-US", {
-            month: "long",
-            year: "numeric",
-          })}
-        </h3>
+function ActionButton({
+  icon,
+  label,
+  active,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  active?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-black transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md ${
+        active
+          ? "bg-[#94EFEE]/70 text-[#008B8B]"
+          : "bg-[#F8FFFF] text-slate-600 hover:text-[#008B8B]"
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
 
-        <button
-          type="button"
-          onClick={onNext}
-          className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 hover:bg-slate-200"
-        >
-          <ChevronRight size={18} />
-        </button>
-      </div>
+function EmptyState({ text, subText }: { text: string; subText?: string }) {
+  return (
+    <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
+      <Filter className="mx-auto text-[#008B8B]" size={34} />
 
-      {/* Day names */}
-      <div className="grid grid-cols-7 gap-1 text-center text-xs font-black text-slate-400">
-        {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
-          <div key={day} className="py-2">
-            {day}
-          </div>
-        ))}
-      </div>
+      <h2 className="mt-4 text-xl font-black text-slate-950">{text}</h2>
 
-      {/* Calendar dates */}
-      <div className="grid grid-cols-7 gap-1">
-        {days.map((day) => {
-          const hasPost = postDates.has(day.date);
-          const active = selectedDate === day.date;
-
-          return (
-            <button
-              key={day.date}
-              type="button"
-              onClick={() => onSelectDate(day.date)}
-              className={`relative grid h-10 place-items-center rounded-full text-sm font-black transition ${
-                active
-                  ? "bg-teal-600 text-white"
-                  : day.inMonth
-                    ? "text-slate-700 hover:bg-slate-100"
-                    : "text-slate-300"
-              }`}
-            >
-              {day.label}
-
-              {hasPost && (
-                <span
-                  className={`absolute bottom-1 h-1.5 w-1.5 rounded-full ${
-                    active ? "bg-white" : "bg-teal-500"
-                  }`}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Clear selected date */}
-      {selectedDate && (
-        <button
-          type="button"
-          onClick={() => onSelectDate(selectedDate)}
-          className="mt-4 w-full rounded-2xl bg-slate-100 py-3 text-sm font-black text-slate-700 hover:bg-slate-200"
-        >
-          Clear Date Filter
-        </button>
+      {subText && (
+        <p className="mt-2 text-sm font-bold text-slate-500">{subText}</p>
       )}
     </div>
   );
 }
 
-/* =========================
-   AVATAR
-   - User profile image fallback
-   ========================= */
-
-function Avatar({
-  src,
-  name,
-}: {
-  src?: string;
-  name?: string;
-}) {
-  return (
-    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-200 ring-4 ring-white sm:h-12 sm:w-12">
-      {src ? (
-        <Image
-          src={src}
-          alt={name || "user"}
-          fill
-          className="object-cover"
-        />
-      ) : (
-        <div className="grid h-full w-full place-items-center text-slate-400">
-          <UserRound size={22} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* =========================
-   IMAGE CROP HELPER
-   - Crops selected image to 250x250 square using canvas
-   - Upload API receives already-cropped file
-   ========================= */
-
-function cropImageToSquare(file: File, size: number): Promise<File> {
-  return new Promise((resolve, reject) => {
-    const image = new window.Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    image.onload = () => {
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d");
-
-      if (!context) {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error("Canvas is not supported."));
-        return;
-      }
-
-      canvas.width = size;
-      canvas.height = size;
-
-      const sourceSize = Math.min(image.width, image.height);
-      const sourceX = (image.width - sourceSize) / 2;
-      const sourceY = (image.height - sourceSize) / 2;
-
-      context.drawImage(
-        image,
-        sourceX,
-        sourceY,
-        sourceSize,
-        sourceSize,
-        0,
-        0,
-        size,
-        size
-      );
-
-      canvas.toBlob(
-        (blob) => {
-          URL.revokeObjectURL(objectUrl);
-
-          if (!blob) {
-            reject(new Error("Image crop failed."));
-            return;
-          }
-
-          const croppedFile = new File(
-            [blob],
-            `cropped-${Date.now()}.webp`,
-            {
-              type: "image/webp",
-              lastModified: Date.now(),
-            }
-          );
-
-          resolve(croppedFile);
-        },
-        "image/webp",
-        0.9
-      );
-    };
-
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("Image load failed."));
-    };
-
-    image.src = objectUrl;
-  });
-}
-
-/* =========================
-   DATE KEY HELPER
-   - Converts date to YYYY-MM-DD for calendar filter
-   ========================= */
-
-function toDateKey(value?: string) {
+function formatDate(value?: string) {
   if (!value) return "";
 
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return "";
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-/* =========================
-   BUILD CALENDAR DAYS
-   - Creates 42 calendar cells for month view
-   ========================= */
-
-function buildCalendarDays(month: Date): CalendarDay[] {
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-
-  const firstDay = new Date(year, monthIndex, 1);
-
-  const startDate = new Date(
-    year,
-    monthIndex,
-    1 - firstDay.getDay()
-  );
-
-  return Array.from({ length: 42 }, (_, index) => {
-    const date = new Date(startDate);
-
-    date.setDate(startDate.getDate() + index);
-
-    return {
-      label: String(date.getDate()),
-      date: toDateKey(date.toISOString()),
-      inMonth: date.getMonth() === monthIndex,
-    };
-  });
-}
-
-/* =========================
-   FORMAT TIME
-   - Shows post created date
-   ========================= */
-
-function formatTime(value?: string) {
-  if (!value) return "Just now";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return "Just now";
-
-  return date.toLocaleDateString("en-US", {
+  return new Date(value).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    year: "numeric",
   });
+}
+
+function GradientBackground() {
+  return (
+    <>
+      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
+      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
+      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
+      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8]" />
+    </>
+  );
 }
