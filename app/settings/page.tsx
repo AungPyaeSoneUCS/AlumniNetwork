@@ -3,27 +3,38 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
-  FaBriefcase,
-  FaEnvelope,
+  Briefcase,
+  CheckCircle2,
+  Eye,
+  GraduationCap,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  UserRound,
+} from "lucide-react";
+import {
   FaFacebook,
   FaGithub,
-  FaGlobe,
   FaInstagram,
   FaLinkedin,
-  FaLocationDot,
-  FaPhone,
   FaTelegram,
   FaTiktok,
-  FaUpload,
   FaWhatsapp,
   FaXTwitter,
   FaYoutube,
 } from "react-icons/fa6";
 import { SiLine } from "react-icons/si";
 
+import ImageUploadEditor from "@/components/image-upload-editor";
 import { useI18n } from "@/components/providers";
 
 type Degree = "" | "B.C.Sc" | "B.C.Tech" | "M.C.Sc" | "M.C.Tech" | "D.C.Sc" | "M.I.Sc" | "Ph.D";
@@ -74,39 +85,12 @@ type ProfileData = {
   };
 };
 
-const degrees: Degree[] = [
-  "",
-  "B.C.Sc",
-  "B.C.Tech",
-  "M.C.Sc",
-  "M.C.Tech",
-  "D.C.Sc",
-  "M.I.Sc",
-  "Ph.D",
-];
-
-const employmentTypes = [
-  "",
-  "Full-Time",
-  "Part-Time",
-  "Freelance",
-  "Internship",
-  "Contract",
-  "Remote",
-  "Hybrid",
-  "Temporary",
-  "Volunteer",
-  "Self-Employed",
-];
+const degrees: Degree[] = ["", "B.C.Sc", "B.C.Tech", "M.C.Sc", "M.C.Tech", "D.C.Sc", "M.I.Sc", "Ph.D"];
+const employmentTypes = ["", "Full-Time", "Part-Time", "Freelance", "Internship", "Contract", "Remote", "Hybrid", "Temporary", "Volunteer", "Self-Employed"];
 
 function buildSalaryOptions() {
   const options = ["", "Under 300,000"];
-
-  for (let start = 300000; start < 10000000; start += 200000) {
-    const end = start + 200000;
-    options.push(`${start.toLocaleString()} - ${end.toLocaleString()}`);
-  }
-
+  for (let start = 300000; start < 10000000; start += 200000) options.push(`${start.toLocaleString()} - ${(start + 200000).toLocaleString()}`);
   options.push("Upper 10,000,000");
   return options;
 }
@@ -127,15 +111,15 @@ const socialPrefixes = {
 
 const text = {
   en: {
-    title: "Profile Settings",
-    subtitle: "Update your public alumni profile information.",
+    title: "Edit Profile",
+    subtitle: "Build a Facebook-style alumni profile that looks good for visitors and connections.",
     loading: "Loading profile...",
     saveSuccess: "Profile updated successfully.",
     saveFailed: "Failed to save profile.",
-    photoUploadFailed: "Photo upload failed.",
     saving: "Saving...",
-    saveChanges: "Save Changes",
-    uploadPhoto: "Upload Photo",
+    saveChanges: "Save Profile",
+    viewProfile: "View Profile",
+    publicPreview: "Public preview",
     profileInfo: "Profile Information",
     contactInfo: "Contact Information",
     workExperience: "Work Experience",
@@ -146,7 +130,7 @@ const text = {
     degree: "Degree",
     selectDegree: "Select degree",
     bio: "Bio",
-    bioPlaceholder: "Tell alumni about yourself...",
+    bioPlaceholder: "Tell alumni about your story, current work, and goals...",
     phone: "Phone",
     address: "Address",
     company: "Company",
@@ -175,17 +159,16 @@ const text = {
     x: "X",
     whatsapp: "WhatsApp",
   },
-
   mm: {
-    title: "ပရိုဖိုင် ဆက်တင်များ",
-    subtitle: "သင့် public alumni profile အချက်အလက်များကို ပြင်ဆင်ပါ။",
+    title: "ပရိုဖိုင် ပြင်ဆင်မည်",
+    subtitle: "Facebook profile ပုံစံနဲ့ ကြည့်လို့ကောင်းတဲ့ alumni profile တစ်ခု ပြင်ဆင်ပါ။",
     loading: "ပရိုဖိုင် ဖွင့်နေသည်...",
     saveSuccess: "ပရိုဖိုင် ပြင်ဆင်ပြီးပါပြီ။",
     saveFailed: "ပရိုဖိုင် သိမ်းဆည်းမှု မအောင်မြင်ပါ။",
-    photoUploadFailed: "ပရိုဖိုင်ပုံ တင်၍မရပါ။",
     saving: "သိမ်းနေသည်...",
-    saveChanges: "ပြောင်းလဲမှု သိမ်းမည်",
-    uploadPhoto: "ပုံတင်မည်",
+    saveChanges: "ပရိုဖိုင် သိမ်းမည်",
+    viewProfile: "ပရိုဖိုင် ကြည့်မည်",
+    publicPreview: "Public preview",
     profileInfo: "ပရိုဖိုင် အချက်အလက်",
     contactInfo: "ဆက်သွယ်ရန် အချက်အလက်",
     workExperience: "အလုပ်အတွေ့အကြုံ",
@@ -196,7 +179,7 @@ const text = {
     degree: "Degree",
     selectDegree: "Degree ရွေးမည်",
     bio: "Bio",
-    bioPlaceholder: "သင့်အကြောင်း ရေးပါ...",
+    bioPlaceholder: "သင့်အကြောင်း၊ လက်ရှိအလုပ်နဲ့ ရည်မှန်းချက်များ ရေးပါ...",
     phone: "ဖုန်း",
     address: "လိပ်စာ",
     company: "ကုမ္ပဏီ",
@@ -234,230 +217,68 @@ const emptyProfile: ProfileData = {
   bio: "",
   graduatedYear: "",
   department: "",
-  contactInfo: {
-    phone: "",
-    email: "",
-    address: "",
-    company: "",
-    position: "",
-  },
+  contactInfo: { phone: "", email: "", address: "", company: "", position: "" },
   experiences: [],
-  socialLinks: {
-    facebook: "",
-    telegram: "",
-    instagram: "",
-    youtube: "",
-    linkedin: "",
-    github: "",
-    tiktok: "",
-    viber: "",
-    line: "",
-    x: "",
-    whatsapp: "",
-  },
+  socialLinks: { facebook: "", telegram: "", instagram: "", youtube: "", linkedin: "", github: "", tiktok: "", viber: "", line: "", x: "", whatsapp: "" },
 };
 
 export default function SettingsPage() {
   const { lang } = useI18n();
-  const currentLang = lang === "mm" ? "mm" : "en";
-  const t = text[currentLang];
-
-  const fileRef = useRef<HTMLInputElement | null>(null);
+  const t = text[lang === "mm" ? "mm" : "en"];
   const salaryOptions = useMemo(() => buildSalaryOptions(), []);
-
   const currentYear = new Date().getFullYear();
-  const yearOptions = useMemo(() => {
-    const years = [];
-    for (let year = currentYear; year >= 2000; year--) {
-      years.push(year);
-    }
-    return years;
-  }, [currentYear]);
+  const yearOptions = useMemo(() => Array.from({ length: currentYear - 1999 }, (_, i) => currentYear - i), [currentYear]);
 
   const [form, setForm] = useState<ProfileData>(emptyProfile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadProfile();
-  }, []);
+  useEffect(() => { loadProfile(); }, []);
 
   async function loadProfile() {
     setLoading(true);
-
     try {
       const res = await fetch("/api/me", { cache: "no-store" });
-
-      if (res.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-
+      if (res.status === 401) { window.location.href = "/login"; return; }
       if (!res.ok) throw new Error("Failed");
-
       const data = await res.json();
-
       setForm({
         ...emptyProfile,
         ...data,
         graduatedYear: data.graduatedYear || "",
-        contactInfo: {
-          ...emptyProfile.contactInfo,
-          ...data.contactInfo,
-        },
+        contactInfo: { ...emptyProfile.contactInfo, ...data.contactInfo },
         experiences: Array.isArray(data.experiences) ? data.experiences : [],
-        socialLinks: {
-          ...emptyProfile.socialLinks,
-          ...data.socialLinks,
-        },
+        socialLinks: { ...emptyProfile.socialLinks, ...data.socialLinks },
       });
-    } catch {
-      setError(t.saveFailed);
-    } finally {
-      setLoading(false);
-    }
+    } catch { setError(t.saveFailed); } finally { setLoading(false); }
   }
 
-  function updateField<K extends keyof ProfileData>(
-    key: K,
-    value: ProfileData[K]
-  ) {
-    setForm((prev) => ({
-      ...prev,
-      [key]: value,
-    }));
-  }
-
-  function updateContactField(
-    key: keyof NonNullable<ProfileData["contactInfo"]>,
-    value: string
-  ) {
-    setForm((prev) => ({
-      ...prev,
-      contactInfo: {
-        ...prev.contactInfo,
-        [key]: value,
-      },
-    }));
-  }
-
-  function updateSocialField(
-    key: keyof NonNullable<ProfileData["socialLinks"]>,
-    value: string
-  ) {
-    setForm((prev) => ({
-      ...prev,
-      socialLinks: {
-        ...prev.socialLinks,
-        [key]: cleanUsername(value),
-      },
-    }));
-  }
-
-  function addExperience() {
-    setForm((prev) => ({
-      ...prev,
-      experiences: [
-        ...(prev.experiences || []),
-        {
-          company: "",
-          position: "",
-          employmentType: "",
-          location: "",
-          phone: "",
-          email: "",
-          salary: "",
-          website: "",
-          startDate: "",
-          endDate: "",
-          isCurrent: false,
-          description: "",
-        },
-      ],
-    }));
-  }
-
-  function removeExperience(index: number) {
-    setForm((prev) => ({
-      ...prev,
-      experiences: (prev.experiences || []).filter((_, item) => item !== index),
-    }));
-  }
-
-  function updateExperience(
-    index: number,
-    key: keyof Experience,
-    value: string | boolean
-  ) {
+  function updateField<K extends keyof ProfileData>(key: K, value: ProfileData[K]) { setForm((prev) => ({ ...prev, [key]: value })); }
+  function updateContactField(key: keyof NonNullable<ProfileData["contactInfo"]>, value: string) { setForm((prev) => ({ ...prev, contactInfo: { ...prev.contactInfo, [key]: value } })); }
+  function updateSocialField(key: keyof NonNullable<ProfileData["socialLinks"]>, value: string) { setForm((prev) => ({ ...prev, socialLinks: { ...prev.socialLinks, [key]: cleanUsername(value) } })); }
+  function addExperience() { setForm((prev) => ({ ...prev, experiences: [...(prev.experiences || []), { company: "", position: "", employmentType: "", location: "", phone: "", email: "", salary: "", website: "", startDate: "", endDate: "", isCurrent: false, description: "" }] })); }
+  function removeExperience(index: number) { setForm((prev) => ({ ...prev, experiences: (prev.experiences || []).filter((_, item) => item !== index) })); }
+  function updateExperience(index: number, key: keyof Experience, value: string | boolean) {
     setForm((prev) => {
       const experiences = [...(prev.experiences || [])];
-
-      experiences[index] = {
-        ...experiences[index],
-        [key]: value,
-      };
-
-      if (key === "isCurrent" && value === true) {
-        experiences[index].endDate = "";
-      }
-
-      return {
-        ...prev,
-        experiences,
-      };
+      experiences[index] = { ...experiences[index], [key]: value };
+      if (key === "isCurrent" && value === true) experiences[index].endDate = "";
+      return { ...prev, experiences };
     });
-  }
-
-  async function uploadPhoto(file?: File) {
-    if (!file) return;
-
-    setUploading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload/profile-photo", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error("Upload failed");
-
-      const data = await res.json();
-      updateField("image", data.image || data.url || "");
-    } catch {
-      setError(t.photoUploadFailed);
-    } finally {
-      setUploading(false);
-
-      if (fileRef.current) {
-        fileRef.current.value = "";
-      }
-    }
   }
 
   async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    setSaving(true);
-    setMessage("");
-    setError("");
-
+    setSaving(true); setMessage(""); setError("");
     try {
       const payload = {
         name: form.name || "",
         image: form.image || "",
         bio: form.bio || "",
-        graduatedYear:
-          form.graduatedYear === "" ? null : Number(form.graduatedYear),
+        graduatedYear: form.graduatedYear === "" ? null : Number(form.graduatedYear),
         department: form.department || "",
-
         contactInfo: {
           phone: form.contactInfo?.phone || "",
           email: form.contactInfo?.email || "",
@@ -465,7 +286,6 @@ export default function SettingsPage() {
           company: form.contactInfo?.company || "",
           position: form.contactInfo?.position || "",
         },
-
         experiences: (form.experiences || []).map((item) => ({
           company: item.company || "",
           position: item.position || "",
@@ -480,660 +300,140 @@ export default function SettingsPage() {
           isCurrent: Boolean(item.isCurrent),
           description: item.description || "",
         })),
-
-        socialLinks: {
-          facebook: cleanUsername(form.socialLinks?.facebook || ""),
-          telegram: cleanUsername(form.socialLinks?.telegram || ""),
-          instagram: cleanUsername(form.socialLinks?.instagram || ""),
-          youtube: cleanUsername(form.socialLinks?.youtube || ""),
-          linkedin: cleanUsername(form.socialLinks?.linkedin || ""),
-          github: cleanUsername(form.socialLinks?.github || ""),
-          tiktok: cleanUsername(form.socialLinks?.tiktok || ""),
-          viber: cleanUsername(form.socialLinks?.viber || ""),
-          line: cleanUsername(form.socialLinks?.line || ""),
-          x: cleanUsername(form.socialLinks?.x || ""),
-          whatsapp: cleanUsername(form.socialLinks?.whatsapp || ""),
-        },
-
+        socialLinks: Object.fromEntries(Object.entries(form.socialLinks || {}).map(([key, value]) => [key, cleanUsername(String(value || ""))])),
         isProfilePublic: true,
         profileVisibility: "public",
       };
 
-      const res = await fetch("/api/me", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
+      const res = await fetch("/api/me", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!res.ok) throw new Error("Failed");
-
       const updated = await res.json();
-
-      setForm({
-        ...emptyProfile,
-        ...updated,
-        graduatedYear: updated.graduatedYear || "",
-        contactInfo: {
-          ...emptyProfile.contactInfo,
-          ...updated.contactInfo,
-        },
-        experiences: Array.isArray(updated.experiences)
-          ? updated.experiences
-          : [],
-        socialLinks: {
-          ...emptyProfile.socialLinks,
-          ...updated.socialLinks,
-        },
-      });
-
+      setForm({ ...emptyProfile, ...updated, graduatedYear: updated.graduatedYear || "", contactInfo: { ...emptyProfile.contactInfo, ...updated.contactInfo }, experiences: Array.isArray(updated.experiences) ? updated.experiences : [], socialLinks: { ...emptyProfile.socialLinks, ...updated.socialLinks } });
       setMessage(t.saveSuccess);
-    } catch {
-      setError(t.saveFailed);
-    } finally {
-      setSaving(false);
-    }
+    } catch { setError(t.saveFailed); } finally { setSaving(false); }
   }
 
   if (loading) {
-    return (
-      <section className="mm relative flex min-h-screen items-center justify-center overflow-hidden bg-[#94EFEE] px-4 py-10">
-        <GradientBackground />
-        <div className="relative z-10 rounded-[2rem] border border-white/60 bg-white/85 p-8 text-center shadow-xl backdrop-blur-xl">
-          <p className="text-xl font-black text-[#008B8B]">{t.loading}</p>
-        </div>
-      </section>
-    );
+    return <section className="mm flex min-h-screen items-center justify-center bg-[#94EFEE] px-4"><div className="rounded-[2rem] bg-white/90 p-8 shadow-xl"><Loader2 className="mx-auto mb-3 animate-spin text-[#008B8B]" /><p className="font-black text-[#008B8B]">{t.loading}</p></div></section>;
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
-      <GradientBackground />
+    <section className="mm min-h-screen bg-[#94EFEE] px-3 py-5 text-slate-950 sm:px-5 lg:px-8">
+      <form onSubmit={saveProfile} className="mx-auto max-w-6xl">
+        <div className="overflow-hidden rounded-[28px] border border-white/70 bg-white shadow-2xl">
+          <div className="relative h-44 bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] sm:h-56">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.55),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.28),transparent_30%)]" />
+            <div className="absolute right-5 top-5 rounded-full bg-white/20 px-4 py-2 text-xs font-black uppercase tracking-widest text-white backdrop-blur">UCSH Alumni</div>
+          </div>
 
-      <form
-        onSubmit={saveProfile}
-        className="relative z-10 mx-auto w-full max-w-6xl"
-      >
-        <div className="mb-6 overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/85 shadow-2xl backdrop-blur-xl sm:rounded-[2.5rem]">
-          <div className="grid lg:grid-cols-[0.8fr_1.2fr]">
-            <div className="flex items-center justify-center bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] p-6">
-              <div className="text-center">
-                <Image
-                  src={form.image || "/avatar.png"}
-                  alt={form.name || "Profile"}
-                  width={150}
-                  height={150}
-                  className="mx-auto h-[130px] w-[130px] rounded-[2rem] border-4 border-white object-cover shadow-2xl sm:h-[150px] sm:w-[150px]"
-                />
+          <div className="px-4 pb-5 sm:px-7">
+            <div className="-mt-16 flex flex-col gap-4 sm:-mt-20 sm:flex-row sm:items-end sm:justify-between">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                <Image src={form.image || "/avatar.png"} alt={form.name || "Profile"} width={168} height={168} className="h-36 w-36 rounded-full border-4 border-white bg-slate-100 object-cover shadow-2xl sm:h-40 sm:w-40" />
+                <div className="pb-2">
+                  <h1 className="break-words text-3xl font-black tracking-tight sm:text-5xl">{form.name || t.title}</h1>
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-sm font-bold text-slate-500">
+                    <span>{form.department || t.selectDegree}</span><span>•</span><span>{form.graduatedYear || t.graduatedYear}</span><span>•</span><span>{form.contactInfo?.position || t.position}</span>
+                  </p>
+                </div>
+              </div>
 
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(event) => uploadPhoto(event.target.files?.[0])}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  disabled={uploading}
-                  className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 font-black text-[#008B8B] shadow-lg transition hover:-translate-y-1 disabled:opacity-60"
-                >
-                  <FaUpload />
-                  {uploading ? t.loading : t.uploadPhoto}
-                </button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Link href={form._id ? `/profile/${form._id}` : "/profile"} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-100 px-5 py-3 text-sm font-black text-slate-800 transition hover:bg-slate-200"><Eye size={17} />{t.viewProfile}</Link>
+                <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:bg-[#007777] disabled:opacity-60">{saving ? <Loader2 size={17} className="animate-spin" /> : <Save size={17} />}{saving ? t.saving : t.saveChanges}</button>
               </div>
             </div>
 
-            <div className="p-5 sm:p-8 lg:p-10">
-              <span className="inline-flex rounded-full border border-[#25C9C8]/40 bg-[#F8FFFF] px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#008B8B] shadow-md sm:text-xs">
-                UCSH Alumni Network
-              </span>
-
-              <h1 className="mt-5 break-words text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
-                {t.title}
-              </h1>
-
-              <p className="mt-4 text-sm font-bold leading-7 text-slate-700 sm:text-base">
-                {t.subtitle}
-              </p>
-
-              {message && (
-                <p className="mt-5 rounded-2xl bg-emerald-100 px-4 py-3 font-bold text-emerald-700">
-                  {message}
-                </p>
-              )}
-
-              {error && (
-                <p className="mt-5 rounded-2xl bg-red-100 px-4 py-3 font-bold text-red-700">
-                  {error}
-                </p>
-              )}
-            </div>
+            {(message || error) && <div className={`mt-5 flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-black ${message ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{message ? <CheckCircle2 size={18} /> : <Sparkles size={18} />}{message || error}</div>}
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            <Section title={t.profileInfo}>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  label={t.fullName}
-                  value={form.name || ""}
-                  onChange={(value) => updateField("name", value)}
-                />
+        <div className="mt-6 grid gap-6 lg:grid-cols-[360px_1fr]">
+          <aside className="space-y-6">
+            <ImageUploadEditor image={form.image || ""} onChange={(url) => updateField("image", url)} uploadUrl="/api/upload/profile-photo" />
+            <PreviewCard t={t} form={form} />
+            <button type="submit" disabled={saving} className="sticky bottom-4 hidden w-full items-center justify-center gap-2 rounded-2xl bg-[#008B8B] px-6 py-4 text-lg font-black text-white shadow-2xl transition hover:-translate-y-0.5 hover:bg-[#007777] disabled:opacity-60 lg:flex">{saving ? <Loader2 className="animate-spin" /> : <Save />}{saving ? t.saving : t.saveChanges}</button>
+          </aside>
 
+          <main className="space-y-6">
+            <Section title={t.profileInfo} icon={<UserRound />}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input label={t.fullName} value={form.name || ""} onChange={(value) => updateField("name", value)} />
                 <Input label={t.email} value={form.email || ""} disabled />
-
-                <div>
-                  <Label>{t.graduatedYear}</Label>
-                  <select
-                    value={form.graduatedYear || ""}
-                    onChange={(event) =>
-                      updateField(
-                        "graduatedYear",
-                        event.target.value ? Number(event.target.value) : ""
-                      )
-                    }
-                    className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                  >
-                    <option value="">{t.graduatedYear}</option>
-                    {yearOptions.map((year) => (
-                      <option key={year} value={year}>
-                        {year}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <Label>{t.degree}</Label>
-                  <select
-                    value={form.department || ""}
-                    onChange={(event) =>
-                      updateField("department", event.target.value as Degree)
-                    }
-                    className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                  >
-                    {degrees.map((degree) => (
-                      <option key={degree || "empty"} value={degree}>
-                        {degree || t.selectDegree}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <Label>{t.bio}</Label>
-                  <textarea
-                    value={form.bio || ""}
-                    onChange={(event) => updateField("bio", event.target.value)}
-                    placeholder={t.bioPlaceholder}
-                    rows={5}
-                    className="w-full resize-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                  />
-                </div>
+                <Select label={t.graduatedYear} value={String(form.graduatedYear || "")} onChange={(value) => updateField("graduatedYear", value ? Number(value) : "")} options={["", ...yearOptions.map(String)]} placeholder={t.graduatedYear} />
+                <Select label={t.degree} value={form.department || ""} onChange={(value) => updateField("department", value as Degree)} options={degrees} placeholder={t.selectDegree} />
+                <div className="sm:col-span-2"><Label>{t.bio}</Label><textarea value={form.bio || ""} onChange={(event) => updateField("bio", event.target.value)} placeholder={t.bioPlaceholder} rows={5} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 resize-none" /></div>
               </div>
             </Section>
 
-            <Section title={t.contactInfo}>
+            <Section title={t.contactInfo} icon={<Phone />}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  icon={<FaPhone />}
-                  label={t.phone}
-                  value={form.contactInfo?.phone || ""}
-                  onChange={(value) => updateContactField("phone", value)}
-                />
-
-                <Input
-                  icon={<FaEnvelope />}
-                  label={t.email}
-                  value={form.contactInfo?.email || ""}
-                  onChange={(value) => updateContactField("email", value)}
-                />
-
-                <Input
-                  icon={<FaLocationDot />}
-                  label={t.address}
-                  value={form.contactInfo?.address || ""}
-                  onChange={(value) => updateContactField("address", value)}
-                />
-
-                <Input
-                  icon={<FaBriefcase />}
-                  label={t.company}
-                  value={form.contactInfo?.company || ""}
-                  onChange={(value) => updateContactField("company", value)}
-                />
-
-                <Input
-                  icon={<FaBriefcase />}
-                  label={t.position}
-                  value={form.contactInfo?.position || ""}
-                  onChange={(value) => updateContactField("position", value)}
-                />
+                <Input icon={<Phone size={17} />} label={t.phone} value={form.contactInfo?.phone || ""} onChange={(value) => updateContactField("phone", value)} />
+                <Input icon={<Mail size={17} />} label={t.email} value={form.contactInfo?.email || ""} onChange={(value) => updateContactField("email", value)} />
+                <Input icon={<MapPin size={17} />} label={t.address} value={form.contactInfo?.address || ""} onChange={(value) => updateContactField("address", value)} />
+                <Input icon={<Briefcase size={17} />} label={t.company} value={form.contactInfo?.company || ""} onChange={(value) => updateContactField("company", value)} />
+                <Input icon={<GraduationCap size={17} />} label={t.position} value={form.contactInfo?.position || ""} onChange={(value) => updateContactField("position", value)} />
               </div>
             </Section>
 
-            <Section title={t.workExperience}>
+            <Section title={t.workExperience} icon={<Briefcase />} action={<button type="button" onClick={addExperience} className="inline-flex items-center gap-2 rounded-2xl bg-[#008B8B] px-4 py-2 text-sm font-black text-white"><Plus size={16} />{t.addExperience}</button>}>
               <div className="space-y-5">
                 {(form.experiences || []).map((experience, index) => (
-                  <div
-                    key={index}
-                    className="rounded-[2rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm"
-                  >
-                    <div className="mb-4 flex items-center justify-between gap-3">
-                      <h3 className="font-black text-slate-900">
-                        {t.workExperience} {index + 1}
-                      </h3>
-
-                      <button
-                        type="button"
-                        onClick={() => removeExperience(index)}
-                        className="rounded-xl bg-red-100 px-3 py-2 text-sm font-black text-red-600"
-                      >
-                        {t.remove}
-                      </button>
-                    </div>
-
+                  <div key={index} className="rounded-[24px] border border-slate-200 bg-slate-50 p-4">
+                    <div className="mb-4 flex items-center justify-between gap-3"><h3 className="font-black">{t.workExperience} {index + 1}</h3><button type="button" onClick={() => removeExperience(index)} className="inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-black text-red-600"><Trash2 size={15} />{t.remove}</button></div>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <Input
-                        label={t.company}
-                        value={experience.company || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "company", value)
-                        }
-                      />
-
-                      <Input
-                        label={t.position}
-                        value={experience.position || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "position", value)
-                        }
-                      />
-
-                      <div>
-                        <Label>{t.employmentType}</Label>
-                        <select
-                          value={experience.employmentType || ""}
-                          onChange={(event) =>
-                            updateExperience(
-                              index,
-                              "employmentType",
-                              event.target.value
-                            )
-                          }
-                          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                        >
-                          {employmentTypes.map((type) => (
-                            <option key={type || "empty"} value={type}>
-                              {type || t.employmentType}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <Input
-                        label={t.location}
-                        value={experience.location || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "location", value)
-                        }
-                      />
-
-                      <Input
-                        icon={<FaPhone />}
-                        label={t.companyPhone}
-                        value={experience.phone || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "phone", value)
-                        }
-                      />
-
-                      <Input
-                        icon={<FaEnvelope />}
-                        label={t.companyMail}
-                        value={experience.email || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "email", value)
-                        }
-                      />
-
-                      <div>
-                        <Label>{t.salary}</Label>
-                        <select
-                          value={experience.salary || ""}
-                          onChange={(event) =>
-                            updateExperience(index, "salary", event.target.value)
-                          }
-                          className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                        >
-                          {salaryOptions.map((salary) => (
-                            <option key={salary || "empty"} value={salary}>
-                              {salary || t.salary}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <Input
-                        icon={<FaGlobe />}
-                        label={t.website}
-                        value={experience.website || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "website", value)
-                        }
-                      />
-
-                      <Input
-                        label={t.startDate}
-                        type="month"
-                        value={experience.startDate || ""}
-                        onChange={(value) =>
-                          updateExperience(index, "startDate", value)
-                        }
-                      />
-
-                      <Input
-                        label={t.endDate}
-                        type="month"
-                        value={experience.endDate || ""}
-                        disabled={Boolean(experience.isCurrent)}
-                        onChange={(value) =>
-                          updateExperience(index, "endDate", value)
-                        }
-                      />
-
-                      <label className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 font-bold text-slate-700 sm:col-span-2">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(experience.isCurrent)}
-                          onChange={(event) =>
-                            updateExperience(
-                              index,
-                              "isCurrent",
-                              event.target.checked
-                            )
-                          }
-                        />
-                        {t.currentJob}
-                      </label>
-
-                      <div className="sm:col-span-2">
-                        <Label>{t.description}</Label>
-                        <textarea
-                          value={experience.description || ""}
-                          onChange={(event) =>
-                            updateExperience(
-                              index,
-                              "description",
-                              event.target.value
-                            )
-                          }
-                          rows={4}
-                          className="w-full resize-none rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 font-bold outline-none focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                        />
-                      </div>
+                      <Input label={t.company} value={experience.company || ""} onChange={(value) => updateExperience(index, "company", value)} />
+                      <Input label={t.position} value={experience.position || ""} onChange={(value) => updateExperience(index, "position", value)} />
+                      <Select label={t.employmentType} value={experience.employmentType || ""} onChange={(value) => updateExperience(index, "employmentType", value)} options={employmentTypes} placeholder={t.employmentType} />
+                      <Input label={t.location} value={experience.location || ""} onChange={(value) => updateExperience(index, "location", value)} />
+                      <Input label={t.companyPhone} value={experience.phone || ""} onChange={(value) => updateExperience(index, "phone", value)} />
+                      <Input label={t.companyMail} value={experience.email || ""} onChange={(value) => updateExperience(index, "email", value)} />
+                      <Select label={t.salary} value={experience.salary || ""} onChange={(value) => updateExperience(index, "salary", value)} options={salaryOptions} placeholder={t.salary} />
+                      <Input label={t.website} value={experience.website || ""} onChange={(value) => updateExperience(index, "website", value)} />
+                      <Input label={t.startDate} type="month" value={experience.startDate || ""} onChange={(value) => updateExperience(index, "startDate", value)} />
+                      <Input label={t.endDate} type="month" value={experience.endDate || ""} disabled={Boolean(experience.isCurrent)} onChange={(value) => updateExperience(index, "endDate", value)} />
+                      <label className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 font-bold text-slate-700 sm:col-span-2"><input type="checkbox" checked={Boolean(experience.isCurrent)} onChange={(event) => updateExperience(index, "isCurrent", event.target.checked)} className="h-4 w-4 accent-[#008B8B]" />{t.currentJob}</label>
+                      <div className="sm:col-span-2"><Label>{t.description}</Label><textarea value={experience.description || ""} onChange={(event) => updateExperience(index, "description", event.target.value)} rows={4} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 resize-none bg-white" /></div>
                     </div>
                   </div>
                 ))}
-
-                <button
-                  type="button"
-                  onClick={addExperience}
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 font-black text-[#008B8B] shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-                >
-                  + {t.addExperience}
-                </button>
-              </div>
-            </Section>
-          </div>
-
-          <aside className="space-y-6">
-            <Section title={t.socialLinks}>
-              <div className="space-y-4">
-                <SocialInput
-                  icon={<FaFacebook />}
-                  label={t.facebook}
-                  prefix={socialPrefixes.facebook}
-                  value={form.socialLinks?.facebook || ""}
-                  onChange={(value) => updateSocialField("facebook", value)}
-                />
-
-                <SocialInput
-                  icon={<FaTelegram />}
-                  label={t.telegram}
-                  prefix={socialPrefixes.telegram}
-                  value={form.socialLinks?.telegram || ""}
-                  onChange={(value) => updateSocialField("telegram", value)}
-                />
-
-                <SocialInput
-                  icon={<FaInstagram />}
-                  label={t.instagram}
-                  prefix={socialPrefixes.instagram}
-                  value={form.socialLinks?.instagram || ""}
-                  onChange={(value) => updateSocialField("instagram", value)}
-                />
-
-                <SocialInput
-                  icon={<FaYoutube />}
-                  label={t.youtube}
-                  prefix={socialPrefixes.youtube}
-                  value={form.socialLinks?.youtube || ""}
-                  onChange={(value) => updateSocialField("youtube", value)}
-                />
-
-                <SocialInput
-                  icon={<FaLinkedin />}
-                  label={t.linkedin}
-                  prefix={socialPrefixes.linkedin}
-                  value={form.socialLinks?.linkedin || ""}
-                  onChange={(value) => updateSocialField("linkedin", value)}
-                />
-
-                <SocialInput
-                  icon={<FaGithub />}
-                  label={t.github}
-                  prefix={socialPrefixes.github}
-                  value={form.socialLinks?.github || ""}
-                  onChange={(value) => updateSocialField("github", value)}
-                />
-
-                <SocialInput
-                  icon={<FaTiktok />}
-                  label={t.tiktok}
-                  prefix={socialPrefixes.tiktok}
-                  value={form.socialLinks?.tiktok || ""}
-                  onChange={(value) => updateSocialField("tiktok", value)}
-                />
-
-                <SocialInput
-                  icon={<FaPhone />}
-                  label={t.viber}
-                  prefix={socialPrefixes.viber}
-                  value={form.socialLinks?.viber || ""}
-                  onChange={(value) => updateSocialField("viber", value)}
-                />
-
-                <SocialInput
-                  icon={<SiLine />}
-                  label={t.line}
-                  prefix={socialPrefixes.line}
-                  value={form.socialLinks?.line || ""}
-                  onChange={(value) => updateSocialField("line", value)}
-                />
-
-                <SocialInput
-                  icon={<FaXTwitter />}
-                  label={t.x}
-                  prefix={socialPrefixes.x}
-                  value={form.socialLinks?.x || ""}
-                  onChange={(value) => updateSocialField("x", value)}
-                />
-
-                <SocialInput
-                  icon={<FaWhatsapp />}
-                  label={t.whatsapp}
-                  prefix={socialPrefixes.whatsapp}
-                  value={form.socialLinks?.whatsapp || ""}
-                  onChange={(value) => updateSocialField("whatsapp", value)}
-                />
+                {(form.experiences || []).length === 0 && <button type="button" onClick={addExperience} className="w-full rounded-2xl border-2 border-dashed border-[#25C9C8]/50 bg-[#F8FFFF] px-5 py-8 font-black text-[#008B8B]">+ {t.addExperience}</button>}
               </div>
             </Section>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="sticky bottom-4 w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-6 py-4 text-lg font-black text-white shadow-2xl transition hover:-translate-y-1 disabled:opacity-60"
-            >
-              {saving ? t.saving : t.saveChanges}
-            </button>
-          </aside>
+            <Section title={t.socialLinks} icon={<Sparkles />}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <SocialInput icon={<FaFacebook />} label={t.facebook} prefix={socialPrefixes.facebook} value={form.socialLinks?.facebook || ""} onChange={(v) => updateSocialField("facebook", v)} />
+                <SocialInput icon={<FaTelegram />} label={t.telegram} prefix={socialPrefixes.telegram} value={form.socialLinks?.telegram || ""} onChange={(v) => updateSocialField("telegram", v)} />
+                <SocialInput icon={<FaLinkedin />} label={t.linkedin} prefix={socialPrefixes.linkedin} value={form.socialLinks?.linkedin || ""} onChange={(v) => updateSocialField("linkedin", v)} />
+                <SocialInput icon={<FaGithub />} label={t.github} prefix={socialPrefixes.github} value={form.socialLinks?.github || ""} onChange={(v) => updateSocialField("github", v)} />
+                <SocialInput icon={<FaInstagram />} label={t.instagram} prefix={socialPrefixes.instagram} value={form.socialLinks?.instagram || ""} onChange={(v) => updateSocialField("instagram", v)} />
+                <SocialInput icon={<FaYoutube />} label={t.youtube} prefix={socialPrefixes.youtube} value={form.socialLinks?.youtube || ""} onChange={(v) => updateSocialField("youtube", v)} />
+                <SocialInput icon={<FaTiktok />} label={t.tiktok} prefix={socialPrefixes.tiktok} value={form.socialLinks?.tiktok || ""} onChange={(v) => updateSocialField("tiktok", v)} />
+                <SocialInput icon={<SiLine />} label={t.line} prefix={socialPrefixes.line} value={form.socialLinks?.line || ""} onChange={(v) => updateSocialField("line", v)} />
+                <SocialInput icon={<FaXTwitter />} label={t.x} prefix={socialPrefixes.x} value={form.socialLinks?.x || ""} onChange={(v) => updateSocialField("x", v)} />
+                <SocialInput icon={<FaWhatsapp />} label={t.whatsapp} prefix={socialPrefixes.whatsapp} value={form.socialLinks?.whatsapp || ""} onChange={(v) => updateSocialField("whatsapp", v)} />
+              </div>
+            </Section>
+          </main>
         </div>
       </form>
     </section>
   );
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <details className="group rounded-[1.5rem] border border-white/60 bg-white/90 p-5 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-6">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
-        <h2 className="break-words text-2xl font-black text-slate-950">
-          {title}
-        </h2>
-
-        <span className="rounded-2xl bg-[#94EFEE]/70 px-4 py-2 text-sm font-black text-[#008B8B] transition group-open:rotate-180">
-          ↓
-        </span>
-      </summary>
-
-      <div className="mt-5">{children}</div>
-    </details>
-  );
+function PreviewCard({ t, form }: { t: (typeof text)["en"]; form: ProfileData }) {
+  return <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm"><p className="mb-4 text-xs font-black uppercase tracking-widest text-[#008B8B]">{t.publicPreview}</p><div className="flex gap-3"><Image src={form.image || "/avatar.png"} alt="Preview" width={56} height={56} className="h-14 w-14 rounded-full object-cover" /><div><h3 className="font-black">{form.name || t.fullName}</h3><p className="text-sm font-bold text-slate-500">{form.contactInfo?.position || t.position}</p></div></div><p className="mt-4 line-clamp-4 text-sm font-semibold leading-6 text-slate-600">{form.bio || t.bioPlaceholder}</p></div>;
 }
 
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <label className="mb-2 block text-sm font-black uppercase tracking-wider text-slate-500">
-      {children}
-    </label>
-  );
+function Section({ title, icon, action, children }: { title: string; icon: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
+  return <section className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6"><div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#94EFEE]/60 text-[#008B8B]">{icon}</span><h2 className="text-xl font-black sm:text-2xl">{title}</h2></div>{action}</div>{children}</section>;
 }
-
-function Input({
-  label,
-  value,
-  onChange,
-  type = "text",
-  disabled = false,
-  icon,
-}: {
-  label: string;
-  value: string;
-  onChange?: (value: string) => void;
-  type?: string;
-  disabled?: boolean;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <div>
-      <Label>{label}</Label>
-
-      <div className="relative">
-        {icon && (
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#008B8B]">
-            {icon}
-          </span>
-        )}
-
-        <input
-          type={type}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange?.(event.target.value)}
-          className={`w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 ${
-            icon ? "pl-11" : ""
-          }`}
-        />
-      </div>
-    </div>
-  );
-}
-
-function SocialInput({
-  label,
-  prefix,
-  value,
-  onChange,
-  icon,
-}: {
-  label: string;
-  prefix: string;
-  value: string;
-  onChange: (value: string) => void;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div>
-      <Label>{label}</Label>
-
-      <div className="flex overflow-hidden rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] focus-within:border-[#00BFC4] focus-within:ring-4 focus-within:ring-[#00BFC4]/10">
-        <span className="flex items-center gap-2 border-r border-[#25C9C8]/20 bg-white px-3 text-xs font-black text-[#008B8B]">
-          {icon}
-          <span className="hidden sm:inline">{prefix}</span>
-        </span>
-
-        <input
-          type="text"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="username only"
-          className="min-w-0 flex-1 bg-transparent px-4 py-3 font-bold outline-none"
-        />
-      </div>
-    </div>
-  );
-}
+function Label({ children }: { children: React.ReactNode }) { return <label className="mb-2 block text-xs font-black uppercase tracking-wider text-slate-500">{children}</label>; }
+function Input({ label, value, onChange, type = "text", disabled = false, icon }: { label: string; value: string; onChange?: (value: string) => void; type?: string; disabled?: boolean; icon?: React.ReactNode }) { return <div><Label>{label}</Label><div className="relative">{icon && <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#008B8B]">{icon}</span>}<input type={type} value={value} disabled={disabled} onChange={(event) => onChange?.(event.target.value)} className={`w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 ${icon ? "pl-11" : ""}`} /></div></div>; }
+function Select({ label, value, onChange, options, placeholder }: { label: string; value: string; onChange: (value: string) => void; options: string[]; placeholder: string }) { return <div><Label>{label}</Label><select value={value} onChange={(event) => onChange(event.target.value)} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"><option value="">{placeholder}</option>{options.filter(Boolean).map((option) => <option key={option} value={option}>{option}</option>)}</select></div>; }
+function SocialInput({ label, prefix, value, onChange, icon }: { label: string; prefix: string; value: string; onChange: (value: string) => void; icon: React.ReactNode }) { return <div><Label>{label}</Label><div className="flex overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 focus-within:border-[#00BFC4] focus-within:ring-4 focus-within:ring-[#00BFC4]/10"><span className="flex items-center gap-2 border-r border-slate-200 bg-white px-3 text-xs font-black text-[#008B8B]">{icon}<span className="hidden lg:inline">{prefix}</span></span><input type="text" value={value} onChange={(event) => onChange(event.target.value)} placeholder="username only" className="min-w-0 flex-1 bg-transparent px-4 py-3 font-bold outline-none" /></div></div>; }
 
 function cleanUsername(value: string) {
-  return value
-    .trim()
-    .replace(/^https?:\/\//i, "")
-    .replace(/^www\./i, "")
-    .replace(/^facebook\.com\//i, "")
-    .replace(/^t\.me\//i, "")
-    .replace(/^instagram\.com\//i, "")
-    .replace(/^youtube\.com\/@?/i, "")
-    .replace(/^linkedin\.com\/in\//i, "")
-    .replace(/^github\.com\//i, "")
-    .replace(/^tiktok\.com\/@?/i, "")
-    .replace(/^x\.com\//i, "")
-    .replace(/^twitter\.com\//i, "")
-    .replace(/^wa\.me\//i, "")
-    .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
-    .replace(/^@/, "")
-    .replace(/\/$/, "");
-}
-
-function GradientBackground() {
-  return (
-    <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
-      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
-      <div className="absolute left-1/3 top-1/3 -z-10 h-80 w-80 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8] sm:h-4" />
-    </>
-  );
+  return value.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/^facebook\.com\//i, "").replace(/^t\.me\//i, "").replace(/^instagram\.com\//i, "").replace(/^youtube\.com\/@?/i, "").replace(/^linkedin\.com\/in\//i, "").replace(/^github\.com\//i, "").replace(/^tiktok\.com\/@?/i, "").replace(/^x\.com\//i, "").replace(/^twitter\.com\//i, "").replace(/^wa\.me\//i, "").replace(/^line\.me\/R\/ti\/p\/@?/i, "").replace(/^@/, "").replace(/\/$/, "");
 }
