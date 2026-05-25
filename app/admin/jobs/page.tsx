@@ -8,12 +8,13 @@ import {
   Building,
   Calendar,
   DollarSign,
+  Eye,
   LayoutDashboard,
   LogOut,
   Mail,
   MapPin,
   Newspaper,
-  UserRound,
+  Phone,
   Users,
 } from "lucide-react";
 
@@ -97,6 +98,14 @@ export default async function AdminJobsPage() {
     job.location?.toLowerCase().includes("remote")
   ).length;
 
+  const fullTimeJobs = jobs.filter((job) =>
+    job.employmentType?.toLowerCase().includes("full")
+  ).length;
+
+  const partTimeJobs = jobs.filter((job) =>
+    job.employmentType?.toLowerCase().includes("part")
+  ).length;
+
   const totalJobs = jobs.length || 1;
 
   const stats = [
@@ -130,6 +139,33 @@ export default async function AdminJobsPage() {
     },
   ];
 
+  const jobTypeData = [
+    {
+      label: "Current",
+      value: currentJobs,
+      percent: Math.round((currentJobs / totalJobs) * 100),
+      color: "text-emerald-500",
+    },
+    {
+      label: "Remote",
+      value: remoteJobs,
+      percent: Math.round((remoteJobs / totalJobs) * 100),
+      color: "text-blue-500",
+    },
+    {
+      label: "Full Time",
+      value: fullTimeJobs,
+      percent: Math.round((fullTimeJobs / totalJobs) * 100),
+      color: "text-indigo-500",
+    },
+    {
+      label: "Part Time",
+      value: partTimeJobs,
+      percent: Math.round((partTimeJobs / totalJobs) * 100),
+      color: "text-pink-500",
+    },
+  ];
+
   return (
     <main className="min-h-screen overflow-hidden bg-[#f6f7fb] text-slate-900 dark:bg-slate-950 dark:text-white">
       {/* FIXED SIDEBAR */}
@@ -157,7 +193,7 @@ export default async function AdminJobsPage() {
         </Link>
       </aside>
 
-      {/* RIGHT CONTENT */}
+      {/* CONTENT */}
       <section className="h-screen overflow-y-auto lg:ml-64">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-5 lg:px-6">
           <div className="mb-4 flex items-center justify-between lg:hidden">
@@ -171,7 +207,7 @@ export default async function AdminJobsPage() {
             </Link>
           </div>
 
-          {/* STATS + MINI CHART */}
+          {/* STATS */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {stats.map((item) => {
               const Icon = item.icon;
@@ -179,7 +215,7 @@ export default async function AdminJobsPage() {
               return (
                 <div
                   key={item.title}
-                  className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                  className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div className="flex items-center justify-between">
                     <div
@@ -210,14 +246,15 @@ export default async function AdminJobsPage() {
           <section className="mt-4 grid gap-4 xl:grid-cols-[1.25fr_0.75fr]">
             <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <h2 className="text-xl font-black">Jobs Analytics</h2>
+
               <p className="mt-1 text-xs font-semibold text-slate-400">
-                Jobs, companies, locations and current career data.
+                Companies, locations and employment activity.
               </p>
 
-              <div className="mt-6 flex h-[280px] items-end justify-center gap-10">
+              <div className="mt-6 flex h-[260px] items-end justify-center gap-8">
                 {stats.map((item) => (
                   <div key={item.title} className="text-center">
-                    <div className="flex h-52 items-end justify-center">
+                    <div className="flex h-48 items-end justify-center">
                       <div
                         className={`w-20 rounded-t-[26px] bg-gradient-to-t ${item.color}`}
                         style={{
@@ -236,133 +273,132 @@ export default async function AdminJobsPage() {
             </div>
 
             <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="text-xl font-black">Circle Overview</h2>
+              <h2 className="text-xl font-black">Job Type Overview</h2>
 
               <div className="mt-6 grid grid-cols-2 gap-4">
-                <CircleChart
-                  label="Current"
-                  value={currentJobs}
-                  percent={Math.round((currentJobs / totalJobs) * 100)}
-                  color="text-emerald-500"
-                />
-
-                <CircleChart
-                  label="Remote"
-                  value={remoteJobs}
-                  percent={Math.round((remoteJobs / totalJobs) * 100)}
-                  color="text-blue-500"
-                />
-
-                <CircleChart
-                  label="Companies"
-                  value={companies}
-                  percent={Math.round((companies / totalJobs) * 100)}
-                  color="text-indigo-500"
-                />
-
-                <CircleChart
-                  label="Locations"
-                  value={locations}
-                  percent={Math.round((locations / totalJobs) * 100)}
-                  color="text-pink-500"
-                />
+                {jobTypeData.map((item) => (
+                  <CircleChart
+                    key={item.label}
+                    label={item.label}
+                    value={item.value}
+                    percent={item.percent}
+                    color={item.color}
+                  />
+                ))}
               </div>
             </div>
           </section>
 
           {/* JOB LIST */}
-          {jobs.length === 0 ? (
-            <section className="mt-4 rounded-[24px] border border-slate-200 bg-white p-10 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <Briefcase className="mx-auto h-10 w-10 text-slate-400" />
-              <h2 className="mt-4 text-xl font-black">No Jobs Found</h2>
-              <p className="mt-1 text-sm font-bold text-slate-400">
-                Alumni job experience data will appear here.
+          <section className="mt-4 rounded-[24px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+              <h2 className="text-xl font-black">Jobs Management</h2>
+              <p className="mt-1 text-xs font-semibold text-slate-400">
+                Jobs are collected from alumni profile experience data.
               </p>
-            </section>
-          ) : (
-            <section className="mt-4 grid gap-4 xl:grid-cols-2">
-              {jobs.map((job, index) => (
-                <article
-                  key={`${job.userId}-${index}`}
-                  className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div className="h-1.5 bg-gradient-to-r from-indigo-500 via-violet-500 to-pink-500" />
+            </div>
 
-                  <div className="p-5">
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
-                        <Briefcase size={22} />
-                      </div>
+            {jobs.length === 0 ? (
+              <div className="p-10 text-center">
+                <Briefcase className="mx-auto h-10 w-10 text-slate-400" />
 
-                      <div className="min-w-0 flex-1">
-                        <h3 className="line-clamp-1 text-base font-black">
-                          {job.position || "Position not provided"}
-                        </h3>
+                <h2 className="mt-4 text-xl font-black">No Jobs Found</h2>
 
-                        <p className="mt-1 line-clamp-1 text-sm font-bold text-slate-400">
-                          {job.company || "Company not provided"}
-                        </p>
+                <p className="mt-1 text-sm font-bold text-slate-400">
+                  Alumni job experience data will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4 p-4 xl:grid-cols-2">
+                {jobs.map((job, index) => (
+                  <article
+                    key={`${job.userId}-${index}`}
+                    className="overflow-hidden rounded-[24px] border border-slate-200 bg-slate-50 transition hover:-translate-y-1 hover:bg-white hover:shadow-lg dark:border-slate-800 dark:bg-slate-800 dark:hover:bg-slate-900"
+                  >
+                    <div className="h-1.5 bg-gradient-to-r from-indigo-500 via-violet-500 to-pink-500" />
 
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <Badge>{job.employmentType || "Type N/A"}</Badge>
-                          {job.isCurrent && <Badge>Current</Badge>}
+                    <div className="p-5">
+                      <div className="flex items-start gap-4">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
+                          <Briefcase size={22} />
                         </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                      <InfoBox icon={<MapPin size={15} />} label="Location" value={job.location || "N/A"} />
-                      <InfoBox icon={<DollarSign size={15} />} label="Salary" value={job.salary || "N/A"} />
-                      <InfoBox icon={<Mail size={15} />} label="Email" value={job.email || "N/A"} />
-                      <InfoBox icon={<Calendar size={15} />} label="Duration" value={getDuration(job)} />
-                    </div>
-
-                    {job.description && (
-                      <p className="mt-4 line-clamp-3 whitespace-pre-line rounded-2xl bg-slate-50 p-4 text-sm font-semibold leading-7 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {job.description}
-                      </p>
-                    )}
-
-                    <div className="mt-4 rounded-[20px] bg-slate-50 p-4 dark:bg-slate-800">
-                      <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                        Posted By
-                      </p>
-
-                      <div className="flex items-center gap-3">
-                        <Image
-                          src={job.userImage || "/avatar.png"}
-                          alt={job.userName}
-                          width={44}
-                          height={44}
-                          className="h-11 w-11 rounded-2xl object-cover"
-                        />
 
                         <div className="min-w-0 flex-1">
-                          <h4 className="line-clamp-1 text-sm font-black">
-                            {job.userName}
-                          </h4>
+                          <h3 className="line-clamp-1 text-base font-black">
+                            {job.position || "Position not provided"}
+                          </h3>
 
-                          <p className="line-clamp-1 text-xs font-bold text-slate-400">
-                            {job.userDepartment || "Alumni"}
-                            {job.userGraduatedYear
-                              ? ` • ${job.userGraduatedYear}`
-                              : ""}
+                          <p className="mt-1 line-clamp-1 text-sm font-bold text-slate-400">
+                            {job.company || "Company not provided"}
                           </p>
-                        </div>
 
-                        <Link
-                          href={`/profile/${job.userId}`}
-                          className="rounded-xl bg-white px-4 py-2 text-xs font-black text-indigo-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
-                        >
-                          Profile
-                        </Link>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <Badge>{job.employmentType || "Type N/A"}</Badge>
+                            {job.isCurrent && <Badge>Current</Badge>}
+                            {job.location?.toLowerCase().includes("remote") && (
+                              <Badge>Remote</Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                        <InfoBox icon={<MapPin size={15} />} label="Location" value={job.location || "N/A"} />
+                        <InfoBox icon={<DollarSign size={15} />} label="Salary" value={job.salary || "N/A"} />
+                        <InfoBox icon={<Mail size={15} />} label="Email" value={job.email || "N/A"} />
+                        <InfoBox icon={<Phone size={15} />} label="Phone" value={job.phone || "N/A"} />
+                        <InfoBox icon={<Calendar size={15} />} label="Duration" value={getDuration(job)} />
+                        <InfoBox icon={<Building size={15} />} label="Company" value={job.company || "N/A"} />
+                      </div>
+
+                      {job.description && (
+                        <p className="mt-4 line-clamp-3 whitespace-pre-line rounded-2xl bg-white p-4 text-sm font-semibold leading-7 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                          {job.description}
+                        </p>
+                      )}
+
+                      <div className="mt-4 rounded-[20px] bg-white p-4 dark:bg-slate-900">
+                        <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                          Posted By
+                        </p>
+
+                        <div className="flex items-center gap-3">
+                          <Image
+                            src={job.userImage || "/avatar.png"}
+                            alt={job.userName}
+                            width={44}
+                            height={44}
+                            className="h-11 w-11 rounded-2xl object-cover"
+                          />
+
+                          <div className="min-w-0 flex-1">
+                            <h4 className="line-clamp-1 text-sm font-black">
+                              {job.userName}
+                            </h4>
+
+                            <p className="line-clamp-1 text-xs font-bold text-slate-400">
+                              {job.userDepartment || "Alumni"}
+                              {job.userGraduatedYear
+                                ? ` • ${job.userGraduatedYear}`
+                                : ""}
+                            </p>
+                          </div>
+
+                          <Link
+                            href={`/admin/users/${job.userId}`}
+                            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white transition hover:bg-indigo-700"
+                          >
+                            <Eye size={14} />
+                            View
+                          </Link>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </article>
-              ))}
-            </section>
-          )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       </section>
     </main>
@@ -407,7 +443,7 @@ function CircleChart({
   color: string;
 }) {
   return (
-    <div className="rounded-[22px] bg-slate-50 p-4 text-center dark:bg-slate-800">
+    <div className={`rounded-[22px] bg-slate-50 p-4 text-center dark:bg-slate-800 ${color}`}>
       <div
         className="mx-auto flex h-24 w-24 items-center justify-center rounded-full"
         style={{
@@ -418,11 +454,14 @@ function CircleChart({
         }}
       >
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white dark:bg-slate-900">
-          <span className={`text-lg font-black ${color}`}>{percent}%</span>
+          <span className="text-lg font-black">{percent}%</span>
         </div>
       </div>
 
-      <p className="mt-3 text-sm font-black">{label}</p>
+      <p className="mt-3 text-sm font-black text-slate-900 dark:text-white">
+        {label}
+      </p>
+
       <p className="text-xs font-bold text-slate-400">{value} total</p>
     </div>
   );
@@ -430,7 +469,7 @@ function CircleChart({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-black text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-black text-slate-600 dark:bg-slate-900 dark:text-slate-300">
       {children}
     </span>
   );
@@ -446,9 +485,10 @@ function InfoBox({
   value: string;
 }) {
   return (
-    <div className="rounded-2xl bg-slate-50 px-4 py-3 dark:bg-slate-800">
+    <div className="rounded-2xl bg-white px-4 py-3 dark:bg-slate-900">
       <div className="flex items-center gap-2 text-indigo-500">
         {icon}
+
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
           {label}
         </p>
