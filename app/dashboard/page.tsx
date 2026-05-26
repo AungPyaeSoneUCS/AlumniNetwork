@@ -35,8 +35,8 @@ const text = {
     totalAlumniSubtitle: "Public alumni profiles",
     graduatedYear: "Graduated Year",
     graduatedYearSubtitle: "Your graduation year",
-    department: "Department",
-    departmentSubtitle: "Your academic department",
+    degree: "Degree",
+    degreeSubtitle: "Your academic degree",
     profileStatus: "Profile Status",
     profileStatusSubtitle: "Public profile enabled",
 
@@ -76,8 +76,8 @@ const text = {
     totalAlumniSubtitle: "Public alumni profiles",
     graduatedYear: "ဘွဲ့ရနှစ်",
     graduatedYearSubtitle: "သင့် ဘွဲ့ရနှစ်",
-    department: "ဌာန",
-    departmentSubtitle: "သင့် ပညာရေးဌာန",
+    degree: "Degree",
+    degreeSubtitle: "သင့် Degree",
     profileStatus: "ပရိုဖိုင် အခြေအနေ",
     profileStatusSubtitle: "Public profile ဖွင့်ထားသည်",
 
@@ -106,6 +106,10 @@ const text = {
   },
 };
 
+function getDegree(user: any) {
+  return user?.degree || user?.department || "";
+}
+
 export default async function DashboardPage() {
   const session = await auth();
 
@@ -126,6 +130,7 @@ export default async function DashboardPage() {
   const lang: Lang = currentUser.languagePreference === "mm" ? "mm" : "en";
   const t = text[lang];
   const userId = String(currentUser._id);
+  const currentUserDegree = getDegree(currentUser);
 
   const currentUserImage =
     currentUser.image || session.user.image || "/avatar.png";
@@ -142,7 +147,7 @@ export default async function DashboardPage() {
   })
     .sort({ createdAt: -1 })
     .limit(5)
-    .select("name image department graduatedYear createdAt")
+    .select("name image degree department graduatedYear createdAt")
     .lean();
 
   const cards = [
@@ -197,7 +202,8 @@ export default async function DashboardPage() {
 
                   <div className="min-w-0 flex-1">
                     <h1 className="break-words text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">
-                      {t.welcome}, {currentUser.name || session.user.name || t.alumni}
+                      {t.welcome},{" "}
+                      {currentUser.name || session.user.name || t.alumni}
                     </h1>
 
                     <p className="mt-4 max-w-xl text-sm font-bold leading-7 text-slate-700 sm:text-base sm:leading-8">
@@ -243,14 +249,17 @@ export default async function DashboardPage() {
 
                 <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-4">
                   <HeroMiniCard label={t.totalAlumni} value={totalAlumni} />
+
                   <HeroMiniCard label={t.profileStatus} value={t.public} />
+
                   <HeroMiniCard
                     label={t.graduatedYear}
                     value={currentUser.graduatedYear || t.notProvided}
                   />
+
                   <HeroMiniCard
-                    label={t.department}
-                    value={currentUser.department || t.notProvided}
+                    label={t.degree}
+                    value={currentUserDegree || t.notProvided}
                   />
                 </div>
               </div>
@@ -275,9 +284,9 @@ export default async function DashboardPage() {
 
           <StatCard
             icon={FolderOpen}
-            title={t.department}
-            value={currentUser.department || "-"}
-            subtitle={t.departmentSubtitle}
+            title={t.degree}
+            value={currentUserDegree || "-"}
+            subtitle={t.degreeSubtitle}
           />
 
           <StatCard
@@ -317,37 +326,43 @@ export default async function DashboardPage() {
                   {t.noRecentActivity}
                 </p>
               ) : (
-                recentUsers.map((user: any) => (
-                  <Link
-                    key={String(user._id)}
-                    href={`/profile/${String(user._id)}`}
-                    className="flex items-center gap-4 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg"
-                  >
-                    <Image
-                      src={user.image || "/avatar.png"}
-                      alt={user.name || t.unknownAlumni}
-                      width={48}
-                      height={48}
-                      className="h-12 w-12 shrink-0 rounded-2xl object-cover"
-                    />
+                recentUsers.map((user: any) => {
+                  const userDegree = getDegree(user);
 
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-sm font-black text-slate-900 sm:text-base">
-                        {user.name || t.unknownAlumni}
-                      </p>
+                  return (
+                    <Link
+                      key={String(user._id)}
+                      href={`/profile/${String(user._id)}`}
+                      className="flex items-center gap-4 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:-translate-y-1 hover:bg-white hover:shadow-lg"
+                    >
+                      <Image
+                        src={user.image || "/avatar.png"}
+                        alt={user.name || t.unknownAlumni}
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 shrink-0 rounded-2xl object-cover"
+                      />
 
-                      <p className="mt-1 break-words text-xs font-bold text-slate-500 sm:text-sm">
-                        {user.department || t.notProvided}
-                        {user.graduatedYear ? ` • ${user.graduatedYear}` : ""}
-                      </p>
-                    </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm font-black text-slate-900 sm:text-base">
+                          {user.name || t.unknownAlumni}
+                        </p>
 
-                    <ArrowRight
-                      size={18}
-                      className="shrink-0 text-[#008B8B]"
-                    />
-                  </Link>
-                ))
+                        <p className="mt-1 break-words text-xs font-bold text-slate-500 sm:text-sm">
+                          {userDegree || t.notProvided}
+                          {user.graduatedYear
+                            ? ` • ${user.graduatedYear}`
+                            : ""}
+                        </p>
+                      </div>
+
+                      <ArrowRight
+                        size={18}
+                        className="shrink-0 text-[#008B8B]"
+                      />
+                    </Link>
+                  );
+                })
               )}
             </div>
           </div>
