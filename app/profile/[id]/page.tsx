@@ -182,10 +182,14 @@ export default function ProfilePage() {
 
   const handleLikeToggle = async (postId: string) => {
     try {
-      const res = await fetch(`/api/posts/${postId}/like`, { method: "POST" });
+      const res = await fetch(`/api/posts/${postId}/like`, { method: "PATCH" });
       if (res.ok) {
         const data = await res.json();
-        setPosts(posts.map(p => p._id === postId ? { ...p, likes: data.likes } : p));
+        setPosts(posts.map(p => p._id === postId ? { 
+          ...p, 
+          likes: data.likes || [],
+          likedByMe: Boolean(data.liked)
+        } : p));
       }
     } catch (err) {
       console.error("Like sync failure:", err);
@@ -200,11 +204,32 @@ export default function ProfilePage() {
       const res = await fetch(`/api/posts/${postId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: textStr }),
+        body: JSON.stringify({ content: textStr }),
       });
       if (res.ok) {
-        const data = await res.json();
-        setPosts(posts.map(p => p._id === postId ? { ...p, comments: data.comments } : p));
+        const cleanedCommentData = await res.json();
+        
+        setPosts(posts.map(p => {
+          if (p._id === postId) {
+            const currentComments = p.comments ? [...p.comments] : [];
+            return {
+              ...p,
+              comments: [...currentComments, {
+                ...cleanedCommentData,
+                _id: cleanedCommentData._id || String(new Date().getTime()),
+                content: cleanedCommentData.content || textStr,
+                createdAt: cleanedCommentData.createdAt || new Date().toISOString(),
+                author: cleanedCommentData.author || {
+                  _id: "",
+                  name: "You",
+                  image: profileData?.image || "",
+                }
+              }],
+              commentsCount: (p.commentsCount || currentComments.length) + 1
+            };
+          }
+          return p;
+        }));
         setCommentInputs(prev => ({ ...prev, [postId]: "" }));
       }
     } catch (err) {
@@ -252,7 +277,7 @@ export default function ProfilePage() {
 
       <div className="profile-animate mx-auto w-full max-w-5xl space-y-4">
         
-        {/* Profile Card Header Block */}
+        {/* Header Block Panel */}
         <div className="overflow-hidden bg-white shadow-sm rounded-xl border border-slate-200">
           <div className="relative h-32 bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] sm:h-44">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.25),transparent_32%)]" />
@@ -382,15 +407,17 @@ export default function ProfilePage() {
 
                   <div className="mt-2.5 flex items-center justify-between text-[11px] font-semibold text-slate-400 px-1 pb-1">
                     <span>{post.likes?.length || 0} Likes</span>
-                    <span>{post.comments?.length || 0} Comments</span>
+                    <span>{post.comments?.length || post.commentsCount || 0} Comments</span>
                   </div>
 
                   <div className="mt-1 flex items-center justify-between border-t border-slate-100 pt-1 text-[11px] font-bold text-slate-500">
                     <button 
                       onClick={() => handleLikeToggle(post._id)}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 transition hover:bg-slate-50 text-slate-600"
+                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 transition hover:bg-slate-50 ${
+                        post.likedByMe ? "text-[#1877F2]" : "text-slate-600"
+                      }`}
                     >
-                      <FaThumbsUp className="text-xs text-[#1877F2]" /> {t.like}
+                      <FaThumbsUp className="text-xs" /> {t.like}
                     </button>
                     <button 
                       onClick={() => toggleCommentsView(post._id)}
@@ -419,12 +446,19 @@ export default function ProfilePage() {
                         </button>
                       </div>
 
-                      <div className="space-y-2 pt-1 max-h-48 overflow-y-auto no-scrollbar">
+                      <div className="space-y-2 pt-1 max-h-64 overflow-y-auto no-scrollbar">
                         {post.comments && post.comments.map((comment: any, cIdx: number) => (
-                          <div key={cIdx} className="flex gap-2 text-xs">
+                          <div key={comment._id || cIdx} className="flex gap-2 text-xs items-start">
+                            <Image
+                              src={comment.author?.image || "/avatar.png"}
+                              alt="Author"
+                              width={24}
+                              height={24}
+                              className="h-6 w-6 rounded-full object-cover mt-0.5"
+                            />
                             <div className="bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-150 max-w-full">
-                              <p className="font-black text-slate-900 mb-0.5">{comment.authorName || "Alumni"}</p>
-                              <p className="text-slate-700 leading-4">{comment.text}</p>
+                              <p className="font-black text-slate-900 mb-0.5">{comment.author?.name || "Alumni"}</p>
+                              <p className="text-slate-700 leading-4">{comment.content || comment.text}</p>
                             </div>
                           </div>
                         ))}
@@ -457,9 +491,9 @@ export default function ProfilePage() {
               <div className="md:col-span-7 space-y-4">
                 <Card title="Professional Lines">
                   <div className="space-y-2">
-                    <InfoBox icon={<FaBriefcase />} label="Current Workspace Company" value={profileData.contactInfo?.company} emptyText={t.notProvided} />
-                    <InfoBox icon={<FaBriefcase />} label="Assigned Workspace Position" value={profileData.contactInfo?.position} emptyText={t.notProvided} />
-                    <InfoBox icon={<FaGraduationCap />} label="Acquired Alumni Degree" value={profileData.department} emptyText={t.notProvided} />
+                    <InfoBox icon={<FaBriefcase />} label="Company" value={profileData.contactInfo?.company} emptyText={t.notProvided} />
+                    <InfoBox icon={<FaBriefcase />} label="Position" value={profileData.contactInfo?.position} emptyText={t.notProvided} />
+                    <InfoBox icon={<FaGraduationCap />} label="Degree" value={profileData.department} emptyText={t.notProvided} />
                   </div>
                 </Card>
               </div>
@@ -518,27 +552,9 @@ export default function ProfilePage() {
   );
 }
 
-function PostContentBody({ content, t }: { content: string; t: any }) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  if (!content) return null;
-  const standardLimit = content.split("\n").length > 5 || content.length > 280;
-
-  return (
-    <div className="mt-2.5">
-      <p className={`whitespace-pre-line break-words text-xs font-medium leading-5 text-slate-800 ${!isExpanded ? "line-clamp-5" : ""}`}>
-        {content}
-      </p>
-      {standardLimit && (
-        <button 
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="mt-1 text-[11px] font-black text-[#1877F2] hover:underline block"
-        >
-          {isExpanded ? t.showLess : t.readMore}
-        </button>
-      )}
-    </div>
-  );
-}
+/* =========================================================================
+   COMPONENTS LAYOUT HELPERS (Card definition placed clearly within scope)
+========================================================================= */
 
 function Card({
   title,
@@ -554,6 +570,30 @@ function Card({
       <h2 className="mb-2.5 text-xs font-black text-slate-950 uppercase tracking-wider">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function PostContentBody({ content, t }: { content: string; t: any }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  if (!content) return null;
+  
+  const maxCharacterCap = Math.min(content.length, 3000);
+  const standardLimit = content.split("\n").length > 5 || maxCharacterCap > 420;
+
+  return (
+    <div className="mt-2.5">
+      <p className={`whitespace-pre-line break-words text-xs font-medium leading-5 text-slate-800 ${!isExpanded ? "line-clamp-5" : ""}`}>
+        {content.substring(0, isExpanded ? 3000 : content.length)}
+      </p>
+      {standardLimit && (
+        <button 
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="mt-1 text-[11px] font-black text-[#1877F2] hover:underline block"
+        >
+          {isExpanded ? t.showLess : t.readMore}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -793,6 +833,7 @@ function getUserImage(user: any) {
   return user.profileImage || user.image || user.googleImage || "/avatar.png";
 }
 
+// Global utils configurations mapping layout anchors explicitly
 function normalizeUrl(url: string) {
   if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("mailto:") || url.startsWith("tel:")) {
     return url;
