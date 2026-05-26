@@ -12,7 +12,7 @@ import {
   ChevronRight,
   Edit,
   Filter,
-  Heart,
+  ThumbsUp,
   MessageCircle,
   MoreVertical,
   Search,
@@ -1003,9 +1003,9 @@ function PostCard({
           <ActionButton
             active={liked}
             icon={
-              <Heart
+              <ThumbsUp
                 size={18}
-                className={liked ? "fill-rose-500 text-rose-500" : ""}
+                className={liked ? "fill-[#1877F2] text-[#1877F2]" : ""}
               />
             }
             label={`${post.likes?.length || 0} ${liked ? t.liked : t.like}`}
