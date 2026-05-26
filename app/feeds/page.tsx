@@ -5,6 +5,7 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   CalendarDays,
   ChevronLeft,
@@ -21,6 +22,8 @@ import {
   X,
 } from "lucide-react";
 
+import { useI18n } from "@/components/providers";
+
 type Category = "General" | "Job" | "Event" | "Announcement" | "Question";
 
 type Comment = {
@@ -32,6 +35,7 @@ type Comment = {
     name: string;
     image?: string;
     department?: string;
+    degree?: string;
     graduatedYear?: number | null;
   };
 };
@@ -54,6 +58,7 @@ type Post = {
     email?: string;
     image?: string;
     department?: string;
+    degree?: string;
     graduatedYear?: number | null;
   };
   isOwner?: boolean;
@@ -66,6 +71,117 @@ const categories: Category[] = [
   "Announcement",
   "Question",
 ];
+
+type Lang = "en" | "mm";
+
+const text = {
+  en: {
+    searchPosts: "Search posts...",
+    clear: "Clear",
+    allAuthors: "All Authors",
+    all: "All",
+    showing: "Showing",
+    postSingular: "post",
+    postPlural: "posts",
+    on: "on",
+    shareUpdate: "Share an update with alumni...",
+    posting: "Posting...",
+    post: "Post",
+    cancel: "Cancel",
+    loadingPosts: "Loading posts...",
+    noPosts: "No posts found",
+    noPostsText: "Create a post or try another filter.",
+    editPost: "Edit Post",
+    saving: "Saving...",
+    saveChanges: "Save Changes",
+    deleteConfirm: "Delete this post?",
+    createFailed: "Failed to create post",
+    updateFailed: "Failed to update post",
+    deleteFailed: "Failed to delete post",
+    commentFailed: "Failed to comment",
+    edited: "Edited",
+    alumni: "Alumni",
+    unknownAlumni: "Unknown Alumni",
+    edit: "Edit",
+    delete: "Delete",
+    showLess: "Show less",
+    readMore: "Read more",
+    like: "Like",
+    liked: "Liked",
+    comment: "Comment",
+    comments: "Comments",
+    reactions: "Reactions",
+    writeComment: "Write a comment...",
+    noComments: "No comments yet.",
+    viewProfile: "View profile",
+    clearSelectedDate: "Clear selected date",
+  },
+  mm: {
+    searchPosts: "Post များ ရှာမည်...",
+    clear: "ရှင်းမည်",
+    allAuthors: "ရေးသားသူအားလုံး",
+    all: "အားလုံး",
+    showing: "ပြနေသည်",
+    postSingular: "post",
+    postPlural: "posts",
+    on: "နေ့စွဲ",
+    shareUpdate: "Alumni များအတွက် အကြောင်းအရာ ရေးပါ...",
+    posting: "တင်နေသည်...",
+    post: "တင်မည်",
+    cancel: "မလုပ်တော့ပါ",
+    loadingPosts: "Post များ ဖွင့်နေသည်...",
+    noPosts: "Post မတွေ့ပါ",
+    noPostsText: "Post အသစ်တင်ပါ သို့မဟုတ် filter ပြောင်းပါ။",
+    editPost: "Post ပြင်မည်",
+    saving: "သိမ်းနေသည်...",
+    saveChanges: "သိမ်းမည်",
+    deleteConfirm: "ဒီ post ကို ဖျက်မှာ သေချာပါသလား?",
+    createFailed: "Post တင်၍မရပါ",
+    updateFailed: "Post ပြင်၍မရပါ",
+    deleteFailed: "Post ဖျက်၍မရပါ",
+    commentFailed: "Comment ရေး၍မရပါ",
+    edited: "ပြင်ထားသည်",
+    alumni: "ကျောင်းသားဟောင်း",
+    unknownAlumni: "အမည်မသိ ကျောင်းသားဟောင်း",
+    edit: "ပြင်မည်",
+    delete: "ဖျက်မည်",
+    showLess: "အနည်းငယ်သာပြမည်",
+    readMore: "ပိုမိုဖတ်မည်",
+    like: "ကြိုက်သည်",
+    liked: "ကြိုက်ပြီး",
+    comment: "မှတ်ချက်",
+    comments: "မှတ်ချက်များ",
+    reactions: "တုံ့ပြန်မှုများ",
+    writeComment: "Comment ရေးပါ...",
+    noComments: "Comment မရှိသေးပါ။",
+    viewProfile: "Profile ကြည့်မည်",
+    clearSelectedDate: "ရွေးထားသောနေ့စွဲ ရှင်းမည်",
+  },
+};
+
+const categoryText: Record<Lang, Record<Category | "All", string>> = {
+  en: {
+    All: "All",
+    General: "General",
+    Job: "Job",
+    Event: "Event",
+    Announcement: "Announcement",
+    Question: "Question",
+  },
+  mm: {
+    All: "အားလုံး",
+    General: "အထွေထွေ",
+    Job: "အလုပ်အကိုင်",
+    Event: "ပွဲအစီအစဉ်",
+    Announcement: "ကြေညာချက်",
+    Question: "မေးခွန်း",
+  },
+};
+
+function getAlumniDegree(user?: { degree?: string; department?: string }) {
+  return user?.degree || user?.department || "";
+}
+
 
 function toDateKey(value?: string | Date) {
   if (!value) return "";
@@ -82,6 +198,10 @@ function toDateKey(value?: string | Date) {
 }
 
 export default function FeedsPage() {
+  const { lang } = useI18n();
+  const currentLang: Lang = lang === "mm" ? "mm" : "en";
+  const t = text[currentLang];
+
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -201,7 +321,7 @@ export default function FeedsPage() {
 
       if (!res.ok) {
         const error = await res.json();
-        alert(error.error || "Failed to create post");
+        alert(error.error || t.createFailed);
         return;
       }
 
@@ -213,7 +333,7 @@ export default function FeedsPage() {
       setComposerActive(false);
     } catch (error) {
       console.error("Create post failed:", error);
-      alert("Failed to create post");
+      alert(t.createFailed);
     } finally {
       setSaving(false);
     }
@@ -245,7 +365,7 @@ export default function FeedsPage() {
 
       if (!res.ok) {
         const error = await res.json();
-        alert(error.error || "Failed to update post");
+        alert(error.error || t.updateFailed);
         return;
       }
 
@@ -260,14 +380,14 @@ export default function FeedsPage() {
       setEditCategory("General");
     } catch (error) {
       console.error("Update post failed:", error);
-      alert("Failed to update post");
+      alert(t.updateFailed);
     } finally {
       setSaving(false);
     }
   }
 
   async function deletePost(postId: string) {
-    if (!confirm("Delete this post?")) return;
+    if (!confirm(t.deleteConfirm)) return;
 
     try {
       const res = await fetch(`/api/posts/${postId}`, {
@@ -276,14 +396,14 @@ export default function FeedsPage() {
 
       if (!res.ok) {
         const error = await res.json();
-        alert(error.error || "Failed to delete post");
+        alert(error.error || t.deleteFailed);
         return;
       }
 
       setPosts((prev) => prev.filter((post) => post._id !== postId));
     } catch (error) {
       console.error("Delete post failed:", error);
-      alert("Failed to delete post");
+      alert(t.deleteFailed);
     }
   }
 
@@ -369,7 +489,7 @@ export default function FeedsPage() {
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search posts..."
+                  placeholder={t.searchPosts}
                   className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
                 />
               </div>
@@ -379,7 +499,7 @@ export default function FeedsPage() {
                 onClick={clearFilters}
                 className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
               >
-                Clear
+                {t.clear}
               </button>
             </div>
 
@@ -393,7 +513,7 @@ export default function FeedsPage() {
                     onChange={(event) => setFilterAuthor(event.target.value)}
                     className="w-full appearance-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
                   >
-                    <option value="">All Authors</option>
+                    <option value="">{t.allAuthors}</option>
                     {authors.map((author) => (
                       <option key={author.id} value={author.id}>
                         {author.name}
@@ -405,7 +525,7 @@ export default function FeedsPage() {
                 <div className="flex flex-wrap gap-2">
                   <CategoryButton
                     active={!filterCategory}
-                    label="All"
+                    label={categoryText[currentLang].All}
                     onClick={() => setFilterCategory("")}
                   />
 
@@ -413,7 +533,7 @@ export default function FeedsPage() {
                     <CategoryButton
                       key={item}
                       active={filterCategory === item}
-                      label={item}
+                      label={categoryText[currentLang][item]}
                       onClick={() => setFilterCategory(item)}
                     />
                   ))}
@@ -421,9 +541,8 @@ export default function FeedsPage() {
 
                 {(filterAuthor || selectedDate || search || filterCategory) && (
                   <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 text-xs font-black text-[#008B8B]">
-                    Showing {filteredPosts.length} post
-                    {filteredPosts.length === 1 ? "" : "s"}
-                    {selectedDate ? ` on ${selectedDate}` : ""}
+                    {t.showing} {filteredPosts.length} {filteredPosts.length === 1 ? t.postSingular : t.postPlural}
+                    {selectedDate ? ` ${t.on} ${selectedDate}` : ""}
                   </div>
                 )}
               </div>
@@ -434,6 +553,8 @@ export default function FeedsPage() {
                 postedDateKeys={postedDateKeys}
                 onMonthChange={setCalendarMonth}
                 onSelectDate={setSelectedDate}
+                t={t}
+                currentLang={currentLang}
               />
             </div>
           </div>
@@ -448,7 +569,7 @@ export default function FeedsPage() {
               setComposerActive(true);
             }}
             rows={composerActive || content ? 5 : 1}
-            placeholder="Share an update with alumni..."
+            placeholder={t.shareUpdate}
             className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition-all duration-300 placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
           />
 
@@ -463,7 +584,7 @@ export default function FeedsPage() {
               >
                 {categories.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {categoryText[currentLang][item]}
                   </option>
                 ))}
               </select>
@@ -475,7 +596,7 @@ export default function FeedsPage() {
                 className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send size={18} />
-                {saving ? "Posting..." : "Post"}
+                {saving ? t.posting : t.post}
               </button>
 
               {!content && (
@@ -484,7 +605,7 @@ export default function FeedsPage() {
                   onClick={() => setComposerActive(false)}
                   className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-500 transition hover:bg-slate-50"
                 >
-                  Cancel
+                  {t.cancel}
                 </button>
               )}
             </div>
@@ -492,11 +613,11 @@ export default function FeedsPage() {
         </div>
 
         {loading ? (
-          <EmptyState text="Loading posts..." />
+          <EmptyState text={t.loadingPosts} />
         ) : filteredPosts.length === 0 ? (
           <EmptyState
-            text="No posts found"
-            subText="Create a post or try another filter."
+            text={t.noPosts}
+            subText={t.noPostsText}
           />
         ) : (
           filteredPosts.map((post, index) => (
@@ -508,6 +629,8 @@ export default function FeedsPage() {
               onDelete={deletePost}
               onLike={toggleLike}
               onCommentsChange={updatePostComments}
+              t={t}
+              currentLang={currentLang}
             />
           ))
         )}
@@ -518,7 +641,7 @@ export default function FeedsPage() {
           <div className="w-full max-w-2xl rounded-[2rem] border border-white/70 bg-white p-5 shadow-2xl">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-2xl font-black text-slate-950">
-                Edit Post
+                {t.editPost}
               </h2>
 
               <button
@@ -547,7 +670,7 @@ export default function FeedsPage() {
               >
                 {categories.map((item) => (
                   <option key={item} value={item}>
-                    {item}
+                    {categoryText[currentLang][item]}
                   </option>
                 ))}
               </select>
@@ -558,7 +681,7 @@ export default function FeedsPage() {
                 disabled={!editContent.trim() || saving}
                 className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {saving ? "Saving..." : "Save Changes"}
+                {saving ? t.saving : t.saveChanges}
               </button>
             </div>
           </div>
@@ -574,12 +697,16 @@ function PostCalendar({
   postedDateKeys,
   onMonthChange,
   onSelectDate,
+  t,
+  currentLang,
 }: {
   month: Date;
   selectedDate: string;
   postedDateKeys: Set<string>;
   onMonthChange: (date: Date) => void;
   onSelectDate: (date: string) => void;
+  t: (typeof text)[Lang];
+  currentLang: Lang;
 }) {
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
@@ -604,7 +731,7 @@ function PostCalendar({
         <div className="flex items-center gap-2">
           <CalendarDays size={18} className="text-[#008B8B]" />
           <h3 className="text-sm font-black text-slate-900">
-            {month.toLocaleDateString("en-US", {
+            {month.toLocaleDateString(currentLang === "mm" ? "my-MM" : "en-US", {
               month: "long",
               year: "numeric",
             })}
@@ -681,7 +808,7 @@ function PostCalendar({
           onClick={() => onSelectDate("")}
           className="mt-3 w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-2 text-xs font-black text-[#008B8B] transition hover:bg-[#94EFEE]/40"
         >
-          Clear selected date
+          {t.clearSelectedDate}
         </button>
       )}
     </div>
@@ -695,6 +822,8 @@ function PostCard({
   onDelete,
   onLike,
   onCommentsChange,
+  t,
+  currentLang,
 }: {
   post: Post;
   index: number;
@@ -702,6 +831,8 @@ function PostCard({
   onDelete: (id: string) => void;
   onLike: (id: string) => void;
   onCommentsChange: (postId: string, comments: Comment[]) => void;
+  t: (typeof text)[Lang];
+  currentLang: Lang;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -739,7 +870,7 @@ function PostCard({
 
       if (!res.ok) {
         const error = await res.json();
-        alert(error.error || "Failed to comment");
+        alert(error.error || t.commentFailed);
         return;
       }
 
@@ -752,7 +883,7 @@ function PostCard({
       setShowComments(true);
     } catch (error) {
       console.error("Comment failed:", error);
-      alert("Failed to comment");
+      alert(t.commentFailed);
     } finally {
       setCommenting(false);
     }
@@ -767,34 +898,46 @@ function PostCard({
 
       <div className="p-4 sm:p-5">
         <div className="flex items-start gap-3">
-          <Image
-            src={post.author?.image || "/avatar.png"}
-            alt={post.author?.name || "Alumni"}
-            width={52}
-            height={52}
-            className="h-[52px] w-[52px] rounded-2xl object-cover"
-          />
+          <Link
+            href={`/profile/${post.author?._id}`}
+            title={t.viewProfile}
+            className="shrink-0 transition hover:scale-105"
+          >
+            <Image
+              src={post.author?.image || "/avatar.png"}
+              alt={post.author?.name || t.alumni}
+              width={52}
+              height={52}
+              className="h-[52px] w-[52px] rounded-2xl object-cover"
+            />
+          </Link>
 
           <div className="min-w-0 flex-1">
-            <h2 className="break-words text-base font-black text-slate-950">
-              {post.author?.name || "Unknown Alumni"}
-            </h2>
+            <Link
+              href={`/profile/${post.author?._id}`}
+              title={t.viewProfile}
+              className="inline-flex max-w-full items-center gap-2 hover:text-[#008B8B]"
+            >
+              <h2 className="break-words text-base font-black text-slate-950 transition hover:text-[#008B8B]">
+                {post.author?.name || t.unknownAlumni}
+              </h2>
+            </Link>
 
             <p className="mt-0.5 line-clamp-1 text-xs font-bold text-slate-500">
-              {post.author?.department || "Alumni"}
+              {getAlumniDegree(post.author) || t.alumni}
               {post.author?.graduatedYear
                 ? ` • ${post.author.graduatedYear}`
                 : ""}
             </p>
 
             <p className="mt-0.5 text-xs font-bold text-slate-400">
-              {formatDate(post.createdAt)}
-              {post.isEdited ? " • Edited" : ""}
+              {formatDate(post.createdAt, currentLang)}
+              {post.isEdited ? ` • ${t.edited}` : ""}
             </p>
           </div>
 
           <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
-            {post.category}
+            {categoryText[currentLang][post.category]}
           </span>
 
           {post.isOwner && (
@@ -818,7 +961,7 @@ function PostCard({
                     className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-slate-700 hover:bg-[#F8FFFF]"
                   >
                     <Edit size={15} />
-                    Edit
+                    {t.edit}
                   </button>
 
                   <button
@@ -830,7 +973,7 @@ function PostCard({
                     className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-red-500 hover:bg-red-50"
                   >
                     <Trash2 size={15} />
-                    Delete
+                    {t.delete}
                   </button>
                 </div>
               )}
@@ -852,7 +995,7 @@ function PostCard({
             onClick={() => setExpanded((value) => !value)}
             className="mt-2 text-sm font-black text-[#008B8B] hover:underline"
           >
-            {expanded ? "Show less" : "Read more"}
+            {expanded ? t.showLess : t.readMore}
           </button>
         )}
 
@@ -865,14 +1008,14 @@ function PostCard({
                 className={liked ? "fill-rose-500 text-rose-500" : ""}
               />
             }
-            label={`${post.likes?.length || 0}`}
+            label={`${post.likes?.length || 0} ${liked ? t.liked : t.like}`}
             onClick={() => onLike(post._id)}
           />
 
           <ActionButton
             active={showComments}
             icon={<MessageCircle size={18} />}
-            label={`${commentsCount}`}
+            label={`${commentsCount} ${commentsCount === 1 ? t.comment : t.comments}`}
             onClick={() => setShowComments((value) => !value)}
           />
         </div>
@@ -886,7 +1029,7 @@ function PostCard({
                 onKeyDown={(event) => {
                   if (event.key === "Enter") submitComment();
                 }}
-                placeholder="Write a comment..."
+                placeholder={t.writeComment}
                 className="min-w-0 flex-1 rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
               />
 
@@ -902,7 +1045,7 @@ function PostCard({
 
             {localComments.length === 0 ? (
               <p className="px-2 text-sm font-bold text-slate-500">
-                No comments yet.
+                {t.noComments}
               </p>
             ) : (
               <div className="space-y-3">
@@ -910,7 +1053,7 @@ function PostCard({
                   <div key={comment._id} className="flex items-start gap-3">
                     <Image
                       src={comment.author.image || "/avatar.png"}
-                      alt={comment.author.name || "Alumni"}
+                      alt={comment.author.name || t.alumni}
                       width={36}
                       height={36}
                       className="h-9 w-9 rounded-xl object-cover"
@@ -919,11 +1062,11 @@ function PostCard({
                     <div className="min-w-0 flex-1 rounded-2xl bg-white px-4 py-3 shadow-sm">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-sm font-black text-slate-900">
-                          {comment.author.name || "Unknown Alumni"}
+                          {comment.author.name || t.unknownAlumni}
                         </p>
 
                         <span className="text-xs font-bold text-slate-400">
-                          {formatDate(comment.createdAt)}
+                          {formatDate(comment.createdAt, currentLang)}
                         </span>
                       </div>
 
@@ -1007,10 +1150,10 @@ function EmptyState({ text, subText }: { text: string; subText?: string }) {
   );
 }
 
-function formatDate(value?: string) {
+function formatDate(value?: string, lang: Lang = "en") {
   if (!value) return "";
 
-  return new Date(value).toLocaleDateString("en-US", {
+  return new Date(value).toLocaleDateString(lang === "mm" ? "my-MM" : "en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
