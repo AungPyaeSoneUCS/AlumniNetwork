@@ -28,6 +28,7 @@ type User = {
   googleImage?: string;
   googleProfileImage?: string;
   graduatedYear?: number | null;
+  degree?: string;
   department?: string;
   contactInfo?: {
     phone?: string;
@@ -76,7 +77,6 @@ const text = {
     viewProfile: "View",
     clear: "Clear",
   },
-
   mm: {
     search: "အမည် သို့မဟုတ် Email ဖြင့် ရှာမည်...",
     allDegrees: "Degree အားလုံး",
@@ -131,7 +131,7 @@ export default function DirectoryPage() {
       const params = new URLSearchParams();
 
       if (search.trim()) params.set("q", search.trim());
-      if (degree) params.set("major", degree);
+      if (degree) params.set("degree", degree);
       if (year) params.set("year", year);
 
       const res = await fetch(`/api/users?${params.toString()}`, {
@@ -291,6 +291,7 @@ export default function DirectoryPage() {
               const email = user.contactInfo?.email || user.email || "";
               const phone = user.contactInfo?.phone || "";
               const image = getUserImage(user);
+              const userDegree = user.degree || user.department || "";
 
               return (
                 <article
@@ -321,7 +322,7 @@ export default function DirectoryPage() {
                       </p>
 
                       <div className="mt-4 flex flex-wrap justify-center gap-2">
-                        {user.department && <Tag>{user.department}</Tag>}
+                        {userDegree && <Tag>{userDegree}</Tag>}
 
                         {user.graduatedYear && (
                           <Tag>

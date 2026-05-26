@@ -401,8 +401,8 @@ export default function ProfilePage() {
                   </p>
 
                   <div className="mt-2 flex flex-wrap justify-center gap-1.5 sm:justify-start">
-                    {profileData.department && (
-                      <Badge icon={<FaGraduationCap />} text={profileData.department} />
+                    {(profileData.degree || profileData.department) && (
+                      <Badge icon={<FaGraduationCap />} text={(profileData.degree || profileData.department)} />
                     )}
                     {profileData.graduatedYear && (
                       <Badge text={`${t.classOf} ${profileData.graduatedYear}`} />
@@ -580,7 +580,7 @@ export default function ProfilePage() {
                 <div className="space-y-2">
                   <InfoBox icon={<FaBriefcase />} label="Company" value={profileData.contactInfo?.company} emptyText={t.notProvided} />
                   <InfoBox icon={<FaBriefcase />} label="Position" value={profileData.contactInfo?.position} emptyText={t.notProvided} />
-                  <InfoBox icon={<FaGraduationCap />} label="Department" value={profileData.department} emptyText={t.notProvided} />
+                  <InfoBox icon={<FaGraduationCap />} label="Degree" value={(profileData.degree || profileData.department)} emptyText={t.notProvided} />
                 </div>
               </Card>
             </div>
