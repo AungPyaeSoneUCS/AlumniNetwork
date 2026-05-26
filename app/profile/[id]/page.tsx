@@ -204,8 +204,12 @@ export default function ProfilePage() {
   const [profileData, setProfileData] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activePostComments, setActivePostComments] = useState<Record<string, boolean>>({});
-  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+  const [activePostComments, setActivePostComments] = useState<
+    Record<string, boolean>
+  >({});
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>(
+    {},
+  );
 
   useEffect(() => {
     if (!id) return;
@@ -257,12 +261,18 @@ export default function ProfilePage() {
 
   const lang: Lang = profileData?.languagePreference === "mm" ? "mm" : "en";
   const t = text[lang];
-  const isOwnProfile =  String(profileData?._id || profileData?.id) === String(id);  
-  const experiences: Experience[] = Array.isArray(profileData?.experiences) 
+  const isOwnProfile =
+    profileData &&
+    (String(profileData?._id) === String(id) ||
+      String(profileData?.id) === String(id));
+  const experiences: Experience[] = Array.isArray(profileData?.experiences)
     ? profileData.experiences
     : [];
   const profileImage = getUserImage(profileData);
-  const socialItems = useMemo(() => getSocialItems(profileData?.socialLinks), [profileData]);
+  const socialItems = useMemo(
+    () => getSocialItems(profileData?.socialLinks),
+    [profileData],
+  );
 
   async function handleLikeToggle(postId: string) {
     try {
@@ -275,10 +285,10 @@ export default function ProfilePage() {
         prev.map((post) =>
           post._id === postId
             ? {
-              ...post,
-              likes: data.likes || [],
-              likedByMe: Boolean(data.liked),
-            }
+                ...post,
+                likes: data.likes || [],
+                likedByMe: Boolean(data.liked),
+              }
             : post,
         ),
       );
@@ -381,18 +391,22 @@ export default function ProfilePage() {
 
                   <div className="mt-2 flex flex-wrap justify-center gap-1.5 sm:justify-start">
                     {profileData.department && (
-                      <Badge icon={<FaGraduationCap />} text={profileData.department} />
+                      <Badge
+                        icon={<FaGraduationCap />}
+                        text={profileData.department}
+                      />
                     )}
 
                     {profileData.graduatedYear && (
-                      <Badge text={`${t.classOf} ${profileData.graduatedYear}`} />
+                      <Badge
+                        text={`${t.classOf} ${profileData.graduatedYear}`}
+                      />
                     )}
 
                     <Badge text={`${posts.length} ${t.tabs.posts}`} />
                   </div>
                 </div>
               </div>
-
 
               <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
                 <ActionLink
@@ -411,15 +425,19 @@ export default function ProfilePage() {
                 <ActionLink
                   icon={<FaPhone />}
                   label={t.callPhone}
-                  href={profileData.contactInfo?.phone ? `tel:${profileData.contactInfo.phone}` : ""}
+                  href={
+                    profileData.contactInfo?.phone
+                      ? `tel:${profileData.contactInfo.phone}`
+                      : ""
+                  }
                 />
 
                 {isOwnProfile && (
                   <Link
                     href="/settings"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25C9C8] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-[#008B8B]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:scale-[1.03]"
                   >
-                    <FaPen />
+                    <FaPen className="text-[11px]" />
                     {t.editProfile}
                   </Link>
                 )}
@@ -427,18 +445,21 @@ export default function ProfilePage() {
             </div>
 
             <div className="no-scrollbar mt-3 flex items-center gap-1 overflow-x-auto">
-              {(["posts", "about", "experience", "social"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition ${activeTab === tab
-                      ? "bg-[#25C9C8]/12 text-[#008B8B]"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+              {(["posts", "about", "experience", "social"] as const).map(
+                (tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition ${
+                      activeTab === tab
+                        ? "bg-[#25C9C8]/12 text-[#008B8B]"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
                     }`}
-                >
-                  {t.tabs[tab]}
-                </button>
-              ))}
+                  >
+                    {t.tabs[tab]}
+                  </button>
+                ),
+              )}
             </div>
           </div>
         </header>
@@ -472,7 +493,9 @@ export default function ProfilePage() {
                         </Link>
 
                         <p className="text-[11px] font-semibold text-slate-400">
-                          {post.createdAt ? new Date(post.createdAt).toLocaleDateString() : ""}
+                          {post.createdAt
+                            ? new Date(post.createdAt).toLocaleDateString()
+                            : ""}
                         </p>
                       </div>
                     </div>
@@ -510,14 +533,18 @@ export default function ProfilePage() {
 
                   <div className="mt-3 flex items-center justify-between px-1 text-[11px] font-semibold text-slate-400">
                     <span>{post.likes?.length || 0} Likes</span>
-                    <span>{post.comments?.length || post.commentsCount || 0} Comments</span>
+                    <span>
+                      {post.comments?.length || post.commentsCount || 0}{" "}
+                      Comments
+                    </span>
                   </div>
 
                   <div className="mt-2 flex border-t border-slate-100 pt-1 text-xs font-bold text-slate-600">
                     <button
                       onClick={() => handleLikeToggle(post._id)}
-                      className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 transition hover:bg-slate-50 ${post.likedByMe ? "text-[#1877F2]" : ""
-                        }`}
+                      className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 transition hover:bg-slate-50 ${
+                        post.likedByMe ? "text-[#1877F2]" : ""
+                      }`}
                     >
                       <FaThumbsUp /> {t.like}
                     </button>
@@ -547,7 +574,8 @@ export default function ProfilePage() {
                             }))
                           }
                           onKeyDown={(e) => {
-                            if (e.key === "Enter") handleCommentSubmit(post._id);
+                            if (e.key === "Enter")
+                              handleCommentSubmit(post._id);
                           }}
                           placeholder={t.writeComment}
                           className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold outline-none transition focus:border-[#25C9C8] focus:bg-white"
@@ -564,7 +592,10 @@ export default function ProfilePage() {
                       <div className="max-h-64 space-y-2 overflow-y-auto">
                         {Array.isArray(post.comments) &&
                           post.comments.map((comment: any, index: number) => (
-                            <div key={comment._id || index} className="flex items-start gap-2">
+                            <div
+                              key={comment._id || index}
+                              className="flex items-start gap-2"
+                            >
                               <Image
                                 src={comment.author?.image || "/avatar.png"}
                                 alt="Comment author"
@@ -601,7 +632,11 @@ export default function ProfilePage() {
                     icon={<FaPhone />}
                     label={t.phone}
                     value={profileData.contactInfo?.phone}
-                    href={profileData.contactInfo?.phone ? `tel:${profileData.contactInfo.phone}` : ""}
+                    href={
+                      profileData.contactInfo?.phone
+                        ? `tel:${profileData.contactInfo.phone}`
+                        : ""
+                    }
                     emptyText={t.notProvided}
                   />
 
@@ -728,7 +763,9 @@ function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>
+    <section
+      className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}
+    >
       <h2 className="mb-3 text-xs font-black uppercase tracking-wider text-slate-950">
         {title}
       </h2>
@@ -754,8 +791,9 @@ function PostContentBody({ content, t }: { content?: string; t: any }) {
   return (
     <div className="mt-3">
       <p
-        className={`whitespace-pre-line break-words text-sm font-medium leading-6 text-slate-800 ${!isExpanded ? "line-clamp-5" : ""
-          }`}
+        className={`whitespace-pre-line break-words text-sm font-medium leading-6 text-slate-800 ${
+          !isExpanded ? "line-clamp-5" : ""
+        }`}
       >
         {content}
       </p>
@@ -801,7 +839,9 @@ function ExperienceCard({
             {experience.company || t.notProvided}
           </p>
 
-          <p className="mt-0.5 text-[11px] font-semibold text-slate-400">{dateText}</p>
+          <p className="mt-0.5 text-[11px] font-semibold text-slate-400">
+            {dateText}
+          </p>
 
           {experience.description && (
             <p className="mt-3 whitespace-pre-line break-words rounded-xl bg-white p-3 text-xs font-semibold leading-5 text-slate-600">
@@ -810,9 +850,18 @@ function ExperienceCard({
           )}
 
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <MiniInfo label={t.employmentType} value={experience.employmentType || t.notProvided} />
-            <MiniInfo label={t.location} value={experience.location || t.notProvided} />
-            <MiniInfo label={t.salary} value={experience.salary || t.notProvided} />
+            <MiniInfo
+              label={t.employmentType}
+              value={experience.employmentType || t.notProvided}
+            />
+            <MiniInfo
+              label={t.location}
+              value={experience.location || t.notProvided}
+            />
+            <MiniInfo
+              label={t.salary}
+              value={experience.salary || t.notProvided}
+            />
           </div>
 
           <div className="mt-3 border-t border-slate-200 pt-3">
@@ -852,8 +901,12 @@ function ExperienceCard({
 function MiniInfo({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-white p-2">
-      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
-      <p className="mt-0.5 truncate text-xs font-black text-slate-700">{value}</p>
+      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+        {label}
+      </p>
+      <p className="mt-0.5 truncate text-xs font-black text-slate-700">
+        {value}
+      </p>
     </div>
   );
 }
@@ -909,8 +962,12 @@ function InfoBox({
       </span>
 
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
-        <p className="break-words text-xs font-black text-slate-700">{value || emptyText}</p>
+        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+        <p className="break-words text-xs font-black text-slate-700">
+          {value || emptyText}
+        </p>
       </div>
     </div>
   );
@@ -930,7 +987,9 @@ function ContactLink({
   emptyText: string;
 }) {
   if (!value || !href) {
-    return <InfoBox icon={icon} label={label} value={value} emptyText={emptyText} />;
+    return (
+      <InfoBox icon={icon} label={label} value={value} emptyText={emptyText} />
+    );
   }
 
   return (
@@ -943,7 +1002,9 @@ function ContactLink({
       </span>
 
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
         <p className="break-all text-xs font-black text-[#1877F2]">{value}</p>
       </div>
     </a>
@@ -972,10 +1033,11 @@ function ActionLink({
   return (
     <a
       href={href}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition ${primary
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition ${
+        primary
           ? "bg-[#1877F2] text-white hover:bg-[#166FE5]"
           : "bg-slate-100 text-slate-800 hover:bg-slate-200"
-        }`}
+      }`}
     >
       {icon} {label}
     </a>
@@ -1011,7 +1073,9 @@ function getSocialItems(socialLinks: any): SocialItem[] {
 }
 
 function getUserImage(user: any) {
-  return user?.profileImage || user?.image || user?.googleImage || "/avatar.png";
+  return (
+    user?.profileImage || user?.image || user?.googleImage || "/avatar.png"
+  );
 }
 
 function normalizeUrl(url: string) {
