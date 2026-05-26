@@ -2,12 +2,16 @@
 "use client";
 
 import type React from "react";
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
   FaBriefcase,
+  FaComment,
+  FaDiscord,
+  FaDribbble,
+  FaEllipsis,
   FaEnvelope,
   FaFacebook,
   FaGithub,
@@ -16,22 +20,27 @@ import {
   FaInstagram,
   FaLinkedin,
   FaLocationDot,
+  FaMedium,
+  FaPaperPlane,
+  FaPen,
   FaPhone,
-  FaTelegram,
+  FaPinterest,
+  FaReddit,
+  FaSnapchat,
   FaTiktok,
+  FaTrash,
+  FaTumblr,
+  FaTwitch,
   FaWhatsapp,
   FaXTwitter,
   FaYoutube,
-  FaEllipsis,
-  FaPen,
-  FaTrash,
+  FaTelegram,
   FaThumbsUp,
-  FaComment,
-  FaPaperPlane,
 } from "react-icons/fa6";
-import { SiLine, SiViber } from "react-icons/si";
+import { SiBehance, SiLine, SiThreads, SiViber } from "react-icons/si";
 
 type Lang = "en" | "mm";
+type TabKey = "posts" | "about" | "experience" | "social";
 
 type Experience = {
   company?: string;
@@ -48,26 +57,16 @@ type Experience = {
   description?: string;
 };
 
-const socialPrefixes = {
-  facebook: "facebook.com/",
-  telegram: "t.me/",
-  instagram: "instagram.com/",
-  youtube: "youtube.com/@",
-  linkedin: "linkedin.com/in/",
-  github: "github.com/",
-  tiktok: "tiktok.com/@",
-  line: "line.me/R/ti/p/@",
-  x: "x.com/",
-  twitter: "twitter.com/",
-  viber: "viber.com/",
-  whatsapp: "wa.me/",
+type SocialItem = {
+  key: string;
+  label: string;
+  value: string;
+  href: string;
+  icon: React.ReactNode;
 };
-
-type SocialType = keyof typeof socialPrefixes;
 
 const text = {
   en: {
-    alumniProfile: "Alumni Profile",
     unknownAlumni: "Unknown Alumni",
     classOf: "Class of",
     editProfile: "Edit Profile",
@@ -76,7 +75,8 @@ const text = {
     contactInfo: "Contact Info",
     workExperience: "Experience",
     noWorkExperience: "No work experience added yet.",
-    socialLinks: "Social Media Platforms",
+    socialLinks: "Social Media Links",
+    noSocialLinks: "No social media links added yet.",
     phone: "Phone",
     email: "Email",
     sendEmail: "Mail",
@@ -90,12 +90,13 @@ const text = {
     comment: "Comment",
     readMore: "Read more",
     showLess: "Show less",
-    companyContact: "Company Contact Lines",
+    companyContact: "Company Contact",
     writeComment: "Write a comment...",
     employmentType: "Type",
     location: "Location",
     salary: "Salary",
     website: "Website",
+    noPosts: "No posts yet.",
     tabs: {
       posts: "Posts",
       about: "About & Contact",
@@ -103,9 +104,7 @@ const text = {
       social: "Social Media",
     },
   },
-
   mm: {
-    alumniProfile: "ကျောင်းသားဟောင်း ပရိုဖိုင်",
     unknownAlumni: "အမည်မသိ ကျောင်းသားဟောင်း",
     classOf: "ဘွဲ့ရနှစ်",
     editProfile: "ပရိုဖိုင် ပြင်မည်",
@@ -115,6 +114,7 @@ const text = {
     workExperience: "လုပ်ငန်းအတွေ့အကြုံ",
     noWorkExperience: "လုပ်ငန်းအတွေ့အကြုံ မထည့်ရသေးပါ။",
     socialLinks: "လူမှုကွန်ရက်များ",
+    noSocialLinks: "လူမှုကွန်ရက် မထည့်ရသေးပါ။",
     phone: "ဖုန်း",
     email: "အီးမေးလ်",
     sendEmail: "Mail",
@@ -128,12 +128,13 @@ const text = {
     comment: "မှတ်ချက်",
     readMore: "ဆက်ဖတ်ရန်",
     showLess: "အကျဉ်းချုံ့မည်",
-    companyContact: "ကုမ္ပဏီ ဆက်သွယ်ရန် လိုင်းများ",
+    companyContact: "ကုမ္ပဏီ ဆက်သွယ်ရန်",
     writeComment: "မှတ်ချက်ပေးရန်...",
     employmentType: "အမျိုးအစား",
     location: "တည်နေရာ",
     salary: "လစာ",
     website: "Website",
+    noPosts: "ပို့စ်မရှိသေးပါ။",
     tabs: {
       posts: "ပို့စ်များ",
       about: "ကိုယ်ရေးအကျဉ်းနှင့် ဆက်သွယ်ရန်",
@@ -143,11 +144,63 @@ const text = {
   },
 };
 
+const socialIcons: Record<string, React.ReactNode> = {
+  facebook: <FaFacebook />,
+  telegram: <FaTelegram />,
+  instagram: <FaInstagram />,
+  youtube: <FaYoutube />,
+  linkedin: <FaLinkedin />,
+  github: <FaGithub />,
+  tiktok: <FaTiktok />,
+  line: <SiLine />,
+  viber: <SiViber />,
+  whatsapp: <FaWhatsapp />,
+  x: <FaXTwitter />,
+  twitter: <FaXTwitter />,
+  website: <FaGlobe />,
+  portfolio: <FaGlobe />,
+  threads: <SiThreads />,
+  discord: <FaDiscord />,
+  medium: <FaMedium />,
+  behance: <SiBehance />,
+  dribbble: <FaDribbble />,
+  pinterest: <FaPinterest />,
+  reddit: <FaReddit />,
+  snapchat: <FaSnapchat />,
+  twitch: <FaTwitch />,
+  tumblr: <FaTumblr />,
+};
+
+const socialPrefixes: Record<string, string> = {
+  facebook: "https://facebook.com/",
+  telegram: "https://t.me/",
+  instagram: "https://instagram.com/",
+  youtube: "https://youtube.com/@",
+  linkedin: "https://linkedin.com/in/",
+  github: "https://github.com/",
+  tiktok: "https://tiktok.com/@",
+  line: "https://line.me/R/ti/p/@",
+  viber: "viber://chat?number=",
+  whatsapp: "https://wa.me/",
+  x: "https://x.com/",
+  twitter: "https://twitter.com/",
+  threads: "https://threads.net/@",
+  discord: "https://discord.com/users/",
+  medium: "https://medium.com/@",
+  behance: "https://behance.net/",
+  dribbble: "https://dribbble.com/",
+  pinterest: "https://pinterest.com/",
+  reddit: "https://reddit.com/user/",
+  snapchat: "https://snapchat.com/add/",
+  twitch: "https://twitch.tv/",
+  tumblr: "https://tumblr.com/",
+};
+
 export default function ProfilePage() {
   const params = useParams();
   const id = params?.id as string;
 
-  const [activeTab, setActiveTab] = useState<"posts" | "about" | "experience" | "social">("posts");
+  const [activeTab, setActiveTab] = useState<TabKey>("posts");
   const [profileData, setProfileData] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -157,240 +210,286 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!id) return;
 
-    async function fetchTimelineData() {
+    async function fetchProfile() {
       try {
-        const userRes = await fetch(`/api/users/${id}`);
+        setLoading(true);
+
+        const [userRes, postsRes] = await Promise.all([
+          fetch(`/api/users/${id}`, { cache: "no-store" }),
+          fetch(`/api/posts?authorId=${id}`, { cache: "no-store" }),
+        ]);
+
         if (userRes.ok) {
           const userData = await userRes.json();
           setProfileData(userData);
         }
 
-        const postsRes = await fetch(`/api/posts?authorId=${id}`);
         if (postsRes.ok) {
           const postsData = await postsRes.json();
-          setPosts(postsData);
+          const list = Array.isArray(postsData)
+            ? postsData
+            : Array.isArray(postsData.posts)
+              ? postsData.posts
+              : [];
+
+          const onlyThisUserPosts = list.filter((post: any) => {
+            const authorId =
+              post.author?._id ||
+              post.author?.id ||
+              post.authorId ||
+              post.user?._id ||
+              post.userId;
+
+            return String(authorId) === String(id);
+          });
+
+          setPosts(onlyThisUserPosts);
         }
-      } catch (err) {
-        console.error("Error retrieving profile data logs:", err);
+      } catch (error) {
+        console.error("Profile fetch error:", error);
       } finally {
         setLoading(false);
       }
     }
 
-    fetchTimelineData();
+    fetchProfile();
   }, [id]);
 
-  const handleLikeToggle = async (postId: string) => {
+  const lang: Lang = profileData?.languagePreference === "mm" ? "mm" : "en";
+  const t = text[lang];
+  const isOwnProfile =  String(profileData?._id || profileData?.id) === String(id);  
+  const experiences: Experience[] = Array.isArray(profileData?.experiences) 
+    ? profileData.experiences
+    : [];
+  const profileImage = getUserImage(profileData);
+  const socialItems = useMemo(() => getSocialItems(profileData?.socialLinks), [profileData]);
+
+  async function handleLikeToggle(postId: string) {
     try {
       const res = await fetch(`/api/posts/${postId}/like`, { method: "PATCH" });
-      if (res.ok) {
-        const data = await res.json();
-        setPosts(posts.map(p => p._id === postId ? { 
-          ...p, 
-          likes: data.likes || [],
-          likedByMe: Boolean(data.liked)
-        } : p));
-      }
-    } catch (err) {
-      console.error("Like sync failure:", err);
-    }
-  };
+      if (!res.ok) return;
 
-  const handleCommentSubmit = async (postId: string) => {
-    const textStr = commentInputs[postId];
-    if (!textStr || textStr.trim() === "") return;
+      const data = await res.json();
+
+      setPosts((prev) =>
+        prev.map((post) =>
+          post._id === postId
+            ? {
+              ...post,
+              likes: data.likes || [],
+              likedByMe: Boolean(data.liked),
+            }
+            : post,
+        ),
+      );
+    } catch (error) {
+      console.error("Like error:", error);
+    }
+  }
+
+  async function handleCommentSubmit(postId: string) {
+    const content = commentInputs[postId]?.trim();
+    if (!content) return;
 
     try {
       const res = await fetch(`/api/posts/${postId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: textStr }),
+        body: JSON.stringify({ content }),
       });
-      if (res.ok) {
-        const cleanedCommentData = await res.json();
-        
-        setPosts(posts.map(p => {
-          if (p._id === postId) {
-            const currentComments = p.comments ? [...p.comments] : [];
-            return {
-              ...p,
-              comments: [...currentComments, {
-                ...cleanedCommentData,
-                _id: cleanedCommentData._id || String(new Date().getTime()),
-                content: cleanedCommentData.content || textStr,
-                createdAt: cleanedCommentData.createdAt || new Date().toISOString(),
-                author: cleanedCommentData.author || {
-                  _id: "",
-                  name: "You",
-                  image: profileData?.image || "",
-                }
-              }],
-              commentsCount: (p.commentsCount || currentComments.length) + 1
-            };
-          }
-          return p;
-        }));
-        setCommentInputs(prev => ({ ...prev, [postId]: "" }));
-      }
-    } catch (err) {
-      console.error("Comment submission failure:", err);
-    }
-  };
 
-  const toggleCommentsView = (postId: string) => {
-    setActivePostComments(prev => ({ ...prev, [postId]: !prev[postId] }));
-  };
+      if (!res.ok) return;
+
+      const newComment = await res.json();
+
+      setPosts((prev) =>
+        prev.map((post) => {
+          if (post._id !== postId) return post;
+
+          const comments = Array.isArray(post.comments) ? post.comments : [];
+
+          return {
+            ...post,
+            comments: [
+              ...comments,
+              {
+                ...newComment,
+                _id: newComment._id || String(Date.now()),
+                content: newComment.content || content,
+                createdAt: newComment.createdAt || new Date().toISOString(),
+                author: newComment.author || {
+                  name: "You",
+                  image: profileImage,
+                },
+              },
+            ],
+            commentsCount: (post.commentsCount || comments.length) + 1,
+          };
+        }),
+      );
+
+      setCommentInputs((prev) => ({ ...prev, [postId]: "" }));
+    } catch (error) {
+      console.error("Comment error:", error);
+    }
+  }
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F0F2F5]">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#25C9C8] border-t-transparent"></div>
-      </div>
+      <main className="flex min-h-screen items-center justify-center bg-[#F0F2F5]">
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#25C9C8] border-t-transparent" />
+      </main>
     );
   }
 
   if (!profileData) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F0F2F5] text-sm font-bold text-slate-500">
+      <main className="flex min-h-screen items-center justify-center bg-[#F0F2F5] px-4 text-center text-sm font-bold text-slate-500">
         Profile missing or unavailable.
-      </div>
+      </main>
     );
   }
 
-  const lang: Lang = profileData?.languagePreference === "mm" ? "mm" : "en";
-  const t = text[lang];
-  const isOwnProfile = profileData?.isOwnProfile ?? false;
-  const experiences: Experience[] = Array.isArray(profileData.experiences) ? profileData.experiences : [];
-  const profileImage = getUserImage(profileData);
-
   return (
-    <section className="mm min-h-screen bg-[#F0F2F5] text-slate-950 w-full px-0 sm:px-4 py-4">
-      <style>{`
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .profile-animate { animation: fadeUp 0.3s ease-out both; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
-
-      <div className="profile-animate mx-auto w-full max-w-5xl space-y-4">
-        
-        {/* Header Block Panel */}
-        <div className="overflow-hidden bg-white shadow-sm rounded-xl border border-slate-200">
+    <section className="min-h-screen bg-[#F0F2F5] px-0 py-4 text-slate-950 sm:px-4">
+      <div className="mx-auto w-full max-w-5xl space-y-4">
+        <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="relative h-32 bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] sm:h-44">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.25),transparent_32%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.28),transparent_35%)]" />
           </div>
 
-          <div className="relative px-4 pb-2 sm:px-6">
-            <div className="-mt-12 flex flex-col gap-3 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between border-b border-slate-100 pb-4">
+          <div className="relative px-4 pb-3 sm:px-6">
+            <div className="-mt-12 flex flex-col gap-3 border-b border-slate-100 pb-4 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:items-end sm:text-left">
                 <Image
                   src={profileImage}
                   alt={profileData.name || t.unknownAlumni}
-                  width={120}
-                  height={120}
+                  width={132}
+                  height={132}
                   priority
-                  className="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-sm sm:h-28 sm:w-28 md:h-32 md:w-32"
+                  className="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-sm sm:h-32 sm:w-32"
                 />
 
                 <div className="pb-1">
                   <h1 className="break-words text-xl font-black tracking-tight text-slate-950 sm:text-2xl">
                     {profileData.name || t.unknownAlumni}
                   </h1>
+
                   <p className="break-all text-xs font-semibold text-slate-500">
                     {profileData.email}
                   </p>
-                  <div className="mt-1.5 flex flex-wrap justify-center gap-1 sm:justify-start">
+
+                  <div className="mt-2 flex flex-wrap justify-center gap-1.5 sm:justify-start">
                     {profileData.department && (
                       <Badge icon={<FaGraduationCap />} text={profileData.department} />
                     )}
+
                     {profileData.graduatedYear && (
                       <Badge text={`${t.classOf} ${profileData.graduatedYear}`} />
                     )}
+
+                    <Badge text={`${posts.length} ${t.tabs.posts}`} />
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap justify-center gap-1.5 sm:justify-end pb-1 w-full sm:w-auto">
+
+              <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
                 <ActionLink
                   icon={<FaEnvelope />}
                   label={t.sendEmail}
-                  href={profileData.contactInfo?.email ? `mailto:${profileData.contactInfo.email}` : profileData.email ? `mailto:${profileData.email}` : ""}
+                  href={
+                    profileData.contactInfo?.email
+                      ? `mailto:${profileData.contactInfo.email}`
+                      : profileData.email
+                        ? `mailto:${profileData.email}`
+                        : ""
+                  }
                   primary
                 />
+
                 <ActionLink
                   icon={<FaPhone />}
                   label={t.callPhone}
                   href={profileData.contactInfo?.phone ? `tel:${profileData.contactInfo.phone}` : ""}
                 />
+
                 {isOwnProfile && (
                   <Link
                     href="/settings"
-                    className="inline-flex items-center justify-center rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-black text-slate-800 transition hover:bg-slate-200"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25C9C8] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-[#008B8B]"
                   >
+                    <FaPen />
                     {t.editProfile}
                   </Link>
                 )}
               </div>
             </div>
 
-            {/* Segment Tab Controls */}
-            <div className="mt-2 flex items-center overflow-x-auto gap-1 pt-1 no-scrollbar">
+            <div className="no-scrollbar mt-3 flex items-center gap-1 overflow-x-auto">
               {(["posts", "about", "experience", "social"] as const).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-xs font-black transition-all ${
-                    activeTab === tab
-                      ? "bg-[#25C9C8]/10 text-[#008B8B]"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-                  }`}
+                  className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition ${activeTab === tab
+                      ? "bg-[#25C9C8]/12 text-[#008B8B]"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                    }`}
                 >
                   {t.tabs[tab]}
                 </button>
               ))}
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* Tab Selection Content Views */}
-        <div className="w-full">
-          {activeTab === "posts" && (
-            <div className="space-y-3">
-              {posts.map((post) => (
-                <div key={post._id.toString()} className="rounded-xl bg-white p-4 shadow-sm border border-slate-200/80 ring-1 ring-slate-200/60 transition-all duration-200 hover:shadow-md">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
+        {activeTab === "posts" && (
+          <div className="space-y-3">
+            {posts.length === 0 ? (
+              <EmptyCard text={t.noPosts} />
+            ) : (
+              posts.map((post) => (
+                <article
+                  key={post._id}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <Image
                         src={profileImage}
-                        alt={profileData.name}
-                        width={36}
-                        height={36}
-                        className="h-9 w-9 rounded-full object-cover"
+                        alt={profileData.name || "Profile"}
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 rounded-full object-cover"
                       />
-                      <div>
-                        <h4 className="text-xs font-black text-slate-900 transition hover:underline">
-                          <Link href={`/profile/${profileData._id}`}>{profileData.name}</Link>
-                        </h4>
-                        <p className="text-[10px] font-semibold text-slate-400">
+
+                      <div className="min-w-0">
+                        <Link
+                          href={`/profile/${profileData._id}`}
+                          className="block truncate text-sm font-black text-slate-950 hover:underline"
+                        >
+                          {profileData.name || t.unknownAlumni}
+                        </Link>
+
+                        <p className="text-[11px] font-semibold text-slate-400">
                           {post.createdAt ? new Date(post.createdAt).toLocaleDateString() : ""}
                         </p>
                       </div>
                     </div>
 
                     {isOwnProfile && (
-                      <div className="relative group">
-                        <button className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100">
-                          <FaEllipsis className="text-xs" />
+                      <div className="group relative">
+                        <button className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100">
+                          <FaEllipsis />
                         </button>
-                        <div className="absolute right-0 top-6 z-10 hidden w-32 rounded-xl bg-white p-1 shadow-md ring-1 ring-black/5 group-hover:block hover:block">
-                          <button className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-bold text-slate-700 transition hover:bg-slate-50">
-                            <FaPen className="text-slate-400 text-[10px]" /> {t.editPost}
+
+                        <div className="absolute right-0 top-8 z-20 hidden w-36 rounded-xl bg-white p-1 shadow-lg ring-1 ring-black/5 group-hover:block">
+                          <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50">
+                            <FaPen className="text-slate-400" /> {t.editPost}
                           </button>
-                          <button className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-bold text-red-600 transition hover:bg-red-50">
-                            <FaTrash className="text-red-400 text-[10px]" /> {t.deletePost}
+
+                          <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-red-600 hover:bg-red-50">
+                            <FaTrash className="text-red-400" /> {t.deletePost}
                           </button>
                         </div>
                       </div>
@@ -400,161 +499,224 @@ export default function ProfilePage() {
                   <PostContentBody content={post.content} t={t} />
 
                   {post.image && (
-                    <div className="relative mt-2 overflow-hidden rounded-lg bg-slate-50 border border-slate-100">
-                      <img src={post.image} alt="Post Attachment" className="w-full object-cover max-h-72" />
+                    <div className="mt-3 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+                      <img
+                        src={post.image}
+                        alt="Post attachment"
+                        className="max-h-[520px] w-full object-cover"
+                      />
                     </div>
                   )}
 
-                  <div className="mt-2.5 flex items-center justify-between text-[11px] font-semibold text-slate-400 px-1 pb-1">
+                  <div className="mt-3 flex items-center justify-between px-1 text-[11px] font-semibold text-slate-400">
                     <span>{post.likes?.length || 0} Likes</span>
                     <span>{post.comments?.length || post.commentsCount || 0} Comments</span>
                   </div>
 
-                  <div className="mt-1 flex items-center justify-between border-t border-slate-100 pt-1 text-[11px] font-bold text-slate-500">
-                    <button 
+                  <div className="mt-2 flex border-t border-slate-100 pt-1 text-xs font-bold text-slate-600">
+                    <button
                       onClick={() => handleLikeToggle(post._id)}
-                      className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 transition hover:bg-slate-50 ${
-                        post.likedByMe ? "text-[#1877F2]" : "text-slate-600"
-                      }`}
+                      className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 transition hover:bg-slate-50 ${post.likedByMe ? "text-[#1877F2]" : ""
+                        }`}
                     >
-                      <FaThumbsUp className="text-xs" /> {t.like}
+                      <FaThumbsUp /> {t.like}
                     </button>
-                    <button 
-                      onClick={() => toggleCommentsView(post._id)}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 transition hover:bg-slate-50 text-slate-600"
+
+                    <button
+                      onClick={() =>
+                        setActivePostComments((prev) => ({
+                          ...prev,
+                          [post._id]: !prev[post._id],
+                        }))
+                      }
+                      className="flex flex-1 items-center justify-center gap-2 rounded-xl py-2 transition hover:bg-slate-50"
                     >
-                      <FaComment className="text-xs" /> {t.comment}
+                      <FaComment /> {t.comment}
                     </button>
                   </div>
 
                   {activePostComments[post._id] && (
-                    <div className="mt-3 border-t border-slate-100 pt-3 space-y-2">
-                      <div className="flex gap-2 items-center">
+                    <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+                      <div className="flex items-center gap-2">
                         <input
-                          type="text"
-                          placeholder={t.writeComment}
                           value={commentInputs[post._id] || ""}
-                          onChange={(e) => setCommentInputs(prev => ({ ...prev, [post._id]: e.target.value }))}
-                          onKeyDown={(e) => e.key === "Enter" && handleCommentSubmit(post._id)}
-                          className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs outline-none focus:border-cyan-500"
+                          onChange={(e) =>
+                            setCommentInputs((prev) => ({
+                              ...prev,
+                              [post._id]: e.target.value,
+                            }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleCommentSubmit(post._id);
+                          }}
+                          placeholder={t.writeComment}
+                          className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold outline-none transition focus:border-[#25C9C8] focus:bg-white"
                         />
-                        <button 
+
+                        <button
                           onClick={() => handleCommentSubmit(post._id)}
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-[#25C9C8] text-white transition hover:bg-[#008B8B]"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25C9C8] text-white transition hover:bg-[#008B8B]"
                         >
-                          <FaPaperPlane className="text-[10px]" />
+                          <FaPaperPlane className="text-xs" />
                         </button>
                       </div>
 
-                      <div className="space-y-2 pt-1 max-h-64 overflow-y-auto no-scrollbar">
-                        {post.comments && post.comments.map((comment: any, cIdx: number) => (
-                          <div key={comment._id || cIdx} className="flex gap-2 text-xs items-start">
-                            <Image
-                              src={comment.author?.image || "/avatar.png"}
-                              alt="Author"
-                              width={24}
-                              height={24}
-                              className="h-6 w-6 rounded-full object-cover mt-0.5"
-                            />
-                            <div className="bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-150 max-w-full">
-                              <p className="font-black text-slate-900 mb-0.5">{comment.author?.name || "Alumni"}</p>
-                              <p className="text-slate-700 leading-4">{comment.content || comment.text}</p>
+                      <div className="max-h-64 space-y-2 overflow-y-auto">
+                        {Array.isArray(post.comments) &&
+                          post.comments.map((comment: any, index: number) => (
+                            <div key={comment._id || index} className="flex items-start gap-2">
+                              <Image
+                                src={comment.author?.image || "/avatar.png"}
+                                alt="Comment author"
+                                width={28}
+                                height={28}
+                                className="h-7 w-7 rounded-full object-cover"
+                              />
+
+                              <div className="max-w-full rounded-2xl bg-slate-50 px-3 py-2 text-xs">
+                                <p className="font-black text-slate-950">
+                                  {comment.author?.name || "Alumni"}
+                                </p>
+                                <p className="mt-0.5 whitespace-pre-line break-words font-semibold leading-5 text-slate-700">
+                                  {comment.content || comment.text}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
                       </div>
                     </div>
                   )}
+                </article>
+              ))
+            )}
+          </div>
+        )}
+
+        {activeTab === "about" && (
+          <div className="grid gap-4 md:grid-cols-12">
+            <div className="space-y-4 md:col-span-5">
+              <Card title={t.contactInfo}>
+                <div className="space-y-2.5">
+                  <ContactLink
+                    icon={<FaPhone />}
+                    label={t.phone}
+                    value={profileData.contactInfo?.phone}
+                    href={profileData.contactInfo?.phone ? `tel:${profileData.contactInfo.phone}` : ""}
+                    emptyText={t.notProvided}
+                  />
+
+                  <ContactLink
+                    icon={<FaEnvelope />}
+                    label={t.email}
+                    value={profileData.contactInfo?.email || profileData.email}
+                    href={
+                      profileData.contactInfo?.email
+                        ? `mailto:${profileData.contactInfo.email}`
+                        : profileData.email
+                          ? `mailto:${profileData.email}`
+                          : ""
+                    }
+                    emptyText={t.notProvided}
+                  />
+
+                  <InfoBox
+                    icon={<FaLocationDot />}
+                    label="Address"
+                    value={profileData.contactInfo?.address}
+                    emptyText={t.notProvided}
+                  />
                 </div>
-              ))}
-            </div>
-          )}
+              </Card>
 
-          {activeTab === "about" && (
-            <div className="grid gap-4 md:grid-cols-12">
-              <div className="md:col-span-5 space-y-4">
-                <Card title={t.contactInfo}>
-                  <div className="space-y-2.5">
-                    <ContactLink icon={<FaPhone />} label={t.phone} value={profileData.contactInfo?.phone} href={profileData.contactInfo?.phone ? `tel:${profileData.contactInfo.phone}` : ""} emptyText={t.notProvided} />
-                    <ContactLink icon={<FaEnvelope />} label={t.email} value={profileData.contactInfo?.email || profileData.email} href={profileData.contactInfo?.email ? `mailto:${profileData.contactInfo.email}` : profileData.email ? `mailto:${profileData.email}` : ""} emptyText={t.notProvided} />
-                    {profileData.contactInfo?.address && <InfoBox icon={<FaLocationDot />} label="Address" value={profileData.contactInfo.address} emptyText={t.notProvided} />}
-                  </div>
-                </Card>
-
-                <Card title={t.about}>
-                  <p className="whitespace-pre-line break-words text-xs font-semibold leading-6 text-slate-700">
-                    {profileData.bio || t.noBio}
-                  </p>
-                </Card>
-              </div>
-
-              <div className="md:col-span-7 space-y-4">
-                <Card title="Professional Lines">
-                  <div className="space-y-2">
-                    <InfoBox icon={<FaBriefcase />} label="Company" value={profileData.contactInfo?.company} emptyText={t.notProvided} />
-                    <InfoBox icon={<FaBriefcase />} label="Position" value={profileData.contactInfo?.position} emptyText={t.notProvided} />
-                    <InfoBox icon={<FaGraduationCap />} label="Degree" value={profileData.department} emptyText={t.notProvided} />
-                  </div>
-                </Card>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "experience" && (
-            <Card title={t.workExperience}>
-              {experiences.length === 0 ? (
-                <p className="rounded-xl bg-slate-50 p-4 text-center text-xs font-bold text-slate-400">
-                  {t.noWorkExperience}
+              <Card title={t.about}>
+                <p className="whitespace-pre-line break-words text-xs font-semibold leading-6 text-slate-700">
+                  {profileData.bio || t.noBio}
                 </p>
-              ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {experiences.map((experience, index) => (
-                    <ExperienceCard key={index} index={index + 1} experience={experience} t={t} />
-                  ))}
-                </div>
-              )}
-            </Card>
-          )}
+              </Card>
+            </div>
 
-          {activeTab === "social" && (
-            <Card title={t.socialLinks}>
-              <div className="grid grid-cols-2 gap-2 max-w-xl">
-                <SocialLink href={profileData.socialLinks?.facebook} icon={<FaFacebook />} label="Facebook" type="facebook" />
-                <SocialLink href={profileData.socialLinks?.linkedin} icon={<FaLinkedin />} label="LinkedIn" type="linkedin" />
-                <SocialLink href={profileData.socialLinks?.github} icon={<FaGithub />} label="GitHub" type="github" />
-                <SocialLink href={profileData.socialLinks?.telegram} icon={<FaTelegram />} label="Telegram" type="telegram" />
-                <SocialLink href={profileData.socialLinks?.instagram} icon={<FaInstagram />} label="Instagram" type="instagram" />
-                <SocialLink href={profileData.socialLinks?.youtube} icon={<FaYoutube />} label="YouTube" type="youtube" />
-                <SocialLink href={profileData.socialLinks?.tiktok} icon={<FaTiktok />} label="TikTok" type="tiktok" />
-                <SocialLink href={profileData.socialLinks?.line} icon={<SiLine />} label="Line" type="line" />
-                <SocialLink href={profileData.socialLinks?.viber} icon={<SiViber />} label="Viber" type="viber" />
-                <SocialLink href={profileData.socialLinks?.whatsapp} icon={<FaWhatsapp />} label="WhatsApp" type="whatsapp" />
-                <SocialLink href={profileData.socialLinks?.x || profileData.socialLinks?.twitter} icon={<FaXTwitter />} label="X / Twitter" type="x" />
-                
-                {profileData.socialLinks?.website && (
+            <div className="space-y-4 md:col-span-7">
+              <Card title="Professional Info">
+                <div className="space-y-2">
+                  <InfoBox
+                    icon={<FaBriefcase />}
+                    label="Company"
+                    value={profileData.contactInfo?.company}
+                    emptyText={t.notProvided}
+                  />
+
+                  <InfoBox
+                    icon={<FaBriefcase />}
+                    label="Position"
+                    value={profileData.contactInfo?.position}
+                    emptyText={t.notProvided}
+                  />
+
+                  <InfoBox
+                    icon={<FaGraduationCap />}
+                    label="Department"
+                    value={profileData.department}
+                    emptyText={t.notProvided}
+                  />
+                </div>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "experience" && (
+          <Card title={t.workExperience}>
+            {experiences.length === 0 ? (
+              <EmptyCard text={t.noWorkExperience} />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {experiences.map((experience, index) => (
+                  <ExperienceCard
+                    key={index}
+                    experience={experience}
+                    index={index + 1}
+                    t={t}
+                  />
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
+
+        {activeTab === "social" && (
+          <Card title={t.socialLinks}>
+            {socialItems.length === 0 ? (
+              <EmptyCard text={t.noSocialLinks} />
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {socialItems.map((item) => (
                   <a
-                    href={normalizeUrl(profileData.socialLinks.website)}
+                    key={item.key}
+                    href={item.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-2 py-1.5 text-xs font-black text-slate-600 transition-all hover:bg-slate-100 hover:text-[#1877F2] col-span-2"
+                    className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-3 text-sm font-black text-slate-700 transition hover:border-[#25C9C8]/40 hover:bg-[#25C9C8]/10 hover:text-[#008B8B]"
                   >
-                    <span className="text-[#1877F2] text-xs"><FaGlobe /></span>
-                    <span className="truncate">{profileData.socialLinks.website}</span>
-                  </a>
-                )}
-              </div>
-            </Card>
-          )}
-        </div>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-lg text-[#1877F2] shadow-sm">
+                      {item.icon}
+                    </span>
 
+                    <span className="min-w-0">
+                      <span className="block truncate">{item.label}</span>
+                      <span className="block truncate text-[10px] font-semibold text-slate-400">
+                        {item.value}
+                      </span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
       </div>
     </section>
   );
 }
-
-/* =========================================================================
-   COMPONENTS LAYOUT HELPERS (Card definition placed clearly within scope)
-========================================================================= */
 
 function Card({
   title,
@@ -566,29 +728,42 @@ function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-xl bg-white p-4 shadow-sm border border-slate-200/80 ${className}`}>
-      <h2 className="mb-2.5 text-xs font-black text-slate-950 uppercase tracking-wider">{title}</h2>
+    <section className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>
+      <h2 className="mb-3 text-xs font-black uppercase tracking-wider text-slate-950">
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
 
-function PostContentBody({ content, t }: { content: string; t: any }) {
+function EmptyCard({ text }: { text: string }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs font-bold text-slate-400">
+      {text}
+    </div>
+  );
+}
+
+function PostContentBody({ content, t }: { content?: string; t: any }) {
   const [isExpanded, setIsExpanded] = useState(false);
   if (!content) return null;
-  
-  const maxCharacterCap = Math.min(content.length, 3000);
-  const standardLimit = content.split("\n").length > 5 || maxCharacterCap > 420;
+
+  const shouldClamp = content.length > 420 || content.split("\n").length > 5;
 
   return (
-    <div className="mt-2.5">
-      <p className={`whitespace-pre-line break-words text-xs font-medium leading-5 text-slate-800 ${!isExpanded ? "line-clamp-5" : ""}`}>
-        {content.substring(0, isExpanded ? 3000 : content.length)}
+    <div className="mt-3">
+      <p
+        className={`whitespace-pre-line break-words text-sm font-medium leading-6 text-slate-800 ${!isExpanded ? "line-clamp-5" : ""
+          }`}
+      >
+        {content}
       </p>
-      {standardLimit && (
-        <button 
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="mt-1 text-[11px] font-black text-[#1877F2] hover:underline block"
+
+      {shouldClamp && (
+        <button
+          onClick={() => setIsExpanded((prev) => !prev)}
+          className="mt-1 text-xs font-black text-[#1877F2] hover:underline"
         >
           {isExpanded ? t.showLess : t.readMore}
         </button>
@@ -611,47 +786,61 @@ function ExperienceCard({
     : `${formatDate(experience.startDate, t)} - ${formatDate(experience.endDate, t)}`;
 
   return (
-    <article className="rounded-xl border border-slate-150 bg-white p-3.5 transition-all duration-200 hover:bg-slate-50/50 hover:border-slate-300">
-      <div className="flex gap-2.5">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E7F3FF] text-xs text-[#1877F2] font-black">
+    <article className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 transition hover:border-slate-200 hover:bg-white">
+      <div className="flex gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E7F3FF] text-xs font-black text-[#1877F2]">
           {index}
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="mb-2 border-b border-slate-100 pb-1">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-wide">
-              {t.workExperience} {index}
-            </span>
-          </div>
-
-          <h3 className="break-words text-xs font-black text-slate-950">
+          <h3 className="break-words text-sm font-black text-slate-950">
             {experience.position || t.notProvided}
           </h3>
-          <p className="break-words text-[11px] font-bold text-slate-500">
+
+          <p className="break-words text-xs font-bold text-slate-500">
             {experience.company || t.notProvided}
           </p>
-          <p className="text-[10px] font-semibold text-slate-400">
-            {dateText}
-          </p>
+
+          <p className="mt-0.5 text-[11px] font-semibold text-slate-400">{dateText}</p>
 
           {experience.description && (
-            <p className="mt-1.5 whitespace-pre-line break-words text-[11px] font-semibold leading-4 text-slate-600 bg-slate-50 p-2 rounded-lg">
+            <p className="mt-3 whitespace-pre-line break-words rounded-xl bg-white p-3 text-xs font-semibold leading-5 text-slate-600">
               {experience.description}
             </p>
           )}
 
-          <div className="mt-3 grid gap-1 grid-cols-2">
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <MiniInfo label={t.employmentType} value={experience.employmentType || t.notProvided} />
             <MiniInfo label={t.location} value={experience.location || t.notProvided} />
             <MiniInfo label={t.salary} value={experience.salary || t.notProvided} />
           </div>
 
-          <div className="mt-3 pt-2 border-t border-slate-100">
-            <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 mb-1.5">{t.companyContact}</p>
-            <div className="grid gap-1.5 grid-cols-1">
-              <MiniContact icon={<FaPhone />} label={t.phone} value={experience.phone} href={experience.phone ? `tel:${experience.phone}` : ""} emptyText={t.notProvided} />
-              <MiniContact icon={<FaEnvelope />} label={t.email} value={experience.email} href={experience.email ? `mailto:${experience.email}` : ""} emptyText={t.notProvided} />
-              <MiniContact icon={<FaGlobe />} label={t.website} value={experience.website} href={experience.website || ""} emptyText={t.notProvided} />
+          <div className="mt-3 border-t border-slate-200 pt-3">
+            <p className="mb-2 text-[10px] font-black uppercase tracking-wider text-slate-400">
+              {t.companyContact}
+            </p>
+
+            <div className="space-y-1.5">
+              <MiniContact
+                label={t.phone}
+                value={experience.phone}
+                href={experience.phone ? `tel:${experience.phone}` : ""}
+                emptyText={t.notProvided}
+              />
+
+              <MiniContact
+                label={t.email}
+                value={experience.email}
+                href={experience.email ? `mailto:${experience.email}` : ""}
+                emptyText={t.notProvided}
+              />
+
+              <MiniContact
+                label={t.website}
+                value={experience.website}
+                href={experience.website || ""}
+                emptyText={t.notProvided}
+              />
             </div>
           </div>
         </div>
@@ -662,21 +851,19 @@ function ExperienceCard({
 
 function MiniInfo({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md bg-slate-50 p-1.5">
-      <p className="text-[8px] font-black uppercase tracking-wider text-slate-400">{label}</p>
-      <p className="mt-0.5 truncate text-[10px] font-black text-slate-600">{value}</p>
+    <div className="rounded-xl bg-white p-2">
+      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+      <p className="mt-0.5 truncate text-xs font-black text-slate-700">{value}</p>
     </div>
   );
 }
 
 function MiniContact({
-  icon,
   label,
   value,
   href,
   emptyText,
 }: {
-  icon: React.ReactNode;
   label: string;
   value?: string | null;
   href: string;
@@ -684,8 +871,8 @@ function MiniContact({
 }) {
   if (!value || !href) {
     return (
-      <div className="rounded-md bg-slate-50/60 p-1 flex items-center justify-between text-[10px]">
-        <span className="text-[8px] font-black uppercase tracking-wider text-slate-400">{label}</span>
+      <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs">
+        <span className="font-black text-slate-400">{label}</span>
         <span className="font-semibold text-slate-400">{emptyText}</span>
       </div>
     );
@@ -696,13 +883,10 @@ function MiniContact({
       href={normalizeUrl(href)}
       target={href.startsWith("http") ? "_blank" : undefined}
       rel={href.startsWith("http") ? "noreferrer" : undefined}
-      className="rounded-md bg-slate-50 p-1.5 transition hover:bg-slate-100 flex items-center justify-between text-[10px] w-full"
+      className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2 text-xs transition hover:bg-slate-100"
     >
-      <span className="text-[8px] font-black uppercase tracking-wider text-slate-400">{label}</span>
-      <div className="flex items-center gap-1 font-black text-[#1877F2] min-w-0">
-        <span className="text-[9px]">{icon}</span>
-        <span className="truncate max-w-[120px]">{value}</span>
-      </div>
+      <span className="font-black text-slate-400">{label}</span>
+      <span className="truncate font-black text-[#1877F2]">{value}</span>
     </a>
   );
 }
@@ -719,12 +903,13 @@ function InfoBox({
   emptyText: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-150 bg-slate-50/60 p-2 flex items-center gap-2.5 transition hover:bg-slate-50 w-full">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-2xs text-xs">
+    <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm">
         {icon}
       </span>
+
       <div className="min-w-0">
-        <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
         <p className="break-words text-xs font-black text-slate-700">{value || emptyText}</p>
       </div>
     </div>
@@ -751,13 +936,14 @@ function ContactLink({
   return (
     <a
       href={normalizeUrl(href)}
-      className="flex items-center gap-2.5 rounded-xl border border-slate-150 bg-slate-50/60 p-2 transition hover:bg-slate-100 w-full"
+      className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 transition hover:bg-slate-100"
     >
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-2xs text-xs">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm">
         {icon}
       </span>
+
       <div className="min-w-0">
-        <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
         <p className="break-all text-xs font-black text-[#1877F2]">{value}</p>
       </div>
     </a>
@@ -777,102 +963,155 @@ function ActionLink({
 }) {
   if (!href) {
     return (
-      <div className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-400 w-full sm:w-auto">
+      <span className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-xs font-black text-slate-400">
         {icon} {label}
-      </div>
+      </span>
     );
   }
 
   return (
     <a
       href={href}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black transition w-full sm:w-auto ${
-        primary ? "bg-[#1877F2] text-white hover:bg-[#166FE5]" : "bg-slate-100 text-slate-800 hover:bg-slate-200"
-      }`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition ${primary
+          ? "bg-[#1877F2] text-white hover:bg-[#166FE5]"
+          : "bg-slate-100 text-slate-800 hover:bg-slate-200"
+        }`}
     >
       {icon} {label}
     </a>
   );
 }
 
-function SocialLink({
-  href,
-  icon,
-  label,
-  type,
-}: {
-  href?: string | null;
-  icon: React.ReactNode;
-  label: string;
-  type: SocialType;
-}) {
-  if (!href || href.trim() === "") return null;
-
-  return (
-    <a
-      href={socialUrl(type, href)}
-      target="_blank"
-      rel="noreferrer"
-      className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-2 py-1.5 text-xs font-black text-slate-600 transition-all hover:bg-slate-100 hover:text-[#1877F2]"
-    >
-      <span className="text-[#1877F2] text-xs">{icon}</span>
-      <span className="truncate">{label}</span>
-    </a>
-  );
-}
-
 function Badge({ icon, text }: { icon?: React.ReactNode; text: string }) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-600">
-      {icon} <span className="break-words">{text}</span>
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black text-slate-600">
+      {icon}
+      <span className="break-words">{text}</span>
     </span>
   );
 }
 
-function getUserImage(user: any) {
-  return user.profileImage || user.image || user.googleImage || "/avatar.png";
+function getSocialItems(socialLinks: any): SocialItem[] {
+  if (!socialLinks || typeof socialLinks !== "object") return [];
+
+  return Object.entries(socialLinks)
+    .filter(([, value]) => typeof value === "string" && value.trim() !== "")
+    .map(([key, value]) => {
+      const cleanKey = key.toLowerCase().trim();
+      const stringValue = String(value).trim();
+
+      return {
+        key: cleanKey,
+        label: formatSocialLabel(cleanKey),
+        value: stringValue,
+        href: socialUrl(cleanKey, stringValue),
+        icon: socialIcons[cleanKey] || <FaGlobe />,
+      };
+    });
 }
 
-// Global utils configurations mapping layout anchors explicitly
+function getUserImage(user: any) {
+  return user?.profileImage || user?.image || user?.googleImage || "/avatar.png";
+}
+
 function normalizeUrl(url: string) {
-  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("mailto:") || url.startsWith("tel:")) {
+  if (
+    url.startsWith("http://") ||
+    url.startsWith("https://") ||
+    url.startsWith("mailto:") ||
+    url.startsWith("tel:") ||
+    url.startsWith("viber:")
+  ) {
     return url;
   }
+
   return `https://${url}`;
 }
 
-function cleanUsername(value: string) {
-  return value
+function cleanUsername(value: string, key: string) {
+  let cleaned = value
     .trim()
     .replace(/^https?:\/\//i, "")
     .replace(/^www\./i, "")
-    .replace(/^facebook\.com\//i, "")
-    .replace(/^t\.me\//i, "")
-    .replace(/^instagram\.com\//i, "")
-    .replace(/^youtube\.com\/@?/i, "")
-    .replace(/^linkedin\.com\/in\//i, "")
-    .replace(/^github\.com\//i, "")
-    .replace(/^tiktok\.com\/@?/i, "")
-    .replace(/^x\.com\//i, "")
-    .replace(/^twitter\.com\//i, "")
-    .replace(/^wa\.me\//i, "")
-    .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
-    .replace(/^@/, "")
-    .replace(/\/$/, "");
+    .replace(/\/$/, "")
+    .replace(/^@/, "");
+
+  const removers = [
+    "facebook.com/",
+    "t.me/",
+    "telegram.me/",
+    "instagram.com/",
+    "youtube.com/@",
+    "youtube.com/",
+    "linkedin.com/in/",
+    "linkedin.com/",
+    "github.com/",
+    "tiktok.com/@",
+    "tiktok.com/",
+    "x.com/",
+    "twitter.com/",
+    "wa.me/",
+    "line.me/R/ti/p/@",
+    "threads.net/@",
+    "medium.com/@",
+    "behance.net/",
+    "dribbble.com/",
+    "pinterest.com/",
+    "reddit.com/user/",
+    "snapchat.com/add/",
+    "twitch.tv/",
+    "tumblr.com/",
+  ];
+
+  for (const remover of removers) {
+    if (cleaned.toLowerCase().startsWith(remover.toLowerCase())) {
+      cleaned = cleaned.slice(remover.length);
+    }
+  }
+
+  if (key === "whatsapp") cleaned = cleaned.replace(/[^\d+]/g, "");
+
+  return cleaned;
 }
 
-function socialUrl(type: SocialType, value: string) {
-  const username = cleanUsername(value);
-  if (!username) return "#";
+function socialUrl(key: string, value: string) {
   if (value.startsWith("http://") || value.startsWith("https://")) return value;
-  if (type === "whatsapp") return `https://wa.me/${username.replace(/[^\d+]/g, "")}`;
-  return `https://${socialPrefixes[type]}${username}`;
+
+  if (key === "website" || key === "portfolio") return normalizeUrl(value);
+
+  const prefix = socialPrefixes[key];
+  if (!prefix) return normalizeUrl(value);
+
+  return `${prefix}${cleanUsername(value, key)}`;
+}
+
+function formatSocialLabel(key: string) {
+  const custom: Record<string, string> = {
+    x: "X / Twitter",
+    github: "GitHub",
+    linkedin: "LinkedIn",
+    youtube: "YouTube",
+    tiktok: "TikTok",
+    whatsapp: "WhatsApp",
+  };
+
+  if (custom[key]) return custom[key];
+
+  return key
+    .replace(/_/g, " ")
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function formatDate(value: string | undefined, t: any) {
   if (!value) return t.unknown;
+
   const [year, month] = value.split("-");
   if (!year || !month) return value;
+
   const date = new Date(Number(year), Number(month) - 1);
-  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
 }
