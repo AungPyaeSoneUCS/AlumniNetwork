@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* =========================
-   PYIDAUNGSU FONT
+    PYIDAUNGSU FONT
 ========================= */
 @font-face {
   font-family: "Pyidaungsu";
@@ -27,7 +27,7 @@
 }
 
 /* =========================
-   GLOBAL FONT
+    GLOBAL FONT
 ========================= */
 html,
 body,
@@ -36,40 +36,27 @@ body,
 }
 
 /* =========================
-   BODY BACKGROUND
+    BODY BACKGROUND (CLEANED UP)
 ========================= */
 body {
   min-height: 100vh;
 
-  background-color: #94EFEE;
+  /* * Hardcoded gradients removed to fix background issues.
+   * Standard fallback utilizes light tailwind default or slate dark mode setup.
+   */
 
-  /* UCSH style soft pattern */
-  background-image:
-    radial-gradient(circle at top left, rgba(255,255,255,0.45) 0%, transparent 25%),
-    radial-gradient(circle at bottom right, rgba(255,255,255,0.35) 0%, transparent 25%),
-    linear-gradient(
-      135deg,
-      #94EFEE 0%,
-      #84E7E6 25%,
-      #76DFE5 50%,
-      #8EEBEC 75%,
-      #94EFEE 100%
-    );
-
-  background-attachment: fixed;
-
-  @apply text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  @apply text-slate-900 bg-slate-50 dark:bg-slate-950 dark:text-slate-100;
 }
 
 /* =========================
-   MYANMAR FONT CLASS
+    MYANMAR FONT CLASS
 ========================= */
 .mm {
   font-family: "Pyidaungsu", sans-serif;
 }
 
 /* =========================
-   GLASS CARD
+    GLASS CARD
 ========================= */
 .glass-card {
   background: rgba(255, 255, 255, 0.7);
@@ -79,7 +66,7 @@ body {
 }
 
 /* =========================
-   BUTTON
+    BUTTON
 ========================= */
 .gradient-btn {
   background: linear-gradient(
@@ -94,7 +81,7 @@ body {
 }
 
 /* =========================
-   INPUT
+    INPUT
 ========================= */
 .input {
   @apply w-full rounded-2xl border border-cyan-200 bg-white
@@ -104,7 +91,7 @@ body {
 }
 
 /* =========================
-   OPTIONAL CONTAINER STYLE
+    OPTIONAL CONTAINER STYLE
 ========================= */
 .page-wrapper {
   background: rgba(255,255,255,0.75);

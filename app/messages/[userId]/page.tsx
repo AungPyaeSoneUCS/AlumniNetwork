@@ -113,7 +113,7 @@ export default function ChatPage({
   }
 
   return (
-    <main className="mm relative flex h-screen overflow-hidden bg-[#94EFEE] text-slate-950">
+    <main className="mm relative flex h-screen overflow-hidden bg-[#F1FFFF] text-slate-950">
       <GradientBackground />
 
       <div className="relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col border-x border-white/50 bg-white/40 backdrop-blur-xl">

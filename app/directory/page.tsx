@@ -191,7 +191,7 @@ export default function DirectoryPage() {
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
+    <section className="mm relative min-h-screen overflow-hidden bg-[#F1FFFF] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
       <GradientBackground />
 
       <style>{`

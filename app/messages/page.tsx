@@ -390,7 +390,7 @@ function formatTime(value?: string) {
 function GradientBackground() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
+      <div className="absolute inset-0 -z-10 bg-[#F1FFFF]" />
       <div className="absolute left-0 top-0 -z-10 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
       <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
     </>
