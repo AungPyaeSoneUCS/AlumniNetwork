@@ -10,10 +10,15 @@ function cleanText(value: any) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function cleanDegree(user: any) {
+  return cleanText(user.degree || user.department);
+}
+
 function cleanUser(user: any) {
   const {
     password,
     batch,
+    department,
     personalContact,
     professionalContact,
     skills,
@@ -25,12 +30,13 @@ function cleanUser(user: any) {
     ...safeUser,
     _id: String(user._id),
 
-    name: user.name || "",
-    email: user.email || "",
-    image: user.image || "",
-    bio: user.bio || "",
+    name: cleanText(user.name),
+    email: cleanText(user.email),
+    image: cleanText(user.image),
+    bio: cleanText(user.bio),
     graduatedYear: user.graduatedYear || null,
-    department: user.department || "",
+
+    degree: cleanDegree(user),
 
     contactInfo: {
       phone: cleanText(user.contactInfo?.phone),
@@ -68,6 +74,7 @@ function cleanUser(user: any) {
       viber: cleanText(user.socialLinks?.viber),
       line: cleanText(user.socialLinks?.line),
       x: cleanText(user.socialLinks?.x || user.socialLinks?.twitter),
+      twitter: cleanText(user.socialLinks?.x || user.socialLinks?.twitter),
       whatsapp: cleanText(user.socialLinks?.whatsapp),
       website: cleanText(user.socialLinks?.website),
     },
@@ -97,9 +104,11 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url);
 
-    const q = searchParams.get("q") || "";
-    const year = searchParams.get("year") || "";
-    const major = searchParams.get("major") || "";
+    const q = cleanText(searchParams.get("q"));
+    const year = cleanText(searchParams.get("year"));
+    const degree = cleanText(
+      searchParams.get("degree") || searchParams.get("major")
+    );
 
     const query: any = {
       _id: { $ne: currentUser._id },
@@ -112,16 +121,30 @@ export async function GET(req: Request) {
           $or: [
             { name: { $regex: q, $options: "i" } },
             { email: { $regex: q, $options: "i" } },
+            { degree: { $regex: q, $options: "i" } },
+            { department: { $regex: q, $options: "i" } },
           ],
         },
       ];
     }
 
-    if (year) query.graduatedYear = Number(year);
-    if (major) query.department = major;
+    if (year && !Number.isNaN(Number(year))) {
+      query.graduatedYear = Number(year);
+    }
+
+    if (degree) {
+      query.$and = [
+        ...(query.$and || []),
+        {
+          $or: [{ degree }, { department: degree }],
+        },
+      ];
+    }
 
     const users = await User.find(query)
-      .select("-password -batch -personalContact -professionalContact -skills -projects")
+      .select(
+        "-password -batch -personalContact -professionalContact -skills -projects"
+      )
       .sort({ createdAt: -1 })
       .lean();
 
