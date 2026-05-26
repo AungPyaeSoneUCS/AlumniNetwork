@@ -64,7 +64,6 @@ const ProfileSchema = z.object({
   graduatedYear: z.number().optional().nullable(),
 
   degree: z.enum(degreeValues).optional(),
-  department: z.enum(degreeValues).optional(),
 
   contactInfo: ContactInfoSchema.optional(),
   experiences: z.array(ExperienceSchema).optional(),
@@ -81,8 +80,10 @@ function trimValue(value?: string | null) {
 
 function removeBase64Image(image?: string) {
   const cleanImage = trimValue(image);
+
   if (!cleanImage) return "";
   if (cleanImage.startsWith("data:")) return "";
+
   return cleanImage;
 }
 
@@ -119,6 +120,8 @@ function cleanContactInfo(contactInfo?: z.infer<typeof ContactInfoSchema>) {
 }
 
 function cleanSocialLinks(socialLinks?: z.infer<typeof SocialLinksSchema>) {
+  const xValue = cleanUsername(socialLinks?.x || socialLinks?.twitter);
+
   return {
     facebook: cleanUsername(socialLinks?.facebook),
     telegram: cleanUsername(socialLinks?.telegram),
@@ -129,8 +132,8 @@ function cleanSocialLinks(socialLinks?: z.infer<typeof SocialLinksSchema>) {
     tiktok: cleanUsername(socialLinks?.tiktok),
     viber: cleanUsername(socialLinks?.viber),
     line: cleanUsername(socialLinks?.line),
-    x: cleanUsername(socialLinks?.x || socialLinks?.twitter),
-    twitter: cleanUsername(socialLinks?.x || socialLinks?.twitter),
+    x: xValue,
+    twitter: xValue,
     whatsapp: cleanUsername(socialLinks?.whatsapp),
     website: trimValue(socialLinks?.website),
   };
@@ -186,8 +189,6 @@ function cleanProfileResponse(userObject: any) {
     ...safeUser
   } = userObject;
 
-  const degree = cleanDegree(userObject);
-
   return {
     ...safeUser,
     _id: String(userObject._id),
@@ -197,13 +198,16 @@ function cleanProfileResponse(userObject: any) {
     bio: userObject.bio || "",
     graduatedYear: userObject.graduatedYear || null,
 
-    degree,
+    degree: cleanDegree(userObject),
 
     contactInfo: cleanContactInfo(userObject.contactInfo),
+
     experiences: Array.isArray(userObject.experiences)
       ? cleanExperiences(userObject.experiences)
       : [],
+
     socialLinks: cleanSocialLinks(userObject.socialLinks),
+
     isProfilePublic: true,
     profileVisibility: "public",
     languagePreference: userObject.languagePreference || "en",
@@ -232,6 +236,7 @@ export async function GET() {
     return NextResponse.json(cleanProfileResponse(user));
   } catch (error) {
     console.error("GET /api/me error:", error);
+
     return NextResponse.json(
       { error: "Failed to load profile" },
       { status: 500 }
@@ -265,16 +270,24 @@ export async function PUT(req: Request) {
     const data = parsed.data;
     const updateData: Record<string, any> = {};
 
-    if (data.name !== undefined) updateData.name = trimValue(data.name);
-    if (data.image !== undefined) updateData.image = removeBase64Image(data.image);
-    if (data.bio !== undefined) updateData.bio = trimValue(data.bio);
+    if (data.name !== undefined) {
+      updateData.name = trimValue(data.name);
+    }
+
+    if (data.image !== undefined) {
+      updateData.image = removeBase64Image(data.image);
+    }
+
+    if (data.bio !== undefined) {
+      updateData.bio = trimValue(data.bio);
+    }
 
     if (data.graduatedYear !== undefined) {
       updateData.graduatedYear = data.graduatedYear || null;
     }
 
-    if (data.degree !== undefined || data.department !== undefined) {
-      updateData.degree = data.degree ?? data.department ?? "";
+    if (data.degree !== undefined) {
+      updateData.degree = data.degree || "";
     }
 
     if (data.contactInfo !== undefined) {
@@ -335,6 +348,7 @@ export async function PUT(req: Request) {
     return NextResponse.json(cleanProfileResponse(user));
   } catch (error) {
     console.error("PUT /api/me error:", error);
+
     return NextResponse.json(
       { error: "Failed to update profile" },
       { status: 500 }
