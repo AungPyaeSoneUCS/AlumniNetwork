@@ -22,12 +22,19 @@ import {
   FaWhatsapp,
   FaXTwitter,
   FaYoutube,
+  FaEllipsis,
+  FaPen,
+  FaTrash,
+  FaThumbsUp,
+  FaComment,
+  FaShare,
 } from "react-icons/fa6";
 import { SiLine } from "react-icons/si";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
+import Post from "@/models/Post"; 
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -89,16 +96,20 @@ const text = {
     website: "Website",
     duration: "Duration",
     description: "Description",
-    sendEmail: "Message",
+    sendEmail: "Mail",
     callPhone: "Call",
     notProvided: "Not provided",
     current: "Current",
     unknown: "Unknown",
     intro: "Intro",
-    timeline: "Timeline",
-    photos: "Photos",
-    friends: "Connections",
     overview: "Overview",
+    degree: "Degree",
+    editPost: "Edit Post",
+    deletePost: "Delete Post",
+    noPosts: "No posts found on this timeline.",
+    like: "Like",
+    comment: "Comment",
+    share: "Share"
   },
 
   mm: {
@@ -124,16 +135,20 @@ const text = {
     website: "Website",
     duration: "ကာလ",
     description: "ဖော်ပြချက်",
-    sendEmail: "Message",
+    sendEmail: "Mail",
     callPhone: "ဖုန်းခေါ်မည်",
     notProvided: "မထည့်ရသေးပါ",
     current: "လက်ရှိ",
     unknown: "မသိရှိပါ",
     intro: "အကျဉ်းချုပ်",
-    timeline: "Timeline",
-    photos: "ဓာတ်ပုံများ",
-    friends: "Connections",
     overview: "Overview",
+    degree: "ဘွဲ့",
+    editPost: "ပို့စ်ပြင်ဆင်ရန်",
+    deletePost: "ပို့စ်ဖျက်ရန်",
+    noPosts: "ယခု အချိန်ထိ ပို့စ်များ မရှိသေးပါ။",
+    like: "သဘောကျတယ်",
+    comment: "မှတ်ချက်",
+    share: "မျှဝေမည်"
   },
 };
 
@@ -158,60 +173,57 @@ export default async function ProfilePage({ params }: Props) {
 
   if (!user) notFound();
 
+  const posts: any[] = await Post.find({ authorId: id })
+    .sort("-createdAt")
+    .lean() || [];
+
   const lang: Lang = currentUser?.languagePreference === "mm" ? "mm" : "en";
   const t = text[lang];
 
-  const isOwnProfile =
-    currentUser && String(currentUser._id) === String(user._id);
-
-  const experiences: Experience[] = Array.isArray(user.experiences)
-    ? user.experiences
-    : [];
-
+  const isOwnProfile = currentUser && String(currentUser._id) === String(user._id);
+  const experiences: Experience[] = Array.isArray(user.experiences) ? user.experiences : [];
   const profileImage = getUserImage(user);
 
   return (
-    <section className="mm min-h-screen bg-[#F0F2F5] text-slate-950 w-full px-0 sm:px-2">
+    <section className="mm min-h-screen bg-white text-slate-950 w-full px-0 sm:px-4 py-4">
       <style>{`
         @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(12px); }
+          from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }
         }
-
         .profile-animate {
-          animation: fadeUp 0.35s ease-out both;
+          animation: fadeUp 0.3s ease-out both;
         }
       `}</style>
 
-      <div className="profile-animate mx-auto w-full max-w-7xl">
-        {/* Compact Top Header Card */}
-        <div className="overflow-hidden bg-white shadow-sm sm:rounded-b-xl">
-          {/* Reduced Banner Height */}
-          <div className="relative h-36 bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] sm:h-44 md:h-52">
+      <div className="profile-animate mx-auto w-full max-w-5xl space-y-4">
+        
+        {/* Header Block */}
+        <div className="overflow-hidden bg-white shadow-sm rounded-xl border border-slate-200">
+          <div className="relative h-32 bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] sm:h-44">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.25),transparent_32%)]" />
           </div>
 
-          <div className="relative px-4 pb-3 sm:px-6">
-            {/* Cleaner layout positioning */}
-            <div className="-mt-14 flex flex-col gap-3 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
+          <div className="relative px-4 pb-4 sm:px-6">
+            <div className="-mt-12 flex flex-col gap-3 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:items-end sm:text-left">
                 <Image
                   src={profileImage}
                   alt={user.name || t.unknownAlumni}
-                  width={140}
-                  height={140}
+                  width={120}
+                  height={120}
                   priority
-                  className="h-28 w-28 rounded-full border-4 border-white bg-white object-cover shadow-md sm:h-32 sm:w-32"
+                  className="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-sm sm:h-28 sm:w-28 md:h-32 md:w-32"
                 />
 
                 <div className="pb-1">
-                  <h1 className="break-words text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
+                  <h1 className="break-words text-xl font-black tracking-tight text-slate-950 sm:text-2xl">
                     {user.name || t.unknownAlumni}
                   </h1>
                   <p className="break-all text-xs font-semibold text-slate-500">
                     {user.email}
                   </p>
-                  <div className="mt-2 flex flex-wrap justify-center gap-1.5 sm:justify-start">
+                  <div className="mt-1.5 flex flex-wrap justify-center gap-1 sm:justify-start">
                     {user.department && (
                       <Badge icon={<FaGraduationCap />} text={user.department} />
                     )}
@@ -222,32 +234,24 @@ export default async function ProfilePage({ params }: Props) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap justify-center gap-1.5 sm:justify-end pb-1">
+              <div className="flex flex-wrap justify-center gap-1.5 sm:justify-end pb-1 w-full sm:w-auto">
                 <ActionLink
                   icon={<FaEnvelope />}
                   label={t.sendEmail}
-                  href={
-                    user.contactInfo?.email
-                      ? `mailto:${user.contactInfo.email}`
-                      : user.email
-                        ? `mailto:${user.email}`
-                        : ""
-                  }
+                  href={user.contactInfo?.email ? `mailto:${user.contactInfo.email}` : user.email ? `mailto:${user.email}` : ""}
                   primary
                 />
 
                 <ActionLink
                   icon={<FaPhone />}
                   label={t.callPhone}
-                  href={
-                    user.contactInfo?.phone ? `tel:${user.contactInfo.phone}` : ""
-                  }
+                  href={user.contactInfo?.phone ? `tel:${user.contactInfo.phone}` : ""}
                 />
 
                 {isOwnProfile && (
                   <Link
                     href="/settings"
-                    className="inline-flex items-center justify-center rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-black text-slate-800 transition hover:bg-slate-200"
+                    className="inline-flex items-center justify-center rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-black text-slate-800 transition hover:bg-slate-200"
                   >
                     {t.editProfile}
                   </Link>
@@ -257,73 +261,30 @@ export default async function ProfilePage({ params }: Props) {
           </div>
         </div>
 
-        {/* Dynamic Simplified Content Rows (No Fixed Multi-columns) */}
-        <div className="mt-3 space-y-3 px-1 sm:px-0 pb-6">
+        {/* Dynamic Dual Grid Column Structure */}
+        <div className="grid gap-4 md:grid-cols-12">
           
-          {/* Summary / About Row */}
-          <div className="grid gap-3 md:grid-cols-3">
-            <Card title={t.about} className="md:col-span-2">
-              <p className="whitespace-pre-line break-words text-sm font-semibold leading-7 text-slate-700">
+          {/* Information Side Panel */}
+          <div className="space-y-4 md:col-span-5">
+            <Card title={t.about}>
+              <p className="whitespace-pre-line break-words text-xs font-semibold leading-6 text-slate-700">
                 {user.bio || t.noBio}
               </p>
             </Card>
 
-            <Card title={t.contactInfo}>
+            <Card title={t.overview}>
               <div className="space-y-2">
-                <ContactLink
-                  icon={<FaPhone />}
-                  label={t.phone}
-                  value={user.contactInfo?.phone}
-                  href={
-                    user.contactInfo?.phone ? `tel:${user.contactInfo.phone}` : ""
-                  }
-                  emptyText={t.notProvided}
-                />
-                <ContactLink
-                  icon={<FaEnvelope />}
-                  label={t.email}
-                  value={user.contactInfo?.email || user.email}
-                  href={
-                    user.contactInfo?.email
-                      ? `mailto:${user.contactInfo.email}`
-                      : user.email
-                        ? `mailto:${user.email}`
-                        : ""
-                  }
-                  emptyText={t.notProvided}
-                />
+                <InfoBox icon={<FaBuilding />} label={t.company} value={user.contactInfo?.company} emptyText={t.notProvided} />
+                <InfoBox icon={<FaUserTie />} label={t.position} value={user.contactInfo?.position} emptyText={t.notProvided} />
+                <InfoBox icon={<FaLocationDot />} label={t.address} value={user.contactInfo?.address} emptyText={t.notProvided} />
+                <InfoBox icon={<FaGraduationCap />} label={t.degree} value={user.department} emptyText={t.notProvided} />
               </div>
             </Card>
-          </div>
 
-          {/* Details & Socials Row */}
-          <div className="grid gap-3 md:grid-cols-3">
-            <Card title={t.overview} className="md:col-span-2">
-              <div className="grid gap-2 sm:grid-cols-2">
-                <InfoBox
-                  icon={<FaBuilding />}
-                  label={t.company}
-                  value={user.contactInfo?.company}
-                  emptyText={t.notProvided}
-                />
-                <InfoBox
-                  icon={<FaUserTie />}
-                  label={t.position}
-                  value={user.contactInfo?.position}
-                  emptyText={t.notProvided}
-                />
-                <InfoBox
-                  icon={<FaLocationDot />}
-                  label={t.address}
-                  value={user.contactInfo?.address}
-                  emptyText={t.notProvided}
-                />
-                <InfoBox
-                  icon={<FaGraduationCap />}
-                  label="Department"
-                  value={user.department}
-                  emptyText={t.notProvided}
-                />
+            <Card title={t.contactInfo}>
+              <div className="space-y-2">
+                <ContactLink icon={<FaPhone />} label={t.phone} value={user.contactInfo?.phone} href={user.contactInfo?.phone ? `tel:${user.contactInfo.phone}` : ""} emptyText={t.notProvided} />
+                <ContactLink icon={<FaEnvelope />} label={t.email} value={user.contactInfo?.email || user.email} href={user.contactInfo?.email ? `mailto:${user.contactInfo.email}` : user.email ? `mailto:${user.email}` : ""} emptyText={t.notProvided} />
               </div>
             </Card>
 
@@ -334,34 +295,102 @@ export default async function ProfilePage({ params }: Props) {
                 <SocialLink href={user.socialLinks?.github} icon={<FaGithub />} label="GitHub" type="github" />
                 <SocialLink href={user.socialLinks?.telegram} icon={<FaTelegram />} label="Telegram" type="telegram" />
                 <SocialLink href={user.socialLinks?.instagram} icon={<FaInstagram />} label="Instagram" type="instagram" />
-                <SocialLink href={user.socialLinks?.youtube} icon={<FaYoutube />} label="YouTube" type="youtube" />
-                <SocialLink href={user.socialLinks?.tiktok} icon={<FaTiktok />} label="TikTok" type="tiktok" />
-                <SocialLink href={user.socialLinks?.line} icon={<SiLine />} label="Line" type="line" />
-                <SocialLink href={user.socialLinks?.x} icon={<FaXTwitter />} label="X" type="x" />
-                <SocialLink href={user.socialLinks?.whatsapp} icon={<FaWhatsapp />} label="WhatsApp" type="whatsapp" />
               </div>
             </Card>
           </div>
 
-          {/* Work Experiences */}
-          <Card title={t.workExperience}>
-            {experiences.length === 0 ? (
-              <p className="rounded-xl bg-slate-50 p-4 text-center text-sm font-bold text-slate-500">
-                {t.noWorkExperience}
-              </p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {experiences.map((experience, index) => (
-                  <ExperienceCard
-                    key={index}
-                    experience={experience}
-                    t={t}
-                  />
-                ))}
-              </div>
-            )}
-          </Card>
+          {/* Timelines Feed Column */}
+          <div className="space-y-4 md:col-span-7">
+            
+            <div className="space-y-3">
+              {posts.length === 0 ? (
+                <div className="rounded-xl bg-white p-6 text-center shadow-sm border border-slate-200">
+                  <p className="text-xs font-bold text-slate-400">{t.noPosts}</p>
+                </div>
+              ) : (
+                posts.map((post) => (
+                  <div key={post._id.toString()} className="rounded-xl bg-white p-3.5 shadow-sm border border-slate-200">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <Image
+                          src={profileImage}
+                          alt={user.name}
+                          width={36}
+                          height={36}
+                          className="h-9 w-9 rounded-full object-cover"
+                        />
+                        <div>
+                          <h4 className="text-xs font-black text-slate-900 transition hover:underline">
+                            <Link href={`/profile/${user._id}`}>{user.name}</Link>
+                          </h4>
+                          <p className="text-[10px] font-semibold text-slate-400">
+                            {post.createdAt ? new Date(post.createdAt).toLocaleDateString() : ""}
+                          </p>
+                        </div>
+                      </div>
 
+                      {isOwnProfile && (
+                        <div className="relative group">
+                          <button className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100">
+                            <FaEllipsis className="text-xs" />
+                          </button>
+                          <div className="absolute right-0 top-6 z-10 hidden w-32 rounded-xl bg-white p-1 shadow-md ring-1 ring-black/5 group-hover:block hover:block">
+                            <button className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-bold text-slate-700 transition hover:bg-slate-50">
+                              <FaPen className="text-slate-400 text-[10px]" />
+                              {t.editPost}
+                            </button>
+                            <button className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-bold text-red-600 transition hover:bg-red-50">
+                              <FaTrash className="text-red-400 text-[10px]" />
+                              {t.deletePost}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-2.5">
+                      <p className="whitespace-pre-line break-words text-xs font-medium leading-5 text-slate-800">
+                        {post.content}
+                      </p>
+                      {post.image && (
+                        <div className="relative mt-2 overflow-hidden rounded-lg bg-slate-50 border border-slate-100">
+                          <img src={post.image} alt="Post Attachment" className="w-full object-cover max-h-72" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-1.5 text-[11px] font-bold text-slate-500">
+                      <button className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 transition hover:bg-slate-50">
+                        <FaThumbsUp className="text-xs" /> {t.like}
+                      </button>
+                      <button className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 transition hover:bg-slate-50">
+                        <FaComment className="text-xs" /> {t.comment}
+                      </button>
+                      <button className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 transition hover:bg-slate-50">
+                        <FaShare className="text-xs" /> {t.share}
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Career History Section */}
+            <Card title={t.workExperience}>
+              {experiences.length === 0 ? (
+                <p className="rounded-xl bg-slate-50 p-4 text-center text-xs font-bold text-slate-400">
+                  {t.noWorkExperience}
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {experiences.map((experience, index) => (
+                    <ExperienceCard key={index} experience={experience} t={t} />
+                  ))}
+                </div>
+              )}
+            </Card>
+
+          </div>
         </div>
       </div>
     </section>
@@ -378,8 +407,8 @@ function Card({
   className?: string;
 }) {
   return (
-    <section className={`rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/60 ${className}`}>
-      <h2 className="mb-3 text-base font-black text-slate-950 tracking-tight">{title}</h2>
+    <section className={`rounded-xl bg-white p-4 shadow-sm border border-slate-200/80 ${className}`}>
+      <h2 className="mb-2.5 text-xs font-black text-slate-950 uppercase tracking-wider">{title}</h2>
       {children}
     </section>
   );
@@ -397,30 +426,30 @@ function ExperienceCard({
     : `${formatDate(experience.startDate, t)} - ${formatDate(experience.endDate, t)}`;
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-3.5 transition hover:bg-slate-50/50">
-      <div className="flex gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7F3FF] text-lg text-[#1877F2]">
+    <article className="rounded-xl border border-slate-150 bg-white p-3 transition hover:bg-slate-50/50">
+      <div className="flex gap-2.5">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E7F3FF] text-xs text-[#1877F2]">
           <FaBriefcase />
         </div>
 
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-base font-black text-slate-950">
+          <h3 className="break-words text-xs font-black text-slate-950">
             {experience.position || t.notProvided}
           </h3>
-          <p className="break-words text-xs font-bold text-slate-600">
+          <p className="break-words text-[11px] font-bold text-slate-500">
             {experience.company || t.notProvided}
           </p>
-          <p className="text-[11px] font-semibold text-slate-500">
+          <p className="text-[10px] font-semibold text-slate-400">
             {dateText}
           </p>
 
           {experience.description && (
-            <p className="mt-2 whitespace-pre-line break-words text-xs font-semibold leading-5 text-slate-700">
+            <p className="mt-1.5 whitespace-pre-line break-words text-[11px] font-semibold leading-4 text-slate-600">
               {experience.description}
             </p>
           )}
 
-          <div className="mt-3 grid gap-1.5 grid-cols-2">
+          <div className="mt-2.5 grid gap-1 grid-cols-2">
             <MiniInfo label={t.employmentType} value={experience.employmentType || t.notProvided} />
             <MiniInfo label={t.location} value={experience.location || t.notProvided} />
             <MiniInfo label={t.salary} value={experience.salary || t.notProvided} />
@@ -434,11 +463,11 @@ function ExperienceCard({
 
 function MiniInfo({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-slate-50 px-2.5 py-1.5">
-      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+    <div className="rounded-md bg-slate-50 p-1.5">
+      <p className="text-[8px] font-black uppercase tracking-wider text-slate-400">
         {label}
       </p>
-      <p className="mt-0.5 break-words text-xs font-black text-slate-700">
+      <p className="mt-0.5 truncate text-[10px] font-black text-slate-600">
         {value}
       </p>
     </div>
@@ -467,18 +496,14 @@ function MiniContact({
       href={normalizeUrl(href)}
       target={href.startsWith("http") ? "_blank" : undefined}
       rel={href.startsWith("http") ? "noreferrer" : undefined}
-      className="rounded-lg bg-slate-50 px-2.5 py-1.5 transition hover:bg-slate-100"
+      className="rounded-md bg-slate-50 p-1.5 transition hover:bg-slate-100 block"
     >
-      <div className="flex items-start gap-1.5">
-        <span className="mt-0.5 shrink-0 text-xs text-[#1877F2]">{icon}</span>
-        <div className="min-w-0">
-          <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-            {label}
-          </p>
-          <p className="mt-0.5 break-all text-xs font-black text-[#1877F2]">
-            {value}
-          </p>
-        </div>
+      <p className="text-[8px] font-black uppercase tracking-wider text-slate-400">
+        {label}
+      </p>
+      <div className="mt-0.5 flex items-center gap-1 text-[10px] font-black text-[#1877F2] min-w-0">
+        <span className="shrink-0 text-[9px]">{icon}</span>
+        <span className="truncate">{value}</span>
       </div>
     </a>
   );
@@ -496,12 +521,12 @@ function InfoBox({
   emptyText: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 flex items-center gap-3">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm text-sm">
+    <div className="rounded-xl border border-slate-150 bg-slate-50/60 p-2 flex items-center gap-2.5">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-2xs text-xs">
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+        <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
           {label}
         </p>
         <p className="break-words text-xs font-black text-slate-700">
@@ -534,13 +559,13 @@ function ContactLink({
   return (
     <a
       href={normalizeUrl(href)}
-      className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5 transition hover:bg-slate-100"
+      className="flex items-center gap-2.5 rounded-xl border border-slate-150 bg-slate-50/60 p-2 transition hover:bg-slate-100"
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm text-sm">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-2xs text-xs">
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+        <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
           {label}
         </p>
         <p className="break-all text-xs font-black text-[#1877F2]">
@@ -564,7 +589,7 @@ function ActionLink({
 }) {
   if (!href) {
     return (
-      <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-black text-slate-400">
+      <div className="inline-flex items-center justify-center gap-1 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-400 w-full sm:w-auto">
         {icon}
         {label}
       </div>
@@ -574,7 +599,7 @@ function ActionLink({
   return (
     <a
       href={href}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-black transition ${
+      className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-black transition w-full sm:w-auto ${
         primary
           ? "bg-[#1877F2] text-white hover:bg-[#166FE5]"
           : "bg-slate-100 text-slate-800 hover:bg-slate-200"
@@ -599,9 +624,9 @@ function SocialLink({
 }) {
   if (!href) {
     return (
-      <div className="flex items-center gap-1.5 rounded-xl bg-slate-100 px-2.5 py-2 text-xs font-black text-slate-300">
+      <div className="flex items-center gap-1 rounded-xl bg-slate-100 px-2 py-1.5 text-xs font-black text-slate-300">
         {icon}
-        {label}
+        <span className="truncate">{label}</span>
       </div>
     );
   }
@@ -611,9 +636,9 @@ function SocialLink({
       href={socialUrl(type, href)}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-2.5 py-2 text-xs font-black text-slate-700 transition hover:bg-slate-100 hover:text-[#1877F2]"
+      className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-2 py-1.5 text-xs font-black text-slate-600 transition hover:bg-slate-100 hover:text-[#1877F2]"
     >
-      <span className="text-[#1877F2] text-sm">{icon}</span>
+      <span className="text-[#1877F2] text-xs">{icon}</span>
       <span className="truncate">{label}</span>
     </a>
   );
@@ -621,7 +646,7 @@ function SocialLink({
 
 function Badge({ icon, text }: { icon?: React.ReactNode; text: string }) {
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-black text-slate-700">
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-600">
       {icon}
       <span className="break-words">{text}</span>
     </span>
