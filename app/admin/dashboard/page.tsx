@@ -1,5 +1,6 @@
 // file: app/admin/dashboard/page.tsx
 
+import type React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -124,9 +125,9 @@ export default async function AdminDashboardPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
-      <div className="grid min-h-screen lg:grid-cols-[280px_1fr]">
-        <aside className="hidden border-r border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900 lg:flex lg:flex-col lg:justify-between">
+    <main className="min-h-screen overflow-hidden bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
+      <div className="grid h-screen lg:grid-cols-[280px_1fr]">
+        <aside className="hidden h-screen overflow-hidden border-r border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:flex lg:flex-col lg:justify-between">
           <div>
             <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl shadow-indigo-500/25">
               <div className="flex items-center gap-3">
@@ -165,41 +166,33 @@ export default async function AdminDashboardPage() {
           </Link>
         </aside>
 
-        <section className="min-w-0">
-          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/85 px-4 py-4 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.25em] text-indigo-500">
-                  Dashboard
-                </p>
-                <h2 className="mt-1 text-2xl font-black sm:text-3xl">
-                  Welcome back, Admin
-                </h2>
-                <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
-                  Manage users, jobs, posts and approved register data.
+        <section className="min-w-0 overflow-y-auto">
+          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between gap-3">
+              <Link
+                href="/admin/register-users"
+                className="hidden items-center gap-2 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-500 dark:hover:text-white sm:flex"
+              >
+                <FileSpreadsheet className="h-5 w-5" />
+                Register Data
+              </Link>
+
+              <div className="lg:hidden">
+                <p className="text-sm font-black text-slate-900 dark:text-white">
+                  Admin Panel
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/admin/register-users"
-                  className="hidden items-center gap-2 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-500 dark:hover:text-white sm:flex"
-                >
-                  <FileSpreadsheet className="h-5 w-5" />
-                  Register Data
-                </Link>
-
-                <Link
-                  href="/api/auth/signout"
-                  className="flex items-center gap-2 rounded-2xl bg-red-500 px-4 py-3 text-sm font-black text-white transition hover:bg-red-600 lg:hidden"
-                >
-                  <LogOut className="h-5 w-5" />
-                  Logout
-                </Link>
-              </div>
+              <Link
+                href="/api/auth/signout"
+                className="flex items-center gap-2 rounded-2xl bg-red-500 px-4 py-3 text-sm font-black text-white transition hover:bg-red-600 lg:hidden"
+              >
+                <LogOut className="h-5 w-5" />
+                Logout
+              </Link>
             </div>
 
-            <nav className="mt-4 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+            <nav className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:hidden">
               {navItems.map((item) => (
                 <MobileNavLink
                   key={item.href}
@@ -330,7 +323,7 @@ export default async function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
+              <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6 xl:sticky xl:top-24 xl:self-start">
                 <h2 className="text-2xl font-black">Data Comparison</h2>
                 <p className="mt-1 text-sm font-semibold text-slate-400">
                   Current system summary

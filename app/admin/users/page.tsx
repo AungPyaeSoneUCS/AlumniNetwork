@@ -1,5 +1,6 @@
 // file: app/admin/users/page.tsx
 
+import type React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -9,6 +10,7 @@ import {
   Briefcase,
   CheckCircle2,
   Eye,
+  FileSpreadsheet,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -22,6 +24,36 @@ import {
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
+import ApprovedStudent from "@/models/ApprovedStudent";
+
+type GraphItem = {
+  label: string;
+  value: number;
+};
+
+function cleanText(value: any) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function getDegree(user: any) {
+  return cleanText(user?.degree || user?.department) || "Unknown";
+}
+
+function sortGraphItems(items: GraphItem[], limit = 8) {
+  return [...items]
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
+    .slice(0, limit);
+}
+
+function buildGraphFromMap(map: Map<string, number>, limit = 8) {
+  return sortGraphItems(
+    Array.from(map.entries()).map(([label, value]) => ({
+      label,
+      value,
+    })),
+    limit
+  );
+}
 
 async function updateUserStatus(formData: FormData) {
   "use server";
@@ -51,7 +83,14 @@ async function updateUserStatus(formData: FormData) {
   revalidatePath(`/admin/users/${id}`);
 }
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ degree?: string }> | { degree?: string };
+}) {
+  const resolvedSearchParams = await Promise.resolve(searchParams || {});
+  const selectedDegree = cleanText(resolvedSearchParams.degree);
+
   const session = await auth();
 
   if (!session?.user?.email) redirect("/admin/login");
@@ -64,12 +103,15 @@ export default async function AdminUsersPage() {
 
   if (!admin || admin.role !== "admin") redirect("/admin/login");
 
-  const users: any[] = await User.find({})
-    .sort({ createdAt: -1 })
-    .select(
-      "_id name email image role isBlocked department graduatedYear createdAt isProfilePublic"
-    )
-    .lean();
+  const [users, totalRegisterData]: [any[], number] = await Promise.all([
+    User.find({})
+      .sort({ createdAt: -1 })
+      .select(
+        "_id name email image role isBlocked degree department graduatedYear experiences createdAt isProfilePublic"
+      )
+      .lean(),
+    ApprovedStudent.countDocuments(),
+  ]);
 
   const totalAdmins = users.filter((user) => user.role === "admin").length;
   const totalBlocked = users.filter((user) => user.isBlocked).length;
@@ -77,7 +119,57 @@ export default async function AdminUsersPage() {
   const graduatedUsers = users.filter((user) => user.graduatedYear).length;
 
   const totalUsers = users.length || 1;
-  const maxValue = Math.max(users.length, totalActive, totalBlocked, graduatedUsers, 1);
+
+  const degreeOptions = Array.from(
+    new Set(
+      users
+        .map((user) => getDegree(user))
+        .filter((degree) => degree && degree !== "Unknown")
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  const filteredUsers = selectedDegree
+    ? users.filter((user) => getDegree(user) === selectedDegree)
+    : users;
+
+  const degreeMap = new Map<string, number>();
+  const yearMap = new Map<string, number>();
+  const salaryMap = new Map<string, number>();
+  const positionMap = new Map<string, number>();
+
+  users.forEach((user) => {
+    const degree = getDegree(user);
+    degreeMap.set(degree, (degreeMap.get(degree) || 0) + 1);
+  });
+
+  filteredUsers.forEach((user) => {
+    const year = user.graduatedYear ? String(user.graduatedYear) : "Unknown";
+    yearMap.set(year, (yearMap.get(year) || 0) + 1);
+
+    if (Array.isArray(user.experiences)) {
+      user.experiences.forEach((exp: any) => {
+        const salary = cleanText(exp?.salary) || "Unknown";
+        const position = cleanText(exp?.position || exp?.employmentType) || "Unknown";
+
+        salaryMap.set(salary, (salaryMap.get(salary) || 0) + 1);
+        positionMap.set(position, (positionMap.get(position) || 0) + 1);
+      });
+    }
+  });
+
+  const degreeGraph = buildGraphFromMap(degreeMap, 10);
+  const yearGraph = Array.from(yearMap.entries())
+    .map(([label, value]) => ({ label, value }))
+    .sort((a, b) => {
+      if (a.label === "Unknown") return 1;
+      if (b.label === "Unknown") return -1;
+      return Number(a.label) - Number(b.label);
+    });
+
+  const firstGraph = selectedDegree ? yearGraph : degreeGraph;
+  const salaryGraph = buildGraphFromMap(salaryMap, 7);
+  const positionGraph = buildGraphFromMap(positionMap, 7);
+  const visibleUsers = filteredUsers;
 
   const chartData = [
     {
@@ -85,44 +177,55 @@ export default async function AdminUsersPage() {
       value: users.length,
       icon: Users,
       color: "from-indigo-500 to-violet-500",
-      bg: "bg-indigo-500",
       percent: 100,
+      href: "/admin/users",
     },
     {
       title: "Active",
       value: totalActive,
       icon: CheckCircle2,
       color: "from-emerald-500 to-green-400",
-      bg: "bg-emerald-500",
       percent: Math.round((totalActive / totalUsers) * 100),
+      href: "/admin/users",
     },
     {
       title: "Blocked",
       value: totalBlocked,
       icon: Ban,
       color: "from-red-500 to-rose-400",
-      bg: "bg-red-500",
       percent: Math.round((totalBlocked / totalUsers) * 100),
+      href: "/admin/users",
     },
     {
-      title: "Graduated",
-      value: graduatedUsers,
-      icon: GraduationCap,
-      color: "from-blue-500 to-cyan-400",
-      bg: "bg-blue-500",
-      percent: Math.round((graduatedUsers / totalUsers) * 100),
+      title: "Register Data",
+      value: totalRegisterData,
+      icon: FileSpreadsheet,
+      color: "from-amber-500 to-orange-400",
+      percent: Math.round(
+        (totalRegisterData / Math.max(totalRegisterData, users.length, 1)) * 100
+      ),
+      href: "/admin/register-users",
     },
   ];
 
   return (
-    <main className="h-screen overflow-hidden bg-[#eef2f7] p-4 text-slate-950 dark:bg-slate-950 dark:text-white">
-      <div className="mx-auto flex h-full max-w-[1600px] gap-5 overflow-hidden">
-        {/* LEFT ROUNDED SIDEBAR */}
-        <aside className="hidden h-full w-[270px] shrink-0 flex-col justify-between rounded-[34px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 lg:flex">
+    <main className="h-screen overflow-hidden bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
+      <div className="grid h-full lg:grid-cols-[280px_1fr]">
+        <aside className="hidden h-screen overflow-hidden border-r border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-0 lg:flex lg:flex-col lg:justify-between">
           <div>
             <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl shadow-indigo-500/25">
-              <p className="text-sm font-bold text-white/75">Admin</p>
-              <h1 className="mt-2 text-2xl font-black">Alumni Panel</h1>
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+
+                <div>
+                  <p className="text-xs font-black uppercase tracking-widest text-white/70">
+                    Admin
+                  </p>
+                  <h1 className="text-2xl font-black">Alumni Panel</h1>
+                </div>
+              </div>
             </div>
 
             <nav className="mt-7 space-y-3">
@@ -130,6 +233,7 @@ export default async function AdminUsersPage() {
               <SideLink href="/admin/users" icon={<Users />} text="Users" active />
               <SideLink href="/admin/jobs" icon={<Briefcase />} text="Jobs" />
               <SideLink href="/admin/posts" icon={<Newspaper />} text="Posts" />
+              <SideLink href="/admin/register-users" icon={<FileSpreadsheet />} text="Register Data" />
             </nav>
           </div>
 
@@ -142,31 +246,43 @@ export default async function AdminUsersPage() {
           </Link>
         </aside>
 
-        {/* RIGHT ROUNDED CONTENT */}
-        <section className="min-w-0 flex-1 overflow-hidden rounded-[34px] border border-slate-200 bg-white/80 shadow-2xl shadow-slate-200/70 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-black/30">
-          <div className="h-full overflow-y-auto p-4 sm:p-5 lg:p-6">
-            <div className="mb-4 flex items-center justify-between lg:hidden">
-              <h1 className="text-xl font-black">Alumni Panel</h1>
+        <section className="min-w-0 overflow-y-auto">
+          <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/85 px-4 py-3 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85 sm:px-6 lg:hidden">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-black text-slate-900 dark:text-white">
+                Users Management
+              </p>
 
               <Link
                 href="/api/auth/signout"
-                className="rounded-xl bg-red-500 px-4 py-2 text-xs font-bold text-white"
+                className="flex items-center gap-2 rounded-2xl bg-red-500 px-4 py-3 text-sm font-black text-white transition hover:bg-red-600"
               >
+                <LogOut className="h-5 w-5" />
                 Logout
               </Link>
             </div>
 
-            {/* TOP STATS */}
+            <nav className="mt-3 flex gap-2 overflow-x-auto pb-1">
+              <MobileNavLink href="/admin/dashboard" icon={<LayoutDashboard />} text="Dashboard" />
+              <MobileNavLink href="/admin/users" icon={<Users />} text="Users" active />
+              <MobileNavLink href="/admin/jobs" icon={<Briefcase />} text="Jobs" />
+              <MobileNavLink href="/admin/posts" icon={<Newspaper />} text="Posts" />
+              <MobileNavLink href="/admin/register-users" icon={<FileSpreadsheet />} text="Register Data" />
+            </nav>
+          </header>
+
+          <div className="p-4 sm:p-6 lg:p-8">
             <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {chartData.map((item) => {
                 const Icon = item.icon;
 
                 return (
-                  <div
+                  <Link
                     key={item.title}
-                    className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 transition hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20"
+                    href={item.href}
+                    className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 transition hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20"
                   >
-                    <div className="flex items-start justify-between">
+                    <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-xs font-black uppercase tracking-widest text-slate-400">
                           {item.title}
@@ -177,12 +293,12 @@ export default async function AdminUsersPage() {
                         </h2>
 
                         <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
-                          {item.percent}% of users
+                          {item.percent}% overview
                         </p>
                       </div>
 
                       <div
-                        className={`flex h-14 w-14 items-center justify-center rounded-[20px] bg-gradient-to-br ${item.color} text-white shadow-lg`}
+                        className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[20px] bg-gradient-to-br ${item.color} text-white shadow-lg`}
                       >
                         <Icon className="h-6 w-6" />
                       </div>
@@ -194,96 +310,74 @@ export default async function AdminUsersPage() {
                         style={{ width: `${Math.min(item.percent, 100)}%` }}
                       />
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </section>
 
-            {/* CHARTS */}
-            <section className="mt-5 grid gap-5 xl:grid-cols-[1.35fr_0.95fr]">
-              <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
-                <div className="mb-6">
-                  <h2 className="text-2xl font-black">Users Analytics</h2>
+            <section className="mt-5 rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
+              <form className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-2xl font-black">Analytics Filter</h2>
                   <p className="mt-1 text-sm font-semibold text-slate-400">
-                    Account status, degree and role overview.
+                    Any Degree shows degree counts. Selecting a degree shows users by register year.
                   </p>
                 </div>
 
-                <div className="relative h-[310px]">
-                  <div className="absolute inset-0">
-                    {[100, 75, 50, 25, 0].map((number) => (
-                      <div
-                        key={number}
-                        className="flex h-1/5 items-start gap-4 text-xs font-bold text-slate-400"
-                      >
-                        <span className="w-7">{number}</span>
-                        <div className="mt-2 flex-1 border-t border-dashed border-slate-200 dark:border-slate-800" />
-                      </div>
+                <div className="flex flex-col gap-2 sm:min-w-[260px]">
+                  <label className="text-xs font-black uppercase tracking-widest text-slate-400">
+                    Degree
+                  </label>
+                  <select
+                    name="degree"
+                    defaultValue={selectedDegree}
+                    className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950"
+                  >
+                    <option value="">Any Degree</option>
+                    {degreeOptions.map((degree) => (
+                      <option key={degree} value={degree}>
+                        {degree}
+                      </option>
                     ))}
-                  </div>
-
-                  <div className="absolute bottom-0 left-14 right-4 flex h-[260px] items-end justify-around border-b border-slate-200 dark:border-slate-800">
-                    {chartData.map((item) => (
-                      <div key={item.title} className="text-center">
-                        <p className="mb-2 text-xs font-black">{item.value}</p>
-
-                        <div
-                          className={`mx-auto w-20 rounded-t-[26px] bg-gradient-to-t ${item.color} shadow-lg`}
-                          style={{
-                            height: `${Math.max(
-                              (item.value / maxValue) * 190,
-                              item.value === 0 ? 4 : 42
-                            )}px`,
-                          }}
-                        />
-
-                        <p className="mt-3 text-sm font-black">{item.title}</p>
-                        <p className="text-xs font-semibold text-slate-400">
-                          {item.value} total
-                        </p>
-                      </div>
-                    ))}
-                  </div>
+                  </select>
                 </div>
-              </div>
 
-              <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
-                <h2 className="text-2xl font-black">Circle Chart</h2>
-
-                <div className="mt-6 grid grid-cols-2 gap-4">
-                  <CircleChart
-                    label="Active"
-                    value={totalActive}
-                    percent={Math.round((totalActive / totalUsers) * 100)}
-                    color="text-emerald-500"
-                  />
-
-                  <CircleChart
-                    label="Blocked"
-                    value={totalBlocked}
-                    percent={Math.round((totalBlocked / totalUsers) * 100)}
-                    color="text-red-500"
-                  />
-
-                  <CircleChart
-                    label="Degree"
-                    value={graduatedUsers}
-                    percent={Math.round((graduatedUsers / totalUsers) * 100)}
-                    color="text-blue-500"
-                  />
-
-                  <CircleChart
-                    label="Admins"
-                    value={totalAdmins}
-                    percent={Math.round((totalAdmins / totalUsers) * 100)}
-                    color="text-indigo-500"
-                  />
-                </div>
-              </div>
+                <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-500 dark:hover:text-white">
+                  Apply
+                </button>
+              </form>
             </section>
 
-            {/* USERS TABLE */}
-            <section className="mt-5 overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
+            <section className="mt-5 grid gap-5 xl:grid-cols-2">
+              <VerticalGraphCard
+                title={
+                  selectedDegree
+                    ? `${selectedDegree} Register Year Count`
+                    : "Degree Vertical Graph"
+                }
+                subtitle={
+                  selectedDegree
+                    ? "Selected degree users grouped by register year."
+                    : "Any Degree selected: users grouped by degree."
+                }
+                items={firstGraph}
+                barClassName="bg-gradient-to-t from-indigo-600 via-violet-500 to-fuchsia-400"
+                emptyText={selectedDegree ? "No register year data found." : "No degree data found."}
+              />
+
+              <CombinedVerticalGraphCard
+                title="Salary Vertical & Position Horizontal Graph"
+                subtitle={
+                  selectedDegree
+                    ? `Salary and position data for ${selectedDegree} users.`
+                    : "Salary and position data from all user profiles."
+                }
+                salaryItems={salaryGraph}
+                positionItems={positionGraph}
+              />
+            </section>
+
+            <section className="mt-5 overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
               <div className="border-b border-slate-200 px-6 py-5 dark:border-slate-800">
                 <h2 className="text-2xl font-black">Users Management</h2>
                 <p className="mt-1 text-sm font-semibold text-slate-400">
@@ -293,10 +387,10 @@ export default async function AdminUsersPage() {
 
               <div className="hidden overflow-x-auto lg:block">
                 <table className="min-w-full">
-                  <thead className="bg-slate-50 dark:bg-slate-900">
+                  <thead className="bg-slate-50 dark:bg-slate-950">
                     <tr>
                       <TableHead>User</TableHead>
-                      <TableHead>Department</TableHead>
+                      <TableHead>Degree</TableHead>
                       <TableHead>Year</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead>Status</TableHead>
@@ -305,17 +399,17 @@ export default async function AdminUsersPage() {
                   </thead>
 
                   <tbody>
-                    {users.map((user) => (
+                    {visibleUsers.map((user) => (
                       <tr
                         key={String(user._id)}
-                        className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+                        className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
                       >
                         <td className="px-6 py-4">
                           <UserCell user={user} />
                         </td>
 
                         <td className="px-6 py-4">
-                          <Badge>{user.department || "N/A"}</Badge>
+                          <Badge>{getDegree(user) || "N/A"}</Badge>
                         </td>
 
                         <td className="px-6 py-4 text-sm font-black">
@@ -364,15 +458,15 @@ export default async function AdminUsersPage() {
               </div>
 
               <div className="grid gap-3 p-4 lg:hidden">
-                {users.map((user) => (
+                {visibleUsers.map((user) => (
                   <article
                     key={String(user._id)}
-                    className="rounded-[22px] border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900"
+                    className="rounded-[22px] border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"
                   >
                     <UserCell user={user} />
 
                     <div className="mt-4 grid grid-cols-2 gap-3">
-                      <MiniInfo label="Department" value={user.department || "N/A"} />
+                      <MiniInfo label="Degree" value={getDegree(user) || "N/A"} />
                       <MiniInfo label="Year" value={user.graduatedYear || "-"} />
                     </div>
 
@@ -407,10 +501,10 @@ export default async function AdminUsersPage() {
                 ))}
               </div>
 
-              {users.length === 0 && (
+              {visibleUsers.length === 0 && (
                 <div className="p-10 text-center">
                   <Users className="mx-auto h-10 w-10 text-slate-400" />
-                  <h2 className="mt-4 text-xl font-black">No Users Found</h2>
+                  <h2 className="mt-4 text-xl font-black">{selectedDegree ? `No ${selectedDegree} Users Found` : "No Users Found"}</h2>
                   <p className="mt-1 text-sm font-bold text-slate-400">
                     Alumni users will appear here.
                   </p>
@@ -450,6 +544,240 @@ function SideLink({
   );
 }
 
+function MobileNavLink({
+  href,
+  icon,
+  text,
+  active,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  text: string;
+  active?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`flex shrink-0 items-center gap-2 rounded-2xl px-4 py-3 text-xs font-black transition ${
+        active
+          ? "bg-slate-950 text-white dark:bg-white dark:text-slate-950"
+          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+      }`}
+    >
+      <span className="[&_svg]:h-4 [&_svg]:w-4">{icon}</span>
+      {text}
+    </Link>
+  );
+}
+
+function VerticalGraphCard({
+  title,
+  subtitle,
+  items,
+  barClassName,
+  emptyText,
+}: {
+  title: string;
+  subtitle: string;
+  items: GraphItem[];
+  barClassName: string;
+  emptyText: string;
+}) {
+  const maxValue = Math.max(...items.map((item) => item.value), 1);
+
+  return (
+    <section className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="text-2xl font-black">{title}</h2>
+          <p className="mt-1 text-sm font-semibold text-slate-400">
+            {subtitle}
+          </p>
+        </div>
+
+        <Badge>{items.length} items</Badge>
+      </div>
+
+      {items.length === 0 ? (
+        <EmptyGraphText text={emptyText} />
+      ) : (
+        <div className="overflow-x-auto">
+          <div className="flex h-[340px] min-w-[560px] items-end gap-4 border-b border-slate-200 pb-8 dark:border-slate-800">
+            {items.map((item) => (
+              <VerticalBar
+                key={item.label}
+                label={item.label}
+                value={item.value}
+                max={maxValue}
+                barClassName={barClassName}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CombinedVerticalGraphCard({
+  title,
+  subtitle,
+  salaryItems,
+  positionItems,
+}: {
+  title: string;
+  subtitle: string;
+  salaryItems: GraphItem[];
+  positionItems: GraphItem[];
+}) {
+  const salaryMax = Math.max(...salaryItems.map((item) => item.value), 1);
+  const positionMax = Math.max(...positionItems.map((item) => item.value), 1);
+
+  return (
+    <section className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
+      <div className="mb-6">
+        <h2 className="text-2xl font-black">{title}</h2>
+        <p className="mt-1 text-sm font-semibold text-slate-400">
+          {subtitle}
+        </p>
+      </div>
+
+      <div className="grid gap-5 2xl:grid-cols-2">
+        <div className="rounded-[26px] bg-slate-50 p-4 dark:bg-slate-950">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h3 className="text-lg font-black">Salary</h3>
+            <Badge>{salaryItems.length} items</Badge>
+          </div>
+
+          {salaryItems.length === 0 ? (
+            <EmptyGraphText text="No salary data found." />
+          ) : (
+            <div className="overflow-x-auto">
+              <div className="flex h-[265px] min-w-[420px] items-end gap-3 border-b border-slate-200 pb-7 dark:border-slate-800">
+                {salaryItems.map((item) => (
+                  <VerticalBar
+                    key={item.label}
+                    label={item.label}
+                    value={item.value}
+                    max={salaryMax}
+                    barClassName="bg-gradient-to-t from-emerald-600 via-green-500 to-lime-300"
+                    compact
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-[26px] bg-slate-50 p-4 dark:bg-slate-950">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h3 className="text-lg font-black">Position</h3>
+            <Badge>{positionItems.length} items</Badge>
+          </div>
+
+          {positionItems.length === 0 ? (
+            <EmptyGraphText text="No position data found." />
+          ) : (
+            <div className="space-y-3">
+              {positionItems.map((item) => (
+                <HorizontalBar
+                  key={item.label}
+                  label={item.label}
+                  value={item.value}
+                  max={positionMax}
+                  barClassName="bg-gradient-to-r from-pink-600 via-rose-500 to-orange-300"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HorizontalBar({
+  label,
+  value,
+  max,
+  barClassName,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  barClassName: string;
+}) {
+  const width = Math.max((value / max) * 100, value === 0 ? 0 : 8);
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p
+          title={label}
+          className="line-clamp-1 text-xs font-black text-slate-700 dark:text-slate-200"
+        >
+          {label}
+        </p>
+
+        <span className="rounded-full bg-white px-2 py-1 text-xs font-black text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white">
+          {value}
+        </span>
+      </div>
+
+      <div className="h-4 overflow-hidden rounded-full bg-white dark:bg-slate-900">
+        <div
+          className={`h-full rounded-full shadow-sm ${barClassName}`}
+          style={{ width: `${width}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function VerticalBar({
+  label,
+  value,
+  max,
+  barClassName,
+  compact = false,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  barClassName: string;
+  compact?: boolean;
+}) {
+  const height = Math.max((value / max) * (compact ? 180 : 240), value === 0 ? 4 : 28);
+
+  return (
+    <div className="flex min-w-[64px] flex-1 flex-col items-center text-center">
+      <p className="mb-2 rounded-full bg-white px-2 py-1 text-xs font-black text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white">
+        {value}
+      </p>
+
+      <div
+        className={`w-full max-w-[76px] rounded-t-[22px] shadow-lg ${barClassName}`}
+        style={{ height: `${height}px` }}
+      />
+
+      <p
+        title={label}
+        className="mt-3 line-clamp-2 max-w-[90px] text-[11px] font-black leading-4 text-slate-600 dark:text-slate-300"
+      >
+        {label}
+      </p>
+    </div>
+  );
+}
+
+function EmptyGraphText({ text }: { text: string }) {
+  return (
+    <div className="rounded-2xl bg-slate-50 p-6 text-center text-sm font-bold text-slate-400 dark:bg-slate-950">
+      {text}
+    </div>
+  );
+}
+
 function TableHead({
   children,
   align = "left",
@@ -459,7 +787,9 @@ function TableHead({
 }) {
   return (
     <th
-      className={`px-6 py-4 text-${align} text-xs font-black uppercase tracking-widest text-slate-400`}
+      className={`px-6 py-4 ${
+        align === "right" ? "text-right" : "text-left"
+      } text-xs font-black uppercase tracking-widest text-slate-400`}
     >
       {children}
     </th>
@@ -491,42 +821,6 @@ function UserCell({ user }: { user: any }) {
   );
 }
 
-function CircleChart({
-  label,
-  value,
-  percent,
-  color,
-}: {
-  label: string;
-  value: number;
-  percent: number;
-  color: string;
-}) {
-  return (
-    <div className={`rounded-[22px] bg-slate-50 p-4 text-center dark:bg-slate-900 ${color}`}>
-      <div
-        className="mx-auto flex h-24 w-24 items-center justify-center rounded-full"
-        style={{
-          background: `conic-gradient(currentColor ${Math.min(
-            percent,
-            100
-          )}%, #e5e7eb 0)`,
-        }}
-      >
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white dark:bg-slate-950">
-          <span className="text-lg font-black">{percent}%</span>
-        </div>
-      </div>
-
-      <p className="mt-3 text-sm font-black text-slate-900 dark:text-white">
-        {label}
-      </p>
-
-      <p className="text-xs font-bold text-slate-400">{value} total</p>
-    </div>
-  );
-}
-
 function RoleBadge({ role }: { role: string }) {
   const isAdmin = role === "admin";
 
@@ -535,7 +829,7 @@ function RoleBadge({ role }: { role: string }) {
       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black ${
         isAdmin
           ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
-          : "bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          : "bg-slate-100 text-slate-700 dark:bg-slate-950 dark:text-slate-300"
       }`}
     >
       {isAdmin ? <ShieldCheck size={13} /> : <UserCheck size={13} />}
@@ -561,7 +855,7 @@ function StatusBadge({ blocked }: { blocked: boolean }) {
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-950 dark:text-slate-300">
       {children}
     </span>
   );
@@ -575,7 +869,7 @@ function MiniInfo({
   value: string | number;
 }) {
   return (
-    <div className="rounded-2xl bg-white p-3 dark:bg-slate-950">
+    <div className="rounded-2xl bg-white p-3 dark:bg-slate-900">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
         {label}
       </p>
