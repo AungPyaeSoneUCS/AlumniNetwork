@@ -52,7 +52,7 @@ type Experience = {
   startDate?: string;
   endDate?: string;
   isCurrent?: boolean;
-  description?: string;
+  experienceYear?: string;
 };
 
 type ProfileData = {
@@ -176,7 +176,7 @@ const text = {
     startDate: "Start Date",
     endDate: "End Date",
     currentJob: "I currently work here",
-    description: "Description",
+    experienceYear: "Experience Year",
     facebook: "Facebook",
     telegram: "Telegram",
     instagram: "Instagram",
@@ -235,7 +235,7 @@ const text = {
     startDate: "စတင်ရက်",
     endDate: "ပြီးဆုံးရက်",
     currentJob: "လက်ရှိ အလုပ်လုပ်နေသည်",
-    description: "ဖော်ပြချက်",
+    experienceYear: "လုပ်သက် အတွေ့အကြုံ",
     facebook: "Facebook",
     telegram: "Telegram",
     instagram: "Instagram",
@@ -386,7 +386,7 @@ export default function SettingsPage() {
           startDate: "",
           endDate: "",
           isCurrent: false,
-          description: "",
+          experienceYear: "",
         },
       ],
     }));
@@ -526,7 +526,7 @@ export default function SettingsPage() {
           startDate: item.startDate || "",
           endDate: item.isCurrent ? "" : item.endDate || "",
           isCurrent: Boolean(item.isCurrent),
-          description: item.description || "",
+          experienceYear: item.experienceYear || "",
         })),
         socialLinks: {
           facebook: cleanUsername(form.socialLinks?.facebook || ""),
@@ -826,15 +826,12 @@ export default function SettingsPage() {
                     <Input label={t.companyMail} type="email" value={exp.email || ""} onChange={(v) => updateExperience(idx, "email", v)} />
                     <Input label={t.website} type="url" value={exp.website || ""} onChange={(v) => updateExperience(idx, "website", v)} />
 
-                    <div className="md:col-span-2">
-                      <Label>{t.description}</Label>
-                      <textarea
-                        value={exp.description || ""}
-                        onChange={(e) => updateExperience(idx, "description", e.target.value)}
-                        rows={3}
-                        className={inputClass("resize-none")}
-                      />
-                    </div>
+                    <Input
+                      label={t.experienceYear}
+                      value={exp.experienceYear || ""}
+                      onChange={(v) => updateExperience(idx, "experienceYear", v)}
+                      placeholder="e.g. 2 years / ၂ နှစ်"
+                    />
                   </div>
                 </div>
               ))}
@@ -853,13 +850,24 @@ export default function SettingsPage() {
               <SocialInput icon={<FaYoutube />} label={t.youtube} prefix={socialPrefixes.youtube} value={form.socialLinks?.youtube || ""} onChange={(v) => updateSocialField("youtube", v)} />
               <SocialInput icon={<FaTiktok />} label={t.tiktok} prefix={socialPrefixes.tiktok} value={form.socialLinks?.tiktok || ""} onChange={(v) => updateSocialField("tiktok", v)} />
               <SocialInput icon={<SiLine />} label={t.line} prefix={socialPrefixes.line} value={form.socialLinks?.line || ""} onChange={(v) => updateSocialField("line", v)} />
-              <SocialInput icon={<SiViber />} label={t.viber} prefix={socialPrefixes.viber} value={form.socialLinks?.viber || ""} onChange={(v) => updateSocialField("viber", v)} />
-              <SocialInput icon={<FaWhatsapp />} label={t.whatsapp} prefix={socialPrefixes.whatsapp} value={form.socialLinks?.whatsapp || ""} onChange={(v) => updateSocialField("whatsapp", v)} />
-              <SocialInput icon={<FaXTwitter />} label={t.x} prefix={socialPrefixes.x} value={form.socialLinks?.x || form.socialLinks?.twitter || ""} onChange={(v) => updateSocialField("x", v)} />
-
-              <div className="sm:col-span-2">
-                <Input icon={<FaGlobe />} label={t.website} type="url" value={form.socialLinks?.website || ""} onChange={(v) => updateSocialField("website", v)} placeholder="https://example.com" />
-              </div>
+              <SocialInput
+                icon={<SiViber />}
+                label={t.viber}
+                prefix="+95"
+                placeholder="Type Phone Number "
+                value={form.socialLinks?.viber || ""}
+                onChange={(v) => updateSocialField("viber", v)}
+              />
+              <SocialInput
+                icon={<FaWhatsapp />}
+                label={t.whatsapp}
+                prefix="+95"
+                placeholder="Type Phone Number"
+                value={form.socialLinks?.whatsapp || ""}
+                onChange={(v) => updateSocialField("whatsapp", v)}
+              />
+              {/* <SocialInput icon={<FaXTwitter />} label={t.x} prefix={socialPrefixes.x} value={form.socialLinks?.x || form.socialLinks?.twitter || ""} onChange={(v) => updateSocialField("x", v)} /> */}
+              
             </div>
           </Card>
         </div>
@@ -975,12 +983,14 @@ function SocialInput({
   value,
   onChange,
   icon,
+  placeholder,
 }: {
   label: string;
   prefix: string;
   value: string;
   onChange: (value: string) => void;
   icon: React.ReactNode;
+  placeholder?: string;
 }) {
   return (
     <div>
@@ -994,7 +1004,7 @@ function SocialInput({
           type="text"
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={`${prefix}username`}
+          placeholder={placeholder || `${prefix}username`}
           className="min-w-0 flex-1 bg-transparent px-2 text-sm font-bold text-slate-800 outline-none placeholder:text-xs placeholder:font-medium placeholder:text-slate-400"
         />
       </div>

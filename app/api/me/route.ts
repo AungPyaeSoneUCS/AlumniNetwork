@@ -30,7 +30,7 @@ const ExperienceSchema = z.object({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   isCurrent: z.boolean().optional(),
-  description: z.string().optional(),
+  experienceYear: z.string().optional(),
 });
 
 const ContactInfoSchema = z.object({
@@ -52,7 +52,9 @@ const SocialLinksSchema = z.object({
   viber: z.string().optional(),
   line: z.string().optional(),
   x: z.string().optional(),
+  twitter: z.string().optional(),
   whatsapp: z.string().optional(),
+  website: z.string().optional(),
 });
 
 const ProfileSchema = z.object({
@@ -61,28 +63,23 @@ const ProfileSchema = z.object({
   bio: z.string().optional(),
   graduatedYear: z.number().optional().nullable(),
   department: z.enum(degreeValues).optional(),
-
   contactInfo: ContactInfoSchema.optional(),
   experiences: z.array(ExperienceSchema).optional(),
   socialLinks: SocialLinksSchema.optional(),
-
   isProfilePublic: z.boolean().optional(),
   profileVisibility: z.enum(["public"]).optional(),
-
   languagePreference: z.enum(["en", "mm"]).optional(),
   themePreference: z.enum(["light", "dark"]).optional(),
 });
 
-function trimValue(value?: string) {
+function trimValue(value?: string | null) {
   return value?.trim() || "";
 }
 
 function removeBase64Image(image?: string) {
   const cleanImage = trimValue(image);
-
   if (!cleanImage) return "";
   if (cleanImage.startsWith("data:")) return "";
-
   return cleanImage;
 }
 
@@ -96,6 +93,7 @@ function cleanUsername(value?: string) {
     .replace(/^instagram\.com\//i, "")
     .replace(/^youtube\.com\/@?/i, "")
     .replace(/^linkedin\.com\/in\//i, "")
+    .replace(/^linkedin\.com\/company\//i, "")
     .replace(/^github\.com\//i, "")
     .replace(/^tiktok\.com\/@?/i, "")
     .replace(/^x\.com\//i, "")
@@ -128,8 +126,9 @@ function cleanSocialLinks(socialLinks?: z.infer<typeof SocialLinksSchema>) {
     tiktok: cleanUsername(socialLinks?.tiktok),
     viber: cleanUsername(socialLinks?.viber),
     line: cleanUsername(socialLinks?.line),
-    x: cleanUsername(socialLinks?.x),
+    x: cleanUsername(socialLinks?.x || socialLinks?.twitter),
     whatsapp: cleanUsername(socialLinks?.whatsapp),
+    website: trimValue(socialLinks?.website),
   };
 }
 
@@ -149,7 +148,7 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
       startDate: trimValue(item.startDate),
       endDate: item.isCurrent ? "" : trimValue(item.endDate),
       isCurrent: Boolean(item.isCurrent),
-      description: trimValue(item.description),
+      experienceYear: trimValue(item.experienceYear),
     }))
     .filter(
       (item) =>
@@ -163,7 +162,7 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
         item.website ||
         item.startDate ||
         item.endDate ||
-        item.description
+        item.experienceYear
     );
 }
 
@@ -181,22 +180,17 @@ function cleanProfileResponse(userObject: any) {
   return {
     ...safeUser,
     _id: String(userObject._id),
-
     name: userObject.name || "",
     email: userObject.email || "",
     image: userObject.image || "",
     bio: userObject.bio || "",
     graduatedYear: userObject.graduatedYear || null,
     department: userObject.department || "",
-
     contactInfo: cleanContactInfo(userObject.contactInfo),
-
     experiences: Array.isArray(userObject.experiences)
       ? cleanExperiences(userObject.experiences)
       : [],
-
     socialLinks: cleanSocialLinks(userObject.socialLinks),
-
     isProfilePublic: true,
     profileVisibility: "public",
     languagePreference: userObject.languagePreference || "en",
@@ -225,11 +219,7 @@ export async function GET() {
     return NextResponse.json(cleanProfileResponse(user));
   } catch (error) {
     console.error("GET /api/me error:", error);
-
-    return NextResponse.json(
-      { error: "Failed to load profile" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to load profile" }, { status: 500 });
   }
 }
 
@@ -294,24 +284,34 @@ export async function PUT(req: Request) {
     updateData.isProfilePublic = true;
     updateData.profileVisibility = "public";
 
+    const unsetData: Record<string, string> = {
+      batch: "",
+      personalContact: "",
+      professionalContact: "",
+      skills: "",
+      projects: "",
+    };
+
+    if (data.contactInfo === undefined) {
+      unsetData["contactInfo.telegram"] = "";
+      unsetData["contactInfo.viber"] = "";
+    }
+
+    const updateQuery =
+      Object.keys(unsetData).length > 0
+        ? {
+            $set: updateData,
+            $unset: unsetData,
+          }
+        : {
+            $set: updateData,
+          };
+
     const user = await User.findOneAndUpdate(
       { email: session.user.email },
+      updateQuery,
       {
-        $set: updateData,
-        $unset: {
-          batch: "",
-          personalContact: "",
-          professionalContact: "",
-          skills: "",
-          projects: "",
-          "contactInfo.telegram": "",
-          "contactInfo.viber": "",
-          "socialLinks.twitter": "",
-          "socialLinks.website": "",
-        },
-      },
-      {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     )
@@ -325,10 +325,6 @@ export async function PUT(req: Request) {
     return NextResponse.json(cleanProfileResponse(user));
   } catch (error) {
     console.error("PUT /api/me error:", error);
-
-    return NextResponse.json(
-      { error: "Failed to update profile" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }
 }

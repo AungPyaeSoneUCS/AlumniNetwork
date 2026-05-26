@@ -6,6 +6,10 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 
+function cleanText(value: any) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 function cleanUser(user: any) {
   const {
     password,
@@ -29,42 +33,43 @@ function cleanUser(user: any) {
     department: user.department || "",
 
     contactInfo: {
-      phone: user.contactInfo?.phone || "",
-      email: user.contactInfo?.email || "",
-      address: user.contactInfo?.address || "",
-      company: user.contactInfo?.company || "",
-      position: user.contactInfo?.position || "",
+      phone: cleanText(user.contactInfo?.phone),
+      email: cleanText(user.contactInfo?.email),
+      address: cleanText(user.contactInfo?.address),
+      company: cleanText(user.contactInfo?.company),
+      position: cleanText(user.contactInfo?.position),
     },
 
     experiences: Array.isArray(user.experiences)
       ? user.experiences.map((item: any) => ({
-          company: item.company || "",
-          position: item.position || "",
-          employmentType: item.employmentType || "",
-          location: item.location || "",
-          phone: item.phone || "",
-          email: item.email || "",
-          salary: item.salary || "",
-          website: item.website || "",
-          startDate: item.startDate || "",
-          endDate: item.isCurrent ? "" : item.endDate || "",
+          company: cleanText(item.company),
+          position: cleanText(item.position),
+          employmentType: cleanText(item.employmentType),
+          location: cleanText(item.location),
+          phone: cleanText(item.phone),
+          email: cleanText(item.email),
+          salary: cleanText(item.salary),
+          website: cleanText(item.website),
+          startDate: cleanText(item.startDate),
+          endDate: item.isCurrent ? "" : cleanText(item.endDate),
           isCurrent: Boolean(item.isCurrent),
-          description: item.description || "",
+          experienceYear: cleanText(item.experienceYear),
         }))
       : [],
 
     socialLinks: {
-      facebook: user.socialLinks?.facebook || "",
-      telegram: user.socialLinks?.telegram || "",
-      instagram: user.socialLinks?.instagram || "",
-      youtube: user.socialLinks?.youtube || "",
-      linkedin: user.socialLinks?.linkedin || "",
-      github: user.socialLinks?.github || "",
-      tiktok: user.socialLinks?.tiktok || "",
-      viber: user.socialLinks?.viber || "",
-      line: user.socialLinks?.line || "",
-      x: user.socialLinks?.x || "",
-      whatsapp: user.socialLinks?.whatsapp || "",
+      facebook: cleanText(user.socialLinks?.facebook),
+      telegram: cleanText(user.socialLinks?.telegram),
+      instagram: cleanText(user.socialLinks?.instagram),
+      youtube: cleanText(user.socialLinks?.youtube),
+      linkedin: cleanText(user.socialLinks?.linkedin),
+      github: cleanText(user.socialLinks?.github),
+      tiktok: cleanText(user.socialLinks?.tiktok),
+      viber: cleanText(user.socialLinks?.viber),
+      line: cleanText(user.socialLinks?.line),
+      x: cleanText(user.socialLinks?.x || user.socialLinks?.twitter),
+      whatsapp: cleanText(user.socialLinks?.whatsapp),
+      website: cleanText(user.socialLinks?.website),
     },
 
     isProfilePublic: true,
@@ -98,10 +103,7 @@ export async function GET(req: Request) {
 
     const query: any = {
       _id: { $ne: currentUser._id },
-      $or: [
-        { isProfilePublic: true },
-        { isProfilePublic: { $exists: false } },
-      ],
+      $or: [{ isProfilePublic: true }, { isProfilePublic: { $exists: false } }],
     };
 
     if (q) {
@@ -115,18 +117,11 @@ export async function GET(req: Request) {
       ];
     }
 
-    if (year) {
-      query.graduatedYear = Number(year);
-    }
-
-    if (major) {
-      query.department = major;
-    }
+    if (year) query.graduatedYear = Number(year);
+    if (major) query.department = major;
 
     const users = await User.find(query)
-      .select(
-        "-password -batch -personalContact -professionalContact -skills -projects"
-      )
+      .select("-password -batch -personalContact -professionalContact -skills -projects")
       .sort({ createdAt: -1 })
       .lean();
 

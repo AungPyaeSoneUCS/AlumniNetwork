@@ -54,13 +54,14 @@ type Experience = {
   startDate?: string;
   endDate?: string;
   isCurrent?: boolean;
-  description?: string;
+  experienceYear?: string;
 };
 
 type SocialItem = {
   key: string;
   label: string;
   value: string;
+  displayValue: string;
   href: string;
   icon: React.ReactNode;
 };
@@ -95,6 +96,7 @@ const text = {
     employmentType: "Type",
     location: "Location",
     salary: "Salary",
+    experienceYear: "Experience Year",
     website: "Website",
     noPosts: "No posts yet.",
     tabs: {
@@ -133,6 +135,7 @@ const text = {
     employmentType: "အမျိုးအစား",
     location: "တည်နေရာ",
     salary: "လစာ",
+    experienceYear: "လုပ်သက် အတွေ့အကြုံ",
     website: "Website",
     noPosts: "ပို့စ်မရှိသေးပါ။",
     tabs: {
@@ -143,6 +146,33 @@ const text = {
     },
   },
 };
+
+const socialOrder = [
+  "facebook",
+  "telegram",
+  "instagram",
+  "youtube",
+  "linkedin",
+  "github",
+  "tiktok",
+  "viber",
+  "line",
+  "x",
+  "twitter",
+  "whatsapp",
+  "website",
+  "portfolio",
+  "threads",
+  "discord",
+  "medium",
+  "behance",
+  "dribbble",
+  "pinterest",
+  "reddit",
+  "snapchat",
+  "twitch",
+  "tumblr",
+];
 
 const socialIcons: Record<string, React.ReactNode> = {
   facebook: <FaFacebook />,
@@ -204,12 +234,8 @@ export default function ProfilePage() {
   const [profileData, setProfileData] = useState<any>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activePostComments, setActivePostComments] = useState<
-    Record<string, boolean>
-  >({});
-  const [commentInputs, setCommentInputs] = useState<Record<string, string>>(
-    {},
-  );
+  const [activePostComments, setActivePostComments] = useState<Record<string, boolean>>({});
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!id) return;
@@ -263,32 +289,23 @@ export default function ProfilePage() {
   const t = text[lang];
   const isOwnProfile =
     profileData &&
-    (String(profileData?._id) === String(id) ||
-      String(profileData?.id) === String(id));
+    (String(profileData?._id) === String(id) || String(profileData?.id) === String(id));
   const experiences: Experience[] = Array.isArray(profileData?.experiences)
     ? profileData.experiences
     : [];
   const profileImage = getUserImage(profileData);
-  const socialItems = useMemo(
-    () => getSocialItems(profileData?.socialLinks),
-    [profileData],
-  );
+  const socialItems = useMemo(() => getSocialItems(profileData), [profileData]);
 
   async function handleLikeToggle(postId: string) {
     try {
       const res = await fetch(`/api/posts/${postId}/like`, { method: "PATCH" });
       if (!res.ok) return;
-
       const data = await res.json();
 
       setPosts((prev) =>
         prev.map((post) =>
           post._id === postId
-            ? {
-                ...post,
-                likes: data.likes || [],
-                likedByMe: Boolean(data.liked),
-              }
+            ? { ...post, likes: data.likes || [], likedByMe: Boolean(data.liked) }
             : post,
         ),
       );
@@ -307,7 +324,6 @@ export default function ProfilePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
-
       if (!res.ok) return;
 
       const newComment = await res.json();
@@ -315,7 +331,6 @@ export default function ProfilePage() {
       setPosts((prev) =>
         prev.map((post) => {
           if (post._id !== postId) return post;
-
           const comments = Array.isArray(post.comments) ? post.comments : [];
 
           return {
@@ -327,10 +342,7 @@ export default function ProfilePage() {
                 _id: newComment._id || String(Date.now()),
                 content: newComment.content || content,
                 createdAt: newComment.createdAt || new Date().toISOString(),
-                author: newComment.author || {
-                  name: "You",
-                  image: profileImage,
-                },
+                author: newComment.author || { name: "You", image: profileImage },
               },
             ],
             commentsCount: (post.commentsCount || comments.length) + 1,
@@ -384,26 +396,19 @@ export default function ProfilePage() {
                   <h1 className="break-words text-xl font-black tracking-tight text-slate-950 sm:text-2xl">
                     {profileData.name || t.unknownAlumni}
                   </h1>
-
                   <p className="break-all text-xs font-semibold text-slate-500">
                     {profileData.email}
                   </p>
 
                   <div className="mt-2 flex flex-wrap justify-center gap-1.5 sm:justify-start">
                     {profileData.department && (
-                      <Badge
-                        icon={<FaGraduationCap />}
-                        text={profileData.department}
-                      />
+                      <Badge icon={<FaGraduationCap />} text={profileData.department} />
                     )}
-
                     {profileData.graduatedYear && (
-                      <Badge
-                        text={`${t.classOf} ${profileData.graduatedYear}`}
-                      />
+                      <Badge text={`${t.classOf} ${profileData.graduatedYear}`} />
                     )}
-
                     <Badge text={`${posts.length} ${t.tabs.posts}`} />
+                    {socialItems.length > 0 && <Badge text={`${socialItems.length} ${t.tabs.social}`} />}
                   </div>
                 </div>
               </div>
@@ -421,17 +426,11 @@ export default function ProfilePage() {
                   }
                   primary
                 />
-
                 <ActionLink
                   icon={<FaPhone />}
                   label={t.callPhone}
-                  href={
-                    profileData.contactInfo?.phone
-                      ? `tel:${profileData.contactInfo.phone}`
-                      : ""
-                  }
+                  href={profileData.contactInfo?.phone ? `tel:${profileData.contactInfo.phone}` : ""}
                 />
-
                 {isOwnProfile && (
                   <Link
                     href="/settings"
@@ -445,21 +444,19 @@ export default function ProfilePage() {
             </div>
 
             <div className="no-scrollbar mt-3 flex items-center gap-1 overflow-x-auto">
-              {(["posts", "about", "experience", "social"] as const).map(
-                (tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition ${
-                      activeTab === tab
-                        ? "bg-[#25C9C8]/12 text-[#008B8B]"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
-                    }`}
-                  >
-                    {t.tabs[tab]}
-                  </button>
-                ),
-              )}
+              {(["posts", "about", "experience", "social"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`whitespace-nowrap rounded-xl px-4 py-2 text-xs font-black transition ${
+                    activeTab === tab
+                      ? "bg-[#25C9C8]/12 text-[#008B8B]"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                  }`}
+                >
+                  {t.tabs[tab]}
+                </button>
+              ))}
             </div>
           </div>
         </header>
@@ -470,32 +467,16 @@ export default function ProfilePage() {
               <EmptyCard text={t.noPosts} />
             ) : (
               posts.map((post) => (
-                <article
-                  key={post._id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md"
-                >
+                <article key={post._id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <Image
-                        src={profileImage}
-                        alt={profileData.name || "Profile"}
-                        width={40}
-                        height={40}
-                        className="h-10 w-10 rounded-full object-cover"
-                      />
-
+                      <Image src={profileImage} alt={profileData.name || "Profile"} width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
                       <div className="min-w-0">
-                        <Link
-                          href={`/profile/${profileData._id}`}
-                          className="block truncate text-sm font-black text-slate-950 hover:underline"
-                        >
+                        <Link href={`/profile/${profileData._id}`} className="block truncate text-sm font-black text-slate-950 hover:underline">
                           {profileData.name || t.unknownAlumni}
                         </Link>
-
                         <p className="text-[11px] font-semibold text-slate-400">
-                          {post.createdAt
-                            ? new Date(post.createdAt).toLocaleDateString()
-                            : ""}
+                          {post.createdAt ? new Date(post.createdAt).toLocaleDateString() : ""}
                         </p>
                       </div>
                     </div>
@@ -505,12 +486,10 @@ export default function ProfilePage() {
                         <button className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100">
                           <FaEllipsis />
                         </button>
-
                         <div className="absolute right-0 top-8 z-20 hidden w-36 rounded-xl bg-white p-1 shadow-lg ring-1 ring-black/5 group-hover:block">
                           <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50">
                             <FaPen className="text-slate-400" /> {t.editPost}
                           </button>
-
                           <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-red-600 hover:bg-red-50">
                             <FaTrash className="text-red-400" /> {t.deletePost}
                           </button>
@@ -523,41 +502,20 @@ export default function ProfilePage() {
 
                   {post.image && (
                     <div className="mt-3 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
-                      <img
-                        src={post.image}
-                        alt="Post attachment"
-                        className="max-h-[520px] w-full object-cover"
-                      />
+                      <img src={post.image} alt="Post attachment" className="max-h-[520px] w-full object-cover" />
                     </div>
                   )}
 
                   <div className="mt-3 flex items-center justify-between px-1 text-[11px] font-semibold text-slate-400">
                     <span>{post.likes?.length || 0} Likes</span>
-                    <span>
-                      {post.comments?.length || post.commentsCount || 0}{" "}
-                      Comments
-                    </span>
+                    <span>{post.comments?.length || post.commentsCount || 0} Comments</span>
                   </div>
 
                   <div className="mt-2 flex border-t border-slate-100 pt-1 text-xs font-bold text-slate-600">
-                    <button
-                      onClick={() => handleLikeToggle(post._id)}
-                      className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 transition hover:bg-slate-50 ${
-                        post.likedByMe ? "text-[#1877F2]" : ""
-                      }`}
-                    >
+                    <button onClick={() => handleLikeToggle(post._id)} className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2 transition hover:bg-slate-50 ${post.likedByMe ? "text-[#1877F2]" : ""}`}>
                       <FaThumbsUp /> {t.like}
                     </button>
-
-                    <button
-                      onClick={() =>
-                        setActivePostComments((prev) => ({
-                          ...prev,
-                          [post._id]: !prev[post._id],
-                        }))
-                      }
-                      className="flex flex-1 items-center justify-center gap-2 rounded-xl py-2 transition hover:bg-slate-50"
-                    >
+                    <button onClick={() => setActivePostComments((prev) => ({ ...prev, [post._id]: !prev[post._id] }))} className="flex flex-1 items-center justify-center gap-2 rounded-xl py-2 transition hover:bg-slate-50">
                       <FaComment /> {t.comment}
                     </button>
                   </div>
@@ -567,24 +525,14 @@ export default function ProfilePage() {
                       <div className="flex items-center gap-2">
                         <input
                           value={commentInputs[post._id] || ""}
-                          onChange={(e) =>
-                            setCommentInputs((prev) => ({
-                              ...prev,
-                              [post._id]: e.target.value,
-                            }))
-                          }
+                          onChange={(e) => setCommentInputs((prev) => ({ ...prev, [post._id]: e.target.value }))}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter")
-                              handleCommentSubmit(post._id);
+                            if (e.key === "Enter") handleCommentSubmit(post._id);
                           }}
                           placeholder={t.writeComment}
                           className="flex-1 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold outline-none transition focus:border-[#25C9C8] focus:bg-white"
                         />
-
-                        <button
-                          onClick={() => handleCommentSubmit(post._id)}
-                          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25C9C8] text-white transition hover:bg-[#008B8B]"
-                        >
+                        <button onClick={() => handleCommentSubmit(post._id)} className="flex h-9 w-9 items-center justify-center rounded-full bg-[#25C9C8] text-white transition hover:bg-[#008B8B]">
                           <FaPaperPlane className="text-xs" />
                         </button>
                       </div>
@@ -592,25 +540,11 @@ export default function ProfilePage() {
                       <div className="max-h-64 space-y-2 overflow-y-auto">
                         {Array.isArray(post.comments) &&
                           post.comments.map((comment: any, index: number) => (
-                            <div
-                              key={comment._id || index}
-                              className="flex items-start gap-2"
-                            >
-                              <Image
-                                src={comment.author?.image || "/avatar.png"}
-                                alt="Comment author"
-                                width={28}
-                                height={28}
-                                className="h-7 w-7 rounded-full object-cover"
-                              />
-
+                            <div key={comment._id || index} className="flex items-start gap-2">
+                              <Image src={comment.author?.image || "/avatar.png"} alt="Comment author" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />
                               <div className="max-w-full rounded-2xl bg-slate-50 px-3 py-2 text-xs">
-                                <p className="font-black text-slate-950">
-                                  {comment.author?.name || "Alumni"}
-                                </p>
-                                <p className="mt-0.5 whitespace-pre-line break-words font-semibold leading-5 text-slate-700">
-                                  {comment.content || comment.text}
-                                </p>
+                                <p className="font-black text-slate-950">{comment.author?.name || "Alumni"}</p>
+                                <p className="mt-0.5 whitespace-pre-line break-words font-semibold leading-5 text-slate-700">{comment.content || comment.text}</p>
                               </div>
                             </div>
                           ))}
@@ -628,38 +562,9 @@ export default function ProfilePage() {
             <div className="space-y-4 md:col-span-5">
               <Card title={t.contactInfo}>
                 <div className="space-y-2.5">
-                  <ContactLink
-                    icon={<FaPhone />}
-                    label={t.phone}
-                    value={profileData.contactInfo?.phone}
-                    href={
-                      profileData.contactInfo?.phone
-                        ? `tel:${profileData.contactInfo.phone}`
-                        : ""
-                    }
-                    emptyText={t.notProvided}
-                  />
-
-                  <ContactLink
-                    icon={<FaEnvelope />}
-                    label={t.email}
-                    value={profileData.contactInfo?.email || profileData.email}
-                    href={
-                      profileData.contactInfo?.email
-                        ? `mailto:${profileData.contactInfo.email}`
-                        : profileData.email
-                          ? `mailto:${profileData.email}`
-                          : ""
-                    }
-                    emptyText={t.notProvided}
-                  />
-
-                  <InfoBox
-                    icon={<FaLocationDot />}
-                    label="Address"
-                    value={profileData.contactInfo?.address}
-                    emptyText={t.notProvided}
-                  />
+                  <ContactLink icon={<FaPhone />} label={t.phone} value={profileData.contactInfo?.phone} href={profileData.contactInfo?.phone ? `tel:${profileData.contactInfo.phone}` : ""} emptyText={t.notProvided} />
+                  <ContactLink icon={<FaEnvelope />} label={t.email} value={profileData.contactInfo?.email || profileData.email} href={profileData.contactInfo?.email ? `mailto:${profileData.contactInfo.email}` : profileData.email ? `mailto:${profileData.email}` : ""} emptyText={t.notProvided} />
+                  <InfoBox icon={<FaLocationDot />} label="Address" value={profileData.contactInfo?.address} emptyText={t.notProvided} />
                 </div>
               </Card>
 
@@ -673,26 +578,9 @@ export default function ProfilePage() {
             <div className="space-y-4 md:col-span-7">
               <Card title="Professional Info">
                 <div className="space-y-2">
-                  <InfoBox
-                    icon={<FaBriefcase />}
-                    label="Company"
-                    value={profileData.contactInfo?.company}
-                    emptyText={t.notProvided}
-                  />
-
-                  <InfoBox
-                    icon={<FaBriefcase />}
-                    label="Position"
-                    value={profileData.contactInfo?.position}
-                    emptyText={t.notProvided}
-                  />
-
-                  <InfoBox
-                    icon={<FaGraduationCap />}
-                    label="Department"
-                    value={profileData.department}
-                    emptyText={t.notProvided}
-                  />
+                  <InfoBox icon={<FaBriefcase />} label="Company" value={profileData.contactInfo?.company} emptyText={t.notProvided} />
+                  <InfoBox icon={<FaBriefcase />} label="Position" value={profileData.contactInfo?.position} emptyText={t.notProvided} />
+                  <InfoBox icon={<FaGraduationCap />} label="Department" value={profileData.department} emptyText={t.notProvided} />
                 </div>
               </Card>
             </div>
@@ -706,12 +594,7 @@ export default function ProfilePage() {
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 {experiences.map((experience, index) => (
-                  <ExperienceCard
-                    key={index}
-                    experience={experience}
-                    index={index + 1}
-                    t={t}
-                  />
+                  <ExperienceCard key={index} experience={experience} index={index + 1} t={t} />
                 ))}
               </div>
             )}
@@ -719,28 +602,25 @@ export default function ProfilePage() {
         )}
 
         {activeTab === "social" && (
-          <Card title={t.socialLinks}>
+          <Card title={`${t.socialLinks} (${socialItems.length})`}>
             {socialItems.length === 0 ? (
               <EmptyCard text={t.noSocialLinks} />
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {socialItems.map((item) => (
                   <a
                     key={item.key}
                     href={item.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-3 text-sm font-black text-slate-700 transition hover:border-[#25C9C8]/40 hover:bg-[#25C9C8]/10 hover:text-[#008B8B]"
+                    target={item.href.startsWith("http") ? "_blank" : undefined}
+                    rel={item.href.startsWith("http") ? "noreferrer" : undefined}
+                    className="group flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-gradient-to-br from-white to-slate-50 px-3 py-3 text-sm font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-[#25C9C8]/40 hover:bg-[#25C9C8]/10 hover:text-[#008B8B] hover:shadow-md"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-lg text-[#1877F2] shadow-sm">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E7F3FF] text-lg text-[#1877F2] shadow-sm transition group-hover:bg-[#25C9C8]/15 group-hover:text-[#008B8B]">
                       {item.icon}
                     </span>
-
-                    <span className="min-w-0">
-                      <span className="block truncate">{item.label}</span>
-                      <span className="block truncate text-[10px] font-semibold text-slate-400">
-                        {item.value}
-                      </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs uppercase tracking-wide text-slate-400">{item.label}</span>
+                      <span className="block truncate text-sm text-slate-800">{item.displayValue}</span>
                     </span>
                   </a>
                 ))}
@@ -753,56 +633,29 @@ export default function ProfilePage() {
   );
 }
 
-function Card({
-  title,
-  children,
-  className = "",
-}: {
-  title: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
+function Card({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section
-      className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}
-    >
-      <h2 className="mb-3 text-xs font-black uppercase tracking-wider text-slate-950">
-        {title}
-      </h2>
+    <section className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>
+      <h2 className="mb-3 text-xs font-black uppercase tracking-wider text-slate-950">{title}</h2>
       {children}
     </section>
   );
 }
 
 function EmptyCard({ text }: { text: string }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs font-bold text-slate-400">
-      {text}
-    </div>
-  );
+  return <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-xs font-bold text-slate-400">{text}</div>;
 }
 
 function PostContentBody({ content, t }: { content?: string; t: any }) {
   const [isExpanded, setIsExpanded] = useState(false);
   if (!content) return null;
-
   const shouldClamp = content.length > 420 || content.split("\n").length > 5;
 
   return (
     <div className="mt-3">
-      <p
-        className={`whitespace-pre-line break-words text-sm font-medium leading-6 text-slate-800 ${
-          !isExpanded ? "line-clamp-5" : ""
-        }`}
-      >
-        {content}
-      </p>
-
+      <p className={`whitespace-pre-line break-words text-sm font-medium leading-6 text-slate-800 ${!isExpanded ? "line-clamp-5" : ""}`}>{content}</p>
       {shouldClamp && (
-        <button
-          onClick={() => setIsExpanded((prev) => !prev)}
-          className="mt-1 text-xs font-black text-[#1877F2] hover:underline"
-        >
+        <button onClick={() => setIsExpanded((prev) => !prev)} className="mt-1 text-xs font-black text-[#1877F2] hover:underline">
           {isExpanded ? t.showLess : t.readMore}
         </button>
       )}
@@ -810,15 +663,7 @@ function PostContentBody({ content, t }: { content?: string; t: any }) {
   );
 }
 
-function ExperienceCard({
-  experience,
-  index,
-  t,
-}: {
-  experience: Experience;
-  index: number;
-  t: any;
-}) {
+function ExperienceCard({ experience, index, t }: { experience: Experience; index: number; t: any }) {
   const dateText = experience.isCurrent
     ? `${formatDate(experience.startDate, t)} - ${t.current}`
     : `${formatDate(experience.startDate, t)} - ${formatDate(experience.endDate, t)}`;
@@ -826,70 +671,25 @@ function ExperienceCard({
   return (
     <article className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 transition hover:border-slate-200 hover:bg-white">
       <div className="flex gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E7F3FF] text-xs font-black text-[#1877F2]">
-          {index}
-        </div>
-
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E7F3FF] text-xs font-black text-[#1877F2]">{index}</div>
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-black text-slate-950">
-            {experience.position || t.notProvided}
-          </h3>
-
-          <p className="break-words text-xs font-bold text-slate-500">
-            {experience.company || t.notProvided}
-          </p>
-
-          <p className="mt-0.5 text-[11px] font-semibold text-slate-400">
-            {dateText}
-          </p>
-
-          {experience.description && (
-            <p className="mt-3 whitespace-pre-line break-words rounded-xl bg-white p-3 text-xs font-semibold leading-5 text-slate-600">
-              {experience.description}
-            </p>
-          )}
+          <h3 className="break-words text-sm font-black text-slate-950">{experience.position || t.notProvided}</h3>
+          <p className="break-words text-xs font-bold text-slate-500">{experience.company || t.notProvided}</p>
+          <p className="mt-0.5 text-[11px] font-semibold text-slate-400">{dateText}</p>
 
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <MiniInfo
-              label={t.employmentType}
-              value={experience.employmentType || t.notProvided}
-            />
-            <MiniInfo
-              label={t.location}
-              value={experience.location || t.notProvided}
-            />
-            <MiniInfo
-              label={t.salary}
-              value={experience.salary || t.notProvided}
-            />
+            <MiniInfo label={t.experienceYear} value={experience.experienceYear || t.notProvided} />
+            <MiniInfo label={t.employmentType} value={experience.employmentType || t.notProvided} />
+            <MiniInfo label={t.location} value={experience.location || t.notProvided} />
+            <MiniInfo label={t.salary} value={experience.salary || t.notProvided} />
           </div>
 
           <div className="mt-3 border-t border-slate-200 pt-3">
-            <p className="mb-2 text-[10px] font-black uppercase tracking-wider text-slate-400">
-              {t.companyContact}
-            </p>
-
+            <p className="mb-2 text-[10px] font-black uppercase tracking-wider text-slate-400">{t.companyContact}</p>
             <div className="space-y-1.5">
-              <MiniContact
-                label={t.phone}
-                value={experience.phone}
-                href={experience.phone ? `tel:${experience.phone}` : ""}
-                emptyText={t.notProvided}
-              />
-
-              <MiniContact
-                label={t.email}
-                value={experience.email}
-                href={experience.email ? `mailto:${experience.email}` : ""}
-                emptyText={t.notProvided}
-              />
-
-              <MiniContact
-                label={t.website}
-                value={experience.website}
-                href={experience.website || ""}
-                emptyText={t.notProvided}
-              />
+              <MiniContact label={t.phone} value={experience.phone} href={experience.phone ? `tel:${experience.phone}` : ""} emptyText={t.notProvided} />
+              <MiniContact label={t.email} value={experience.email} href={experience.email ? `mailto:${experience.email}` : ""} emptyText={t.notProvided} />
+              <MiniContact label={t.website} value={experience.website} href={experience.website || ""} emptyText={t.notProvided} />
             </div>
           </div>
         </div>
@@ -901,27 +701,13 @@ function ExperienceCard({
 function MiniInfo({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-white p-2">
-      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
-        {label}
-      </p>
-      <p className="mt-0.5 truncate text-xs font-black text-slate-700">
-        {value}
-      </p>
+      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+      <p className="mt-0.5 truncate text-xs font-black text-slate-700">{value}</p>
     </div>
   );
 }
 
-function MiniContact({
-  label,
-  value,
-  href,
-  emptyText,
-}: {
-  label: string;
-  value?: string | null;
-  href: string;
-  emptyText: string;
-}) {
+function MiniContact({ label, value, href, emptyText }: { label: string; value?: string | null; href: string; emptyText: string }) {
   if (!value || !href) {
     return (
       <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-xs">
@@ -932,113 +718,46 @@ function MiniContact({
   }
 
   return (
-    <a
-      href={normalizeUrl(href)}
-      target={href.startsWith("http") ? "_blank" : undefined}
-      rel={href.startsWith("http") ? "noreferrer" : undefined}
-      className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2 text-xs transition hover:bg-slate-100"
-    >
+    <a href={normalizeUrl(href)} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined} className="flex items-center justify-between gap-3 rounded-xl bg-white px-3 py-2 text-xs transition hover:bg-slate-100">
       <span className="font-black text-slate-400">{label}</span>
       <span className="truncate font-black text-[#1877F2]">{value}</span>
     </a>
   );
 }
 
-function InfoBox({
-  icon,
-  label,
-  value,
-  emptyText,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value?: string | number | null;
-  emptyText: string;
-}) {
+function InfoBox({ icon, label, value, emptyText }: { icon: React.ReactNode; label: string; value?: string | number | null; emptyText: string }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm">
-        {icon}
-      </span>
-
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-          {label}
-        </p>
-        <p className="break-words text-xs font-black text-slate-700">
-          {value || emptyText}
-        </p>
+        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+        <p className="break-words text-xs font-black text-slate-700">{value || emptyText}</p>
       </div>
     </div>
   );
 }
 
-function ContactLink({
-  icon,
-  label,
-  value,
-  href,
-  emptyText,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value?: string | number | null;
-  href: string;
-  emptyText: string;
-}) {
-  if (!value || !href) {
-    return (
-      <InfoBox icon={icon} label={label} value={value} emptyText={emptyText} />
-    );
-  }
+function ContactLink({ icon, label, value, href, emptyText }: { icon: React.ReactNode; label: string; value?: string | number | null; href: string; emptyText: string }) {
+  if (!value || !href) return <InfoBox icon={icon} label={label} value={value} emptyText={emptyText} />;
 
   return (
-    <a
-      href={normalizeUrl(href)}
-      className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 transition hover:bg-slate-100"
-    >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm">
-        {icon}
-      </span>
-
+    <a href={normalizeUrl(href)} className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3 transition hover:bg-slate-100">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-          {label}
-        </p>
+        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
         <p className="break-all text-xs font-black text-[#1877F2]">{value}</p>
       </div>
     </a>
   );
 }
 
-function ActionLink({
-  icon,
-  label,
-  href,
-  primary,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  href: string;
-  primary?: boolean;
-}) {
+function ActionLink({ icon, label, href, primary }: { icon: React.ReactNode; label: string; href: string; primary?: boolean }) {
   if (!href) {
-    return (
-      <span className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-xs font-black text-slate-400">
-        {icon} {label}
-      </span>
-    );
+    return <span className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-xs font-black text-slate-400">{icon} {label}</span>;
   }
 
   return (
-    <a
-      href={href}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition ${
-        primary
-          ? "bg-[#1877F2] text-white hover:bg-[#166FE5]"
-          : "bg-slate-100 text-slate-800 hover:bg-slate-200"
-      }`}
-    >
+    <a href={href} className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition ${primary ? "bg-[#1877F2] text-white hover:bg-[#166FE5]" : "bg-slate-100 text-slate-800 hover:bg-slate-200"}`}>
       {icon} {label}
     </a>
   );
@@ -1053,46 +772,76 @@ function Badge({ icon, text }: { icon?: React.ReactNode; text: string }) {
   );
 }
 
-function getSocialItems(socialLinks: any): SocialItem[] {
-  if (!socialLinks || typeof socialLinks !== "object") return [];
+function getSocialItems(user: any): SocialItem[] {
+  if (!user || typeof user !== "object") return [];
 
-  return Object.entries(socialLinks)
-    .filter(([, value]) => typeof value === "string" && value.trim() !== "")
-    .map(([key, value]) => {
-      const cleanKey = key.toLowerCase().trim();
-      const stringValue = String(value).trim();
+  const raw: Record<string, unknown> = {
+    ...(user.socialLinks && typeof user.socialLinks === "object" ? user.socialLinks : {}),
+    ...(user.contactInfo && typeof user.contactInfo === "object"
+      ? {
+          facebook: user.contactInfo.facebook,
+          telegram: user.contactInfo.telegram,
+          instagram: user.contactInfo.instagram,
+          youtube: user.contactInfo.youtube,
+          linkedin: user.contactInfo.linkedin,
+          github: user.contactInfo.github,
+          tiktok: user.contactInfo.tiktok,
+          viber: user.contactInfo.viber,
+          line: user.contactInfo.line,
+          x: user.contactInfo.x || user.contactInfo.twitter,
+          whatsapp: user.contactInfo.whatsapp,
+          website: user.contactInfo.website,
+        }
+      : {}),
+    facebook: user.socialLinks?.facebook || user.facebook,
+    telegram: user.socialLinks?.telegram || user.telegram,
+    instagram: user.socialLinks?.instagram || user.instagram,
+    youtube: user.socialLinks?.youtube || user.youtube,
+    linkedin: user.socialLinks?.linkedin || user.linkedin,
+    github: user.socialLinks?.github || user.github,
+    tiktok: user.socialLinks?.tiktok || user.tiktok,
+    viber: user.socialLinks?.viber || user.viber,
+    line: user.socialLinks?.line || user.line,
+    x: user.socialLinks?.x || user.socialLinks?.twitter || user.x || user.twitter,
+    whatsapp: user.socialLinks?.whatsapp || user.whatsapp,
+    website: user.socialLinks?.website || user.website,
+  };
+
+  const used = new Set<string>();
+
+  return socialOrder
+    .map((key) => {
+      const value = raw[key];
+      if (typeof value !== "string") return null;
+      const cleanValue = value.trim();
+      if (!cleanValue) return null;
+
+      const outputKey = key === "twitter" ? "x" : key;
+      if (used.has(outputKey)) return null;
+      used.add(outputKey);
 
       return {
-        key: cleanKey,
-        label: formatSocialLabel(cleanKey),
-        value: stringValue,
-        href: socialUrl(cleanKey, stringValue),
-        icon: socialIcons[cleanKey] || <FaGlobe />,
+        key: outputKey,
+        label: formatSocialLabel(outputKey),
+        value: cleanValue,
+        displayValue: displaySocialValue(outputKey, cleanValue),
+        href: socialUrl(outputKey, cleanValue),
+        icon: socialIcons[outputKey] || <FaGlobe />,
       };
-    });
+    })
+    .filter(Boolean) as SocialItem[];
 }
 
 function getUserImage(user: any) {
-  return (
-    user?.profileImage || user?.image || user?.googleImage || "/avatar.png"
-  );
+  return user?.profileImage || user?.image || user?.googleImage || "/avatar.png";
 }
 
 function normalizeUrl(url: string) {
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("mailto:") ||
-    url.startsWith("tel:") ||
-    url.startsWith("viber:")
-  ) {
-    return url;
-  }
-
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("mailto:") || url.startsWith("tel:") || url.startsWith("viber:")) return url;
   return `https://${url}`;
 }
 
-function cleanUsername(value: string, key: string) {
+function cleanUsername(value: string, key = "") {
   let cleaned = value
     .trim()
     .replace(/^https?:\/\//i, "")
@@ -1108,6 +857,7 @@ function cleanUsername(value: string, key: string) {
     "youtube.com/@",
     "youtube.com/",
     "linkedin.com/in/",
+    "linkedin.com/company/",
     "linkedin.com/",
     "github.com/",
     "tiktok.com/@",
@@ -1116,6 +866,7 @@ function cleanUsername(value: string, key: string) {
     "twitter.com/",
     "wa.me/",
     "line.me/R/ti/p/@",
+    "viber://chat?number=",
     "threads.net/@",
     "medium.com/@",
     "behance.net/",
@@ -1133,19 +884,22 @@ function cleanUsername(value: string, key: string) {
     }
   }
 
-  if (key === "whatsapp") cleaned = cleaned.replace(/[^\d+]/g, "");
-
+  if (key === "whatsapp" || key === "viber") cleaned = cleaned.replace(/[^\d+]/g, "");
   return cleaned;
 }
 
+function displaySocialValue(key: string, value: string) {
+  const clean = cleanUsername(value, key);
+  if (key === "website" || key === "portfolio") return value;
+  if (key === "viber" || key === "whatsapp") return clean;
+  return clean.startsWith("@") ? clean : `@${clean}`;
+}
+
 function socialUrl(key: string, value: string) {
-  if (value.startsWith("http://") || value.startsWith("https://")) return value;
-
+  if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("viber:")) return value;
   if (key === "website" || key === "portfolio") return normalizeUrl(value);
-
   const prefix = socialPrefixes[key];
   if (!prefix) return normalizeUrl(value);
-
   return `${prefix}${cleanUsername(value, key)}`;
 }
 
@@ -1158,24 +912,14 @@ function formatSocialLabel(key: string) {
     tiktok: "TikTok",
     whatsapp: "WhatsApp",
   };
-
   if (custom[key]) return custom[key];
-
-  return key
-    .replace(/_/g, " ")
-    .replace(/-/g, " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
+  return key.replace(/_/g, " ").replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function formatDate(value: string | undefined, t: any) {
   if (!value) return t.unknown;
-
   const [year, month] = value.split("-");
   if (!year || !month) return value;
-
   const date = new Date(Number(year), Number(month) - 1);
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    year: "numeric",
-  });
+  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }

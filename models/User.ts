@@ -14,7 +14,9 @@ const SocialLinksSchema = new Schema(
     viber: { type: String, default: "" },
     line: { type: String, default: "" },
     x: { type: String, default: "" },
+    twitter: { type: String, default: "" },
     whatsapp: { type: String, default: "" },
+    website: { type: String, default: "" },
   },
   { _id: false }
 );
@@ -43,7 +45,9 @@ const ExperienceSchema = new Schema(
     startDate: { type: String, default: "" },
     endDate: { type: String, default: "" },
     isCurrent: { type: Boolean, default: false },
-    description: { type: String, default: "" },
+
+    // NEW: လုပ်သက် အတွေ့အကြုံ
+    experienceYear: { type: String, default: "" },
   },
   { _id: false }
 );
@@ -146,7 +150,11 @@ const UserSchema = new Schema(
   }
 );
 
-UserSchema.index({ name: "text", email: "text", department: "text" });
+UserSchema.index({
+  name: "text",
+  email: "text",
+  department: "text",
+});
 
 export type IUser = mongoose.InferSchemaType<typeof UserSchema> & {
   _id: mongoose.Types.ObjectId;
