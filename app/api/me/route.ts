@@ -62,7 +62,10 @@ const ProfileSchema = z.object({
   image: z.string().optional(),
   bio: z.string().optional(),
   graduatedYear: z.number().optional().nullable(),
+
+  degree: z.enum(degreeValues).optional(),
   department: z.enum(degreeValues).optional(),
+
   contactInfo: ContactInfoSchema.optional(),
   experiences: z.array(ExperienceSchema).optional(),
   socialLinks: SocialLinksSchema.optional(),
@@ -127,6 +130,7 @@ function cleanSocialLinks(socialLinks?: z.infer<typeof SocialLinksSchema>) {
     viber: cleanUsername(socialLinks?.viber),
     line: cleanUsername(socialLinks?.line),
     x: cleanUsername(socialLinks?.x || socialLinks?.twitter),
+    twitter: cleanUsername(socialLinks?.x || socialLinks?.twitter),
     whatsapp: cleanUsername(socialLinks?.whatsapp),
     website: trimValue(socialLinks?.website),
   };
@@ -166,16 +170,23 @@ function cleanExperiences(experiences?: z.infer<typeof ExperienceSchema>[]) {
     );
 }
 
+function cleanDegree(userObject: any) {
+  return trimValue(userObject.degree || userObject.department);
+}
+
 function cleanProfileResponse(userObject: any) {
   const {
     password,
     batch,
+    department,
     personalContact,
     professionalContact,
     skills,
     projects,
     ...safeUser
   } = userObject;
+
+  const degree = cleanDegree(userObject);
 
   return {
     ...safeUser,
@@ -185,7 +196,9 @@ function cleanProfileResponse(userObject: any) {
     image: userObject.image || "",
     bio: userObject.bio || "",
     graduatedYear: userObject.graduatedYear || null,
-    department: userObject.department || "",
+
+    degree,
+
     contactInfo: cleanContactInfo(userObject.contactInfo),
     experiences: Array.isArray(userObject.experiences)
       ? cleanExperiences(userObject.experiences)
@@ -219,7 +232,10 @@ export async function GET() {
     return NextResponse.json(cleanProfileResponse(user));
   } catch (error) {
     console.error("GET /api/me error:", error);
-    return NextResponse.json({ error: "Failed to load profile" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to load profile" },
+      { status: 500 }
+    );
   }
 }
 
@@ -257,8 +273,8 @@ export async function PUT(req: Request) {
       updateData.graduatedYear = data.graduatedYear || null;
     }
 
-    if (data.department !== undefined) {
-      updateData.department = data.department || "";
+    if (data.degree !== undefined || data.department !== undefined) {
+      updateData.degree = data.degree ?? data.department ?? "";
     }
 
     if (data.contactInfo !== undefined) {
@@ -285,6 +301,7 @@ export async function PUT(req: Request) {
     updateData.profileVisibility = "public";
 
     const unsetData: Record<string, string> = {
+      department: "",
       batch: "",
       personalContact: "",
       professionalContact: "",
@@ -297,21 +314,14 @@ export async function PUT(req: Request) {
       unsetData["contactInfo.viber"] = "";
     }
 
-    const updateQuery =
-      Object.keys(unsetData).length > 0
-        ? {
-            $set: updateData,
-            $unset: unsetData,
-          }
-        : {
-            $set: updateData,
-          };
-
     const user = await User.findOneAndUpdate(
       { email: session.user.email },
-      updateQuery,
       {
-        returnDocument: "after",
+        $set: updateData,
+        $unset: unsetData,
+      },
+      {
+        new: true,
         runValidators: true,
       }
     )
@@ -325,6 +335,9 @@ export async function PUT(req: Request) {
     return NextResponse.json(cleanProfileResponse(user));
   } catch (error) {
     console.error("PUT /api/me error:", error);
-    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to update profile" },
+      { status: 500 }
+    );
   }
 }
