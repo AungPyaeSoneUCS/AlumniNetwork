@@ -10,8 +10,6 @@ import {
   FaEnvelope,
   FaFacebook,
   FaGithub,
-  FaGlobe,
-  FaGraduationCap,
   FaInstagram,
   FaLinkedin,
   FaLocationDot,
@@ -23,7 +21,6 @@ import {
   FaTrash,
   FaUpload,
   FaWhatsapp,
-  FaXTwitter,
   FaYoutube,
 } from "react-icons/fa6";
 import { SiLine, SiViber } from "react-icons/si";
@@ -62,7 +59,7 @@ type ProfileData = {
   image?: string;
   bio?: string;
   graduatedYear?: number | "";
-  department?: Degree;
+  degree?: Degree;
   contactInfo?: {
     phone?: string;
     email?: string;
@@ -149,7 +146,6 @@ const text = {
     photoUploadFailed: "Photo upload failed.",
     saving: "Saving...",
     saveChanges: "Save",
-    uploadPhoto: "Upload",
     profileInfo: "Profile",
     contactInfo: "Contact",
     workExperience: "Experience",
@@ -166,7 +162,6 @@ const text = {
     company: "Company",
     position: "Position",
     addExperience: "Add",
-    remove: "Remove",
     employmentType: "Type",
     location: "Location",
     companyPhone: "Company Phone",
@@ -186,7 +181,6 @@ const text = {
     tiktok: "TikTok",
     viber: "Viber",
     line: "Line",
-    x: "X",
     whatsapp: "WhatsApp",
     tabs: {
       personal: "Personal",
@@ -208,7 +202,6 @@ const text = {
     photoUploadFailed: "ပုံတင်၍မရပါ။",
     saving: "သိမ်းနေသည်...",
     saveChanges: "သိမ်းမည်",
-    uploadPhoto: "ပုံတင်မည်",
     profileInfo: "ပရိုဖိုင်",
     contactInfo: "ဆက်သွယ်ရန်",
     workExperience: "အတွေ့အကြုံ",
@@ -225,7 +218,6 @@ const text = {
     company: "ကုမ္ပဏီ",
     position: "ရာထူး",
     addExperience: "ထည့်မည်",
-    remove: "ဖယ်မည်",
     employmentType: "အမျိုးအစား",
     location: "တည်နေရာ",
     companyPhone: "ကုမ္ပဏီ ဖုန်း",
@@ -245,7 +237,6 @@ const text = {
     tiktok: "TikTok",
     viber: "Viber",
     line: "Line",
-    x: "X",
     whatsapp: "WhatsApp",
     tabs: {
       personal: "အခြေခံ",
@@ -266,7 +257,7 @@ const emptyProfile: ProfileData = {
   image: "",
   bio: "",
   graduatedYear: "",
-  department: "",
+  degree: "",
   contactInfo: {
     phone: "",
     email: "",
@@ -336,6 +327,7 @@ export default function SettingsPage() {
       setForm({
         ...emptyProfile,
         ...data,
+        degree: data.degree || data.department || "",
         graduatedYear: data.graduatedYear || "",
         contactInfo: { ...emptyProfile.contactInfo, ...data.contactInfo },
         experiences: Array.isArray(data.experiences) ? data.experiences : [],
@@ -506,7 +498,7 @@ export default function SettingsPage() {
         image: form.image || "",
         bio: form.bio || "",
         graduatedYear: form.graduatedYear === "" ? null : Number(form.graduatedYear),
-        department: form.department || "",
+        degree: form.degree || "",
         contactInfo: {
           phone: form.contactInfo?.phone || "",
           email: form.contactInfo?.email || "",
@@ -557,6 +549,7 @@ export default function SettingsPage() {
       setForm({
         ...emptyProfile,
         ...updated,
+        degree: updated.degree || updated.department || "",
         graduatedYear: updated.graduatedYear || "",
         contactInfo: { ...emptyProfile.contactInfo, ...updated.contactInfo },
         experiences: Array.isArray(updated.experiences) ? updated.experiences : [],
@@ -678,16 +671,15 @@ export default function SettingsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label>{t.degree}</Label>
-                    <Select
-                      value={form.department || ""}
-                      onChange={(v) => updateField("department", v as Degree)}
-                    >
+                    <Select value={form.degree || ""} onChange={(v) => updateField("degree", v as Degree)}>
                       <option value="">{t.selectDegree}</option>
-                      {degrees.map((degree) => (
-                        <option key={degree || "empty"} value={degree}>
-                          {degree || t.selectDegree}
-                        </option>
-                      ))}
+                      {degrees
+                        .filter(Boolean)
+                        .map((degree) => (
+                          <option key={degree} value={degree}>
+                            {degree}
+                          </option>
+                        ))}
                     </Select>
                   </div>
 
@@ -797,7 +789,6 @@ export default function SettingsPage() {
                     </div>
 
                     <Input label={t.location} value={exp.location || ""} onChange={(v) => updateExperience(idx, "location", v)} />
-
                     <Input label={t.startDate} type="month" value={exp.startDate || ""} onChange={(v) => updateExperience(idx, "startDate", v)} />
                     <Input label={t.endDate} type="month" value={exp.endDate || ""} disabled={Boolean(exp.isCurrent)} onChange={(v) => updateExperience(idx, "endDate", v)} />
 
@@ -850,24 +841,8 @@ export default function SettingsPage() {
               <SocialInput icon={<FaYoutube />} label={t.youtube} prefix={socialPrefixes.youtube} value={form.socialLinks?.youtube || ""} onChange={(v) => updateSocialField("youtube", v)} />
               <SocialInput icon={<FaTiktok />} label={t.tiktok} prefix={socialPrefixes.tiktok} value={form.socialLinks?.tiktok || ""} onChange={(v) => updateSocialField("tiktok", v)} />
               <SocialInput icon={<SiLine />} label={t.line} prefix={socialPrefixes.line} value={form.socialLinks?.line || ""} onChange={(v) => updateSocialField("line", v)} />
-              <SocialInput
-                icon={<SiViber />}
-                label={t.viber}
-                prefix="+95"
-                placeholder="Type Phone Number "
-                value={form.socialLinks?.viber || ""}
-                onChange={(v) => updateSocialField("viber", v)}
-              />
-              <SocialInput
-                icon={<FaWhatsapp />}
-                label={t.whatsapp}
-                prefix="+95"
-                placeholder="Type Phone Number"
-                value={form.socialLinks?.whatsapp || ""}
-                onChange={(v) => updateSocialField("whatsapp", v)}
-              />
-              {/* <SocialInput icon={<FaXTwitter />} label={t.x} prefix={socialPrefixes.x} value={form.socialLinks?.x || form.socialLinks?.twitter || ""} onChange={(v) => updateSocialField("x", v)} /> */}
-              
+              <SocialInput icon={<SiViber />} label={t.viber} prefix="+95" placeholder="Type Phone Number" value={form.socialLinks?.viber || ""} onChange={(v) => updateSocialField("viber", v)} />
+              <SocialInput icon={<FaWhatsapp />} label={t.whatsapp} prefix="+95" placeholder="Type Phone Number" value={form.socialLinks?.whatsapp || ""} onChange={(v) => updateSocialField("whatsapp", v)} />
             </div>
           </Card>
         </div>
@@ -1019,6 +994,7 @@ function cleanUsername(value: string) {
     .replace(/^www\./i, "")
     .replace(/^facebook\.com\//i, "")
     .replace(/^t\.me\//i, "")
+    .replace(/^telegram\.me\//i, "")
     .replace(/^instagram\.com\//i, "")
     .replace(/^youtube\.com\/@?/i, "")
     .replace(/^linkedin\.com\/in\//i, "")
@@ -1028,5 +1004,6 @@ function cleanUsername(value: string) {
     .replace(/^twitter\.com\//i, "")
     .replace(/^wa\.me\//i, "")
     .replace(/^line\.me\/R\/ti\/p\/@?/i, "")
+    .replace(/^viber:\/\/chat\?number=/i, "")
     .replace(/^@/, "");
 }
