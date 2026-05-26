@@ -11,6 +11,10 @@ function cleanText(value: any) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function cleanDegree(user: any) {
+  return cleanText(user.degree || user.department);
+}
+
 function cleanContactInfo(contactInfo: any = {}) {
   return {
     phone: cleanText(contactInfo.phone),
@@ -22,6 +26,8 @@ function cleanContactInfo(contactInfo: any = {}) {
 }
 
 function cleanSocialLinks(socialLinks: any = {}) {
+  const xValue = cleanText(socialLinks.x || socialLinks.twitter);
+
   return {
     facebook: cleanText(socialLinks.facebook),
     telegram: cleanText(socialLinks.telegram),
@@ -32,7 +38,8 @@ function cleanSocialLinks(socialLinks: any = {}) {
     tiktok: cleanText(socialLinks.tiktok),
     viber: cleanText(socialLinks.viber),
     line: cleanText(socialLinks.line),
-    x: cleanText(socialLinks.x || socialLinks.twitter),
+    x: xValue,
+    twitter: xValue,
     whatsapp: cleanText(socialLinks.whatsapp),
     website: cleanText(socialLinks.website),
   };
@@ -61,6 +68,7 @@ function cleanUser(user: any, sessionEmail?: string | null) {
   const {
     password,
     batch,
+    department,
     personalContact,
     professionalContact,
     skills,
@@ -76,16 +84,16 @@ function cleanUser(user: any, sessionEmail?: string | null) {
     ...safeUser,
     _id: String(user._id),
 
-    name: user.name || "",
-    email: user.email || "",
-    image: user.image || "",
-    bio: user.bio || "",
+    name: cleanText(user.name),
+    email: cleanText(user.email),
+    image: cleanText(user.image),
+    bio: cleanText(user.bio),
     graduatedYear: user.graduatedYear || null,
-    department: user.department || "",
+
+    degree: cleanDegree(user),
 
     contactInfo: cleanContactInfo(user.contactInfo),
     experiences: cleanExperiences(user.experiences),
-
     socialLinks: cleanSocialLinks(user.socialLinks),
 
     isOwnProfile,
@@ -111,7 +119,9 @@ export async function GET(
     }
 
     const user = await User.findById(id)
-      .select("-password -batch -personalContact -professionalContact -skills -projects")
+      .select(
+        "-password -batch -personalContact -professionalContact -skills -projects"
+      )
       .lean();
 
     if (!user) {
