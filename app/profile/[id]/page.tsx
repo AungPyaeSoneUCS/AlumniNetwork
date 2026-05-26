@@ -89,11 +89,16 @@ const text = {
     website: "Website",
     duration: "Duration",
     description: "Description",
-    sendEmail: "Send Email",
+    sendEmail: "Message",
     callPhone: "Call",
     notProvided: "Not provided",
     current: "Current",
     unknown: "Unknown",
+    intro: "Intro",
+    timeline: "Timeline",
+    photos: "Photos",
+    friends: "Connections",
+    overview: "Overview",
   },
 
   mm: {
@@ -119,11 +124,16 @@ const text = {
     website: "Website",
     duration: "ကာလ",
     description: "ဖော်ပြချက်",
-    sendEmail: "အီးမေးလ် ပို့မည်",
+    sendEmail: "Message",
     callPhone: "ဖုန်းခေါ်မည်",
     notProvided: "မထည့်ရသေးပါ",
     current: "လက်ရှိ",
     unknown: "မသိရှိပါ",
+    intro: "အကျဉ်းချုပ်",
+    timeline: "Timeline",
+    photos: "ဓာတ်ပုံများ",
+    friends: "Connections",
+    overview: "Overview",
   },
 };
 
@@ -161,9 +171,7 @@ export default async function ProfilePage({ params }: Props) {
   const profileImage = getUserImage(user);
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#94EFEE] px-3 py-5 text-slate-950 sm:px-4 sm:py-8">
-      <GradientBackground />
-
+    <section className="mm min-h-screen bg-[#F0F2F5] text-slate-950">
       <style>{`
         @keyframes fadeUp {
           from { opacity: 0; transform: translateY(18px); }
@@ -175,233 +183,287 @@ export default async function ProfilePage({ params }: Props) {
         }
       `}</style>
 
-      <div className="profile-animate relative z-10 mx-auto w-full max-w-7xl">
-        <div className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-2xl backdrop-blur-xl">
-          <div className="relative min-h-[260px] overflow-hidden bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] p-5 sm:p-8">
-            <div className="absolute -left-16 -top-16 h-56 w-56 rounded-full bg-white/20 blur-3xl" />
-            <div className="absolute -bottom-20 right-0 h-72 w-72 rounded-full bg-white/20 blur-3xl" />
+      <div className="profile-animate mx-auto w-full max-w-6xl">
+        <div className="overflow-hidden bg-white shadow-sm">
+          <div className="relative h-56 bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] sm:h-72 lg:h-80">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.35),transparent_32%),radial-gradient(circle_at_80%_10%,rgba(255,255,255,0.24),transparent_28%),radial-gradient(circle_at_50%_90%,rgba(255,255,255,0.28),transparent_35%)]" />
+          </div>
 
-            <div className="relative flex flex-col items-center gap-5 text-center lg:flex-row lg:items-end lg:justify-between lg:text-left">
-              <div className="flex flex-col items-center gap-5 sm:flex-row sm:text-left">
+          <div className="relative px-4 pb-4 sm:px-6 lg:px-8">
+            <div className="-mt-20 flex flex-col gap-4 sm:-mt-24 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-end sm:text-left">
                 <Image
                   src={profileImage}
                   alt={user.name || t.unknownAlumni}
-                  width={150}
-                  height={150}
-                  className="h-28 w-28 rounded-[2rem] border-4 border-white object-cover shadow-2xl sm:h-36 sm:w-36"
+                  width={180}
+                  height={180}
+                  priority
+                  className="h-36 w-36 rounded-full border-4 border-white bg-white object-cover shadow-lg sm:h-44 sm:w-44"
                 />
 
-                <div className="min-w-0">
-                  <span className="inline-flex rounded-full border border-white/50 bg-white/20 px-4 py-2 text-xs font-black uppercase tracking-widest text-white backdrop-blur">
-                    {t.alumniProfile}
-                  </span>
-
-                  <h1 className="mt-4 break-words text-3xl font-black tracking-tight text-white sm:text-5xl">
+                <div className="pb-2">
+                  <h1 className="break-words text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
                     {user.name || t.unknownAlumni}
                   </h1>
 
-                  <p className="mt-2 break-all text-sm font-bold text-white/85 sm:text-base">
+                  <p className="mt-1 break-all text-sm font-semibold text-slate-500">
                     {user.email}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
+                  <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                     {user.department && (
-                      <Badge
-                        light
-                        icon={<FaGraduationCap />}
-                        text={user.department}
-                      />
+                      <Badge icon={<FaGraduationCap />} text={user.department} />
                     )}
 
                     {user.graduatedYear && (
-                      <Badge light text={`${t.classOf} ${user.graduatedYear}`} />
+                      <Badge text={`${t.classOf} ${user.graduatedYear}`} />
                     )}
                   </div>
                 </div>
               </div>
 
-              {isOwnProfile && (
-                <Link
-                  href="/settings"
-                  className="w-full rounded-2xl bg-white px-5 py-3 text-center text-sm font-black text-[#008B8B] shadow-xl transition hover:-translate-y-1 hover:shadow-2xl sm:w-auto"
-                >
-                  {t.editProfile}
-                </Link>
-              )}
+              <div className="flex flex-col gap-2 sm:flex-row lg:pb-3">
+                <ActionLink
+                  icon={<FaEnvelope />}
+                  label={t.sendEmail}
+                  href={
+                    user.contactInfo?.email
+                      ? `mailto:${user.contactInfo.email}`
+                      : user.email
+                        ? `mailto:${user.email}`
+                        : ""
+                  }
+                  primary
+                />
+
+                <ActionLink
+                  icon={<FaPhone />}
+                  label={t.callPhone}
+                  href={
+                    user.contactInfo?.phone ? `tel:${user.contactInfo.phone}` : ""
+                  }
+                />
+
+                {isOwnProfile && (
+                  <Link
+                    href="/settings"
+                    className="inline-flex items-center justify-center rounded-xl bg-slate-100 px-5 py-3 text-sm font-black text-slate-800 transition hover:bg-slate-200"
+                  >
+                    {t.editProfile}
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-5 border-t border-slate-200">
+              <nav className="flex gap-1 overflow-x-auto pt-1">
+                {[t.timeline, t.about, t.friends, t.photos].map((item, index) => (
+                  <span
+                    key={item}
+                    className={`whitespace-nowrap border-b-4 px-5 py-4 text-sm font-black ${
+                      index === 0
+                        ? "border-[#008B8B] text-[#008B8B]"
+                        : "border-transparent text-slate-500"
+                    }`}
+                  >
+                    {item}
+                  </span>
+                ))}
+              </nav>
             </div>
           </div>
+        </div>
 
-          <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[1.8fr_1fr]">
-            <main className="space-y-5">
-              <Card title={t.about}>
-                <p className="whitespace-pre-line break-words text-sm font-bold leading-8 text-slate-600 sm:text-base">
-                  {user.bio || t.noBio}
+        <div className="grid gap-4 px-3 py-4 sm:px-4 lg:grid-cols-[380px_1fr]">
+          <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+            <Card title={t.intro}>
+              <p className="whitespace-pre-line break-words text-center text-sm font-semibold leading-7 text-slate-700">
+                {user.bio || t.noBio}
+              </p>
+
+              <div className="mt-5 space-y-3">
+                <IntroRow icon={<FaGraduationCap />} text={user.department} />
+                <IntroRow
+                  icon={<FaGraduationCap />}
+                  text={
+                    user.graduatedYear
+                      ? `${t.classOf} ${user.graduatedYear}`
+                      : ""
+                  }
+                />
+                <IntroRow
+                  icon={<FaBriefcase />}
+                  text={user.contactInfo?.position}
+                />
+                <IntroRow
+                  icon={<FaBuilding />}
+                  text={user.contactInfo?.company}
+                />
+                <IntroRow
+                  icon={<FaLocationDot />}
+                  text={user.contactInfo?.address}
+                />
+              </div>
+            </Card>
+
+            <Card title={t.contactInfo}>
+              <div className="space-y-3">
+                <ContactLink
+                  icon={<FaPhone />}
+                  label={t.phone}
+                  value={user.contactInfo?.phone}
+                  href={
+                    user.contactInfo?.phone ? `tel:${user.contactInfo.phone}` : ""
+                  }
+                  emptyText={t.notProvided}
+                />
+
+                <ContactLink
+                  icon={<FaEnvelope />}
+                  label={t.email}
+                  value={user.contactInfo?.email || user.email}
+                  href={
+                    user.contactInfo?.email
+                      ? `mailto:${user.contactInfo.email}`
+                      : user.email
+                        ? `mailto:${user.email}`
+                        : ""
+                  }
+                  emptyText={t.notProvided}
+                />
+
+                <InfoBox
+                  icon={<FaLocationDot />}
+                  label={t.address}
+                  value={user.contactInfo?.address}
+                  emptyText={t.notProvided}
+                />
+              </div>
+            </Card>
+
+            <Card title={t.socialLinks}>
+              <div className="grid grid-cols-2 gap-2">
+                <SocialLink
+                  href={user.socialLinks?.facebook}
+                  icon={<FaFacebook />}
+                  label="Facebook"
+                  type="facebook"
+                />
+                <SocialLink
+                  href={user.socialLinks?.linkedin}
+                  icon={<FaLinkedin />}
+                  label="LinkedIn"
+                  type="linkedin"
+                />
+                <SocialLink
+                  href={user.socialLinks?.github}
+                  icon={<FaGithub />}
+                  label="GitHub"
+                  type="github"
+                />
+                <SocialLink
+                  href={user.socialLinks?.telegram}
+                  icon={<FaTelegram />}
+                  label="Telegram"
+                  type="telegram"
+                />
+                <SocialLink
+                  href={user.socialLinks?.instagram}
+                  icon={<FaInstagram />}
+                  label="Instagram"
+                  type="instagram"
+                />
+                <SocialLink
+                  href={user.socialLinks?.youtube}
+                  icon={<FaYoutube />}
+                  label="YouTube"
+                  type="youtube"
+                />
+                <SocialLink
+                  href={user.socialLinks?.tiktok}
+                  icon={<FaTiktok />}
+                  label="TikTok"
+                  type="tiktok"
+                />
+                <SocialLink
+                  href={user.socialLinks?.line}
+                  icon={<SiLine />}
+                  label="Line"
+                  type="line"
+                />
+                <SocialLink
+                  href={user.socialLinks?.x}
+                  icon={<FaXTwitter />}
+                  label="X"
+                  type="x"
+                />
+                <SocialLink
+                  href={user.socialLinks?.whatsapp}
+                  icon={<FaWhatsapp />}
+                  label="WhatsApp"
+                  type="whatsapp"
+                />
+              </div>
+            </Card>
+          </aside>
+
+          <main className="space-y-4">
+            <Card title={t.about}>
+              <p className="whitespace-pre-line break-words text-sm font-semibold leading-8 text-slate-700 sm:text-base">
+                {user.bio || t.noBio}
+              </p>
+            </Card>
+
+            <Card title={t.overview}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <InfoBox
+                  icon={<FaBuilding />}
+                  label={t.company}
+                  value={user.contactInfo?.company}
+                  emptyText={t.notProvided}
+                />
+
+                <InfoBox
+                  icon={<FaUserTie />}
+                  label={t.position}
+                  value={user.contactInfo?.position}
+                  emptyText={t.notProvided}
+                />
+
+                <InfoBox
+                  icon={<FaGraduationCap />}
+                  label={t.classOf}
+                  value={user.graduatedYear}
+                  emptyText={t.notProvided}
+                />
+
+                <InfoBox
+                  icon={<FaGraduationCap />}
+                  label="Department"
+                  value={user.department}
+                  emptyText={t.notProvided}
+                />
+              </div>
+            </Card>
+
+            <Card title={t.workExperience}>
+              {experiences.length === 0 ? (
+                <p className="rounded-2xl bg-slate-50 p-5 text-center font-bold text-slate-500">
+                  {t.noWorkExperience}
                 </p>
-              </Card>
-
-              <Card title={t.contactInfo}>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <ContactLink
-                    icon={<FaPhone />}
-                    label={t.phone}
-                    value={user.contactInfo?.phone}
-                    href={
-                      user.contactInfo?.phone
-                        ? `tel:${user.contactInfo.phone}`
-                        : ""
-                    }
-                    emptyText={t.notProvided}
-                  />
-
-                  <ContactLink
-                    icon={<FaEnvelope />}
-                    label={t.email}
-                    value={user.contactInfo?.email || user.email}
-                    href={
-                      user.contactInfo?.email
-                        ? `mailto:${user.contactInfo.email}`
-                        : user.email
-                          ? `mailto:${user.email}`
-                          : ""
-                    }
-                    emptyText={t.notProvided}
-                  />
-
-                  <InfoBox
-                    icon={<FaLocationDot />}
-                    label={t.address}
-                    value={user.contactInfo?.address}
-                    emptyText={t.notProvided}
-                  />
-
-                  <InfoBox
-                    icon={<FaBuilding />}
-                    label={t.company}
-                    value={user.contactInfo?.company}
-                    emptyText={t.notProvided}
-                  />
-
-                  <InfoBox
-                    icon={<FaUserTie />}
-                    label={t.position}
-                    value={user.contactInfo?.position}
-                    emptyText={t.notProvided}
-                  />
+              ) : (
+                <div className="space-y-4">
+                  {experiences.map((experience, index) => (
+                    <ExperienceCard
+                      key={index}
+                      experience={experience}
+                      t={t}
+                    />
+                  ))}
                 </div>
-              </Card>
-
-              <Card title={t.workExperience}>
-                {experiences.length === 0 ? (
-                  <p className="font-bold text-slate-500">
-                    {t.noWorkExperience}
-                  </p>
-                ) : (
-                  <div className="space-y-4">
-                    {experiences.map((experience, index) => (
-                      <ExperienceCard
-                        key={index}
-                        experience={experience}
-                        t={t}
-                      />
-                    ))}
-                  </div>
-                )}
-              </Card>
-            </main>
-
-            <aside className="space-y-5">
-              <Card title={t.quickContact}>
-                <div className="space-y-3">
-                  <ActionLink
-                    icon={<FaEnvelope />}
-                    label={t.sendEmail}
-                    href={
-                      user.contactInfo?.email
-                        ? `mailto:${user.contactInfo.email}`
-                        : user.email
-                          ? `mailto:${user.email}`
-                          : ""
-                    }
-                  />
-
-                  <ActionLink
-                    icon={<FaPhone />}
-                    label={t.callPhone}
-                    href={
-                      user.contactInfo?.phone
-                        ? `tel:${user.contactInfo.phone}`
-                        : ""
-                    }
-                  />
-                </div>
-              </Card>
-
-              <Card title={t.socialLinks}>
-                <div className="grid grid-cols-2 gap-3">
-                  <SocialLink
-                    href={user.socialLinks?.facebook}
-                    icon={<FaFacebook />}
-                    label="Facebook"
-                    type="facebook"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.linkedin}
-                    icon={<FaLinkedin />}
-                    label="LinkedIn"
-                    type="linkedin"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.github}
-                    icon={<FaGithub />}
-                    label="GitHub"
-                    type="github"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.tiktok}
-                    icon={<FaTiktok />}
-                    label="TikTok"
-                    type="tiktok"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.youtube}
-                    icon={<FaYoutube />}
-                    label="YouTube"
-                    type="youtube"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.telegram}
-                    icon={<FaTelegram />}
-                    label="Telegram"
-                    type="telegram"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.instagram}
-                    icon={<FaInstagram />}
-                    label="Instagram"
-                    type="instagram"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.line}
-                    icon={<SiLine />}
-                    label="Line"
-                    type="line"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.x}
-                    icon={<FaXTwitter />}
-                    label="X"
-                    type="x"
-                  />
-                  <SocialLink
-                    href={user.socialLinks?.whatsapp}
-                    icon={<FaWhatsapp />}
-                    label="WhatsApp"
-                    type="whatsapp"
-                  />
-                </div>
-              </Card>
-            </aside>
-          </div>
+              )}
+            </Card>
+          </main>
         </div>
       </div>
     </section>
@@ -416,12 +478,27 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-[1.5rem] border border-[#25C9C8]/20 bg-white/95 p-4 shadow-xl backdrop-blur-xl transition hover:-translate-y-0.5 hover:shadow-2xl sm:rounded-[2rem] sm:p-5">
-      <h2 className="mb-4 text-xl font-black text-slate-950 sm:text-2xl">
-        {title}
-      </h2>
+    <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70 sm:p-5">
+      <h2 className="mb-4 text-xl font-black text-slate-950">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function IntroRow({
+  icon,
+  text,
+}: {
+  icon: React.ReactNode;
+  text?: string | number | null;
+}) {
+  if (!text) return null;
+
+  return (
+    <div className="flex items-center gap-3 text-sm font-semibold text-slate-700">
+      <span className="text-xl text-slate-500">{icon}</span>
+      <span className="break-words">{text}</span>
+    </div>
   );
 }
 
@@ -440,9 +517,9 @@ function ExperienceCard({
       )}`;
 
   return (
-    <article className="rounded-[1.5rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm transition hover:bg-white hover:shadow-lg">
+    <article className="rounded-xl border border-slate-200 bg-white p-4 transition hover:bg-slate-50">
       <div className="flex flex-col gap-4 sm:flex-row">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E7F3FF] text-xl text-[#1877F2]">
           <FaBriefcase />
         </div>
 
@@ -451,21 +528,21 @@ function ExperienceCard({
             {experience.position || t.notProvided}
           </h3>
 
-          <p className="mt-1 break-words text-sm font-bold text-slate-500">
+          <p className="mt-1 break-words text-sm font-bold text-slate-600">
             {experience.company || t.notProvided}
           </p>
 
+          <p className="mt-1 text-sm font-semibold text-slate-500">
+            {dateText}
+          </p>
+
+          {experience.description && (
+            <p className="mt-3 whitespace-pre-line break-words text-sm font-semibold leading-7 text-slate-700">
+              {experience.description}
+            </p>
+          )}
+
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <MiniInfo
-              label={t.company}
-              value={experience.company || t.notProvided}
-            />
-
-            <MiniInfo
-              label={t.position}
-              value={experience.position || t.notProvided}
-            />
-
             <MiniInfo
               label={t.employmentType}
               value={experience.employmentType || t.notProvided}
@@ -481,7 +558,13 @@ function ExperienceCard({
               value={experience.salary || t.notProvided}
             />
 
-            <MiniInfo label={t.duration} value={dateText} />
+            <MiniContact
+              icon={<FaGlobe />}
+              label={t.website}
+              value={experience.website}
+              href={experience.website || ""}
+              emptyText={t.notProvided}
+            />
 
             <MiniContact
               icon={<FaPhone />}
@@ -498,17 +581,7 @@ function ExperienceCard({
               href={experience.email ? `mailto:${experience.email}` : ""}
               emptyText={t.notProvided}
             />
-
-            <MiniContact
-              icon={<FaGlobe />}
-              label={t.website}
-              value={experience.website}
-              href={experience.website || ""}
-              emptyText={t.notProvided}
-            />
           </div>
-
-          
         </div>
       </div>
     </article>
@@ -517,7 +590,7 @@ function ExperienceCard({
 
 function MiniInfo({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white px-4 py-3">
+    <div className="rounded-xl bg-slate-50 px-4 py-3">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
         {label}
       </p>
@@ -551,17 +624,17 @@ function MiniContact({
       href={normalizeUrl(href)}
       target={href.startsWith("http") ? "_blank" : undefined}
       rel={href.startsWith("http") ? "noreferrer" : undefined}
-      className="rounded-2xl bg-white px-4 py-3 transition hover:-translate-y-0.5 hover:shadow-md"
+      className="rounded-xl bg-slate-50 px-4 py-3 transition hover:bg-slate-100"
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 shrink-0 text-[#008B8B]">{icon}</span>
+        <span className="mt-0.5 shrink-0 text-[#1877F2]">{icon}</span>
 
         <div className="min-w-0">
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
             {label}
           </p>
 
-          <p className="mt-1 break-all text-sm font-black text-[#008B8B]">
+          <p className="mt-1 break-all text-sm font-black text-[#1877F2]">
             {value}
           </p>
         </div>
@@ -582,9 +655,9 @@ function InfoBox({
   emptyText: string;
 }) {
   return (
-    <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4">
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
       <div className="flex gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#008B8B] shadow-sm">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm">
           {icon}
         </span>
 
@@ -629,10 +702,10 @@ function ContactLink({
   return (
     <a
       href={normalizeUrl(href)}
-      className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg"
+      className="block rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:bg-slate-100"
     >
       <div className="flex gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#008B8B] shadow-sm">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#1877F2] shadow-sm">
           {icon}
         </span>
 
@@ -641,7 +714,7 @@ function ContactLink({
             {label}
           </p>
 
-          <p className="mt-1 break-all text-sm font-black text-[#008B8B]">
+          <p className="mt-1 break-all text-sm font-black text-[#1877F2]">
             {value}
           </p>
         </div>
@@ -654,14 +727,16 @@ function ActionLink({
   icon,
   label,
   href,
+  primary,
 }: {
   icon: React.ReactNode;
   label: string;
   href: string;
+  primary?: boolean;
 }) {
   if (!href) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl bg-slate-100 px-4 py-3 font-black text-slate-400">
+      <div className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-5 py-3 text-sm font-black text-slate-400">
         {icon}
         {label}
       </div>
@@ -671,7 +746,11 @@ function ActionLink({
   return (
     <a
       href={href}
-      className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black transition ${
+        primary
+          ? "bg-[#1877F2] text-white hover:bg-[#166FE5]"
+          : "bg-slate-100 text-slate-800 hover:bg-slate-200"
+      }`}
     >
       {icon}
       {label}
@@ -692,7 +771,7 @@ function SocialLink({
 }) {
   if (!href) {
     return (
-      <div className="flex items-center gap-2 rounded-2xl bg-slate-100 px-3 py-3 text-sm font-black text-slate-300">
+      <div className="flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-3 text-sm font-black text-slate-300">
         {icon}
         {label}
       </div>
@@ -704,31 +783,17 @@ function SocialLink({
       href={socialUrl(type, href)}
       target="_blank"
       rel="noreferrer"
-      className="flex items-center gap-2 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-3 py-3 text-sm font-black text-slate-700 transition hover:-translate-y-0.5 hover:bg-white hover:text-[#008B8B] hover:shadow-md"
+      className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-100 hover:text-[#1877F2]"
     >
-      <span className="text-[#008B8B]">{icon}</span>
+      <span className="text-[#1877F2]">{icon}</span>
       <span className="truncate">{label}</span>
     </a>
   );
 }
 
-function Badge({
-  icon,
-  text,
-  light,
-}: {
-  icon?: React.ReactNode;
-  text: string;
-  light?: boolean;
-}) {
+function Badge({ icon, text }: { icon?: React.ReactNode; text: string }) {
   return (
-    <span
-      className={`inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1 text-xs font-black ring-1 ${
-        light
-          ? "bg-white/20 text-white ring-white/40"
-          : "bg-[#F8FFFF] text-[#008B8B] ring-[#25C9C8]/30"
-      }`}
-    >
+    <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-700">
       {icon}
       <span className="break-words">{text}</span>
     </span>
@@ -806,16 +871,4 @@ function formatDate(value: string | undefined, t: (typeof text)["en"]) {
     month: "short",
     year: "numeric",
   });
-}
-
-function GradientBackground() {
-  return (
-    <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
-      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8]" />
-    </>
-  );
 }

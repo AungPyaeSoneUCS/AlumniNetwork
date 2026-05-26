@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Edit,
   Filter,
   Heart,
@@ -65,6 +67,20 @@ const categories: Category[] = [
   "Question",
 ];
 
+function toDateKey(value?: string | Date) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
 export default function FeedsPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,8 +90,8 @@ export default function FeedsPage() {
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
   const [filterAuthor, setFilterAuthor] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
 
   const [composerActive, setComposerActive] = useState(false);
   const [content, setContent] = useState("");
@@ -144,24 +160,27 @@ export default function FeedsPage() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [posts]);
 
+  const postedDateKeys = useMemo(() => {
+    return new Set(
+      posts
+        .map((post) => toDateKey(post.createdAt))
+        .filter((dateKey) => dateKey)
+    );
+  }, [posts]);
+
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
-      if (filterAuthor && post.author?._id !== filterAuthor) return false;
+      const matchAuthor = filterAuthor
+        ? post.author?._id === filterAuthor
+        : true;
 
-      if (dateFrom || dateTo) {
-        if (!post.createdAt) return false;
+      const matchDate = selectedDate
+        ? toDateKey(post.createdAt) === selectedDate
+        : true;
 
-        const postDate = new Date(post.createdAt);
-        const fromDate = dateFrom ? new Date(`${dateFrom}T00:00:00`) : null;
-        const toDate = dateTo ? new Date(`${dateTo}T23:59:59`) : null;
-
-        if (fromDate && postDate < fromDate) return false;
-        if (toDate && postDate > toDate) return false;
-      }
-
-      return true;
+      return matchAuthor && matchDate;
     });
-  }, [posts, filterAuthor, dateFrom, dateTo]);
+  }, [posts, filterAuthor, selectedDate]);
 
   async function createPost() {
     if (!content.trim() || saving) return;
@@ -312,8 +331,8 @@ export default function FeedsPage() {
     setSearch("");
     setFilterCategory("");
     setFilterAuthor("");
-    setDateFrom("");
-    setDateTo("");
+    setSelectedDate("");
+    setCalendarMonth(new Date());
   }
 
   return (
@@ -364,62 +383,58 @@ export default function FeedsPage() {
               </button>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="relative">
-                <UserRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
+            <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
+              <div className="space-y-4">
+                <div className="relative">
+                  <UserRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
 
-                <select
-                  value={filterAuthor}
-                  onChange={(event) => setFilterAuthor(event.target.value)}
-                  className="w-full appearance-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                >
-                  <option value="">All Authors</option>
-                  {authors.map((author) => (
-                    <option key={author.id} value={author.id}>
-                      {author.name}
-                    </option>
+                  <select
+                    value={filterAuthor}
+                    onChange={(event) => setFilterAuthor(event.target.value)}
+                    className="w-full appearance-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                  >
+                    <option value="">All Authors</option>
+                    {authors.map((author) => (
+                      <option key={author.id} value={author.id}>
+                        {author.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <CategoryButton
+                    active={!filterCategory}
+                    label="All"
+                    onClick={() => setFilterCategory("")}
+                  />
+
+                  {categories.map((item) => (
+                    <CategoryButton
+                      key={item}
+                      active={filterCategory === item}
+                      label={item}
+                      onClick={() => setFilterCategory(item)}
+                    />
                   ))}
-                </select>
+                </div>
+
+                {(filterAuthor || selectedDate || search || filterCategory) && (
+                  <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 text-xs font-black text-[#008B8B]">
+                    Showing {filteredPosts.length} post
+                    {filteredPosts.length === 1 ? "" : "s"}
+                    {selectedDate ? ` on ${selectedDate}` : ""}
+                  </div>
+                )}
               </div>
 
-              <div className="relative">
-                <CalendarDays className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
-
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={(event) => setDateFrom(event.target.value)}
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                />
-              </div>
-
-              <div className="relative">
-                <CalendarDays className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
-
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={(event) => setDateTo(event.target.value)}
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                />
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              <CategoryButton
-                active={!filterCategory}
-                label="All"
-                onClick={() => setFilterCategory("")}
+              <PostCalendar
+                month={calendarMonth}
+                selectedDate={selectedDate}
+                postedDateKeys={postedDateKeys}
+                onMonthChange={setCalendarMonth}
+                onSelectDate={setSelectedDate}
               />
-
-              {categories.map((item) => (
-                <CategoryButton
-                  key={item}
-                  active={filterCategory === item}
-                  label={item}
-                  onClick={() => setFilterCategory(item)}
-                />
-              ))}
             </div>
           </div>
         )}
@@ -481,7 +496,7 @@ export default function FeedsPage() {
         ) : filteredPosts.length === 0 ? (
           <EmptyState
             text="No posts found"
-            subText="Create a post or try another search."
+            subText="Create a post or try another filter."
           />
         ) : (
           filteredPosts.map((post, index) => (
@@ -550,6 +565,126 @@ export default function FeedsPage() {
         </div>
       )}
     </section>
+  );
+}
+
+function PostCalendar({
+  month,
+  selectedDate,
+  postedDateKeys,
+  onMonthChange,
+  onSelectDate,
+}: {
+  month: Date;
+  selectedDate: string;
+  postedDateKeys: Set<string>;
+  onMonthChange: (date: Date) => void;
+  onSelectDate: (date: string) => void;
+}) {
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+
+  const firstDay = new Date(year, monthIndex, 1);
+  const lastDay = new Date(year, monthIndex + 1, 0);
+  const startBlankCount = firstDay.getDay();
+  const daysInMonth = lastDay.getDate();
+
+  const cells: Array<number | null> = [
+    ...Array.from({ length: startBlankCount }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
+  ];
+
+  function moveMonth(step: number) {
+    onMonthChange(new Date(year, monthIndex + step, 1));
+  }
+
+  return (
+    <div className="rounded-[1.5rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <CalendarDays size={18} className="text-[#008B8B]" />
+          <h3 className="text-sm font-black text-slate-900">
+            {month.toLocaleDateString("en-US", {
+              month: "long",
+              year: "numeric",
+            })}
+          </h3>
+        </div>
+
+        <div className="flex gap-1">
+          <button
+            type="button"
+            onClick={() => moveMonth(-1)}
+            className="rounded-xl bg-white p-2 text-[#008B8B] shadow-sm transition hover:bg-[#94EFEE]/50"
+          >
+            <ChevronLeft size={16} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => moveMonth(1)}
+            className="rounded-xl bg-white p-2 text-[#008B8B] shadow-sm transition hover:bg-[#94EFEE]/50"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-400">
+        {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
+          <div key={`${day}-${index}`} className="py-1">
+            {day}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-1 grid grid-cols-7 gap-1">
+        {cells.map((day, index) => {
+          if (!day) {
+            return <div key={`blank-${index}`} className="h-9" />;
+          }
+
+          const dateKey = toDateKey(new Date(year, monthIndex, day));
+          const hasPost = postedDateKeys.has(dateKey);
+          const active = selectedDate === dateKey;
+
+          return (
+            <button
+              key={dateKey}
+              type="button"
+              onClick={() => onSelectDate(active ? "" : dateKey)}
+              className={`relative flex h-9 items-center justify-center rounded-xl text-xs font-black transition ${
+                active
+                  ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
+                  : hasPost
+                    ? "bg-white text-slate-900 hover:bg-[#94EFEE]/50"
+                    : "text-slate-400 hover:bg-white"
+              }`}
+            >
+              {day}
+
+              {hasPost && (
+                <span
+                  className={`absolute bottom-1 h-1.5 w-1.5 rounded-full ${
+                    active ? "bg-white" : "bg-green-500"
+                  }`}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {selectedDate && (
+        <button
+          type="button"
+          onClick={() => onSelectDate("")}
+          className="mt-3 w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-2 text-xs font-black text-[#008B8B] transition hover:bg-[#94EFEE]/40"
+        >
+          Clear selected date
+        </button>
+      )}
+    </div>
   );
 }
 
