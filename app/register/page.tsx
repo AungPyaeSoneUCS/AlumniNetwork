@@ -10,22 +10,29 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  IdCard,
+  Loader2,
   LockKeyhole,
   Mail,
   ShieldCheck,
   UserRound,
+  XCircle,
 } from "lucide-react";
 
 import { useI18n } from "@/components/providers";
 
 const OTP_LENGTH = 6;
+const PREFIX = "CU(Hinthada)";
 
 export default function RegisterPage() {
   const { lang } = useI18n();
 
-  const [step, setStep] = useState<"info" | "otp" | "success">("info");
+  const [step, setStep] = useState<
+    "approval" | "info" | "otp" | "success"
+  >("approval");
 
   const [name, setName] = useState("");
+  const [number, setNumber] = useState("");
   const [email, setEmail] = useState("");
 
   const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(""));
@@ -36,8 +43,14 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  const [approved, setApproved] = useState(false);
+  const [approvalChecking, setApprovalChecking] = useState(false);
+  const [approvalMessage, setApprovalMessage] = useState("");
+  const [checkedStudentId, setCheckedStudentId] = useState(`${PREFIX} ----`);
+
   const [focused, setFocused] = useState({
     name: false,
+    number: false,
     email: false,
     password: false,
     confirmPassword: false,
@@ -48,6 +61,7 @@ export default function RegisterPage() {
   const [showMatchSuccess, setShowMatchSuccess] = useState(false);
 
   const nameError = getNameError(name, lang);
+  const numberError = getNumberError(number, lang);
   const emailError = getEmailError(email, lang);
   const strength = getPasswordStrength(password);
   const passwordError = getPasswordError(password, strength, lang);
@@ -60,22 +74,39 @@ export default function RegisterPage() {
   const isPasswordValid = password.length >= 8 && strength.passedCount >= 3;
 
   const showNameError = focused.name && nameError;
+  const showNumberError = focused.number && numberError;
   const showEmailError = focused.email && emailError;
   const showPasswordError = focused.password && passwordError;
   const showPasswordHelp =
     focused.password && password.length > 0 && !isPasswordValid;
   const showConfirmError = focused.confirmPassword && confirmPasswordError;
 
-  const canRegister =
+  const canCheckApproval =
     !nameError &&
+    !numberError &&
+    name.trim().length > 0 &&
+    number.trim().length > 0 &&
+    !approvalChecking;
+
+  const canRegister =
+    approved &&
+    !nameError &&
+    !numberError &&
     !emailError &&
     !passwordError &&
     !confirmPasswordError &&
     name.trim().length > 0 &&
+    number.trim().length > 0 &&
     email.trim().length > 0 &&
     isPasswordValid &&
     confirmPassword.length > 0 &&
     !loading;
+
+  useEffect(() => {
+    setApproved(false);
+    setApprovalMessage("");
+    setCheckedStudentId(`${PREFIX} ${number.trim() || "----"}`);
+  }, [name, number]);
 
   useEffect(() => {
     if (
@@ -120,17 +151,94 @@ export default function RegisterPage() {
     }
   }
 
+  async function checkApprovedStudent() {
+    setFocused((prev) => ({ ...prev, name: true, number: true }));
+    setMessage("");
+    setApprovalMessage("");
+    setApproved(false);
+
+    if (nameError) {
+      setApprovalMessage(nameError);
+      return;
+    }
+
+    if (numberError) {
+      setApprovalMessage(numberError);
+      return;
+    }
+
+    if (!name.trim() || !number.trim()) {
+      setApprovalMessage(
+        lang === "mm"
+          ? "အမည်နှင့် တက္ကသိုလ်မှတ်ပုံတင်အမှတ် ထည့်ပါ။"
+          : "Enter name and university register number."
+      );
+      return;
+    }
+
+    setApprovalChecking(true);
+
+    try {
+      const res = await fetch("/api/register/check-approved", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          number: number.trim(),
+        }),
+      });
+
+      const data = await res.json();
+
+      setApproved(Boolean(data.approved));
+      setCheckedStudentId(data.studentId || `${PREFIX} ${number.trim()}`);
+      setApprovalMessage(data.message || "");
+
+      if (data.approved) {
+        setTimeout(() => {
+          setStep("info");
+        }, 700);
+      }
+
+      if (!res.ok) {
+        setApproved(false);
+      }
+    } catch {
+      setApproved(false);
+      setApprovalMessage(
+        lang === "mm"
+          ? "Admin approval စစ်ဆေးမှု မအောင်မြင်ပါ။"
+          : "Admin approval check failed."
+      );
+    } finally {
+      setApprovalChecking(false);
+    }
+  }
+
   async function register(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     setFocused({
       name: true,
+      number: true,
       email: true,
       password: true,
       confirmPassword: true,
     });
 
     if (nameError) return setMessage(nameError);
+    if (numberError) return setMessage(numberError);
+
+    if (!approved) {
+      return setMessage(
+        lang === "mm"
+          ? "OTP မပို့မီ Admin Approval ကို စစ်ဆေးပါ။"
+          : "Please check admin approval before sending OTP."
+      );
+    }
+
     if (emailError) return setMessage(emailError);
     if (passwordError) return setMessage(passwordError);
     if (confirmPasswordError) return setMessage(confirmPasswordError);
@@ -148,6 +256,8 @@ export default function RegisterPage() {
         },
         body: JSON.stringify({
           name: name.trim(),
+          number: number.trim(),
+          studentId: `${PREFIX} ${number.trim()}`,
           email: emailValue,
           password,
           lang,
@@ -228,21 +338,23 @@ export default function RegisterPage() {
       <div className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
         <div className="absolute inset-x-0 top-0 h-2 animate-pulse bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
 
-        {step === "info" && (
+        {step === "approval" && (
           <>
-            <h1 className="relative mb-8 text-center text-3xl font-black tracking-tight text-slate-950">
-              {lang === "mm" ? "အကောင့်ဖန်တီးမည်" : "Create Account"}
-            </h1>
+            <Header
+              icon={<ShieldCheck size={28} />}
+              title={lang === "mm" ? "Admin Approval စစ်မည်" : "Check Admin Approval"}
+              description={
+                lang === "mm"
+                  ? "အမည်နှင့် တက္ကသိုလ်မှတ်ပုံတင်အမှတ် ကိုက်ညီမှသာ Register ဆက်လုပ်နိုင်ပါသည်။"
+                  : "You can continue registration only after admin approval."
+              }
+            />
 
-            <form onSubmit={register} className="relative space-y-5">
+            <div className="relative space-y-5">
               <Input
                 name="name"
                 label={lang === "mm" ? "အမည်အပြည့်အစုံ" : "Full name"}
-                placeholder={
-                  lang === "mm"
-                    ? "အနည်းဆုံး ၅ လုံး ထည့်ပါ"
-                    : "At least 5 characters"
-                }
+                placeholder="AungPyaeSone"
                 icon={<UserRound size={20} />}
                 value={name}
                 onFocus={() =>
@@ -255,6 +367,68 @@ export default function RegisterPage() {
                 error={showNameError ? nameError : ""}
               />
 
+              <StudentNumberInput
+                number={number}
+                checkedStudentId={checkedStudentId}
+                focused={focused.number}
+                error={showNumberError ? numberError : ""}
+                lang={lang}
+                onFocus={() =>
+                  setFocused((prev) => ({ ...prev, number: true }))
+                }
+                onChange={(value) => {
+                  setNumber(value);
+                  setMessage("");
+                }}
+              />
+
+              <button
+                type="button"
+                onClick={checkApprovedStudent}
+                disabled={!canCheckApproval}
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 py-3.5 text-sm font-black tracking-wide text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {approvalChecking ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : approved ? (
+                  <CheckCircle2 size={18} />
+                ) : (
+                  <ShieldCheck size={18} />
+                )}
+
+                {approvalChecking
+                  ? lang === "mm"
+                    ? "စစ်ဆေးနေသည်..."
+                    : "Checking..."
+                  : lang === "mm"
+                    ? "Admin Approval စစ်မည်"
+                    : "Check Admin Approval"}
+              </button>
+
+              {approvalMessage && (
+                <ApprovalBox approved={approved} message={approvalMessage} />
+              )}
+            </div>
+          </>
+        )}
+
+        {step === "info" && (
+          <>
+            <Header
+              icon={<CheckCircle2 size={28} />}
+              title={lang === "mm" ? "Register ဆက်လုပ်မည်" : "Continue Register"}
+              description={
+                lang === "mm"
+                  ? "Admin approval အောင်မြင်ပါသည်။ Email နှင့် Password ထည့်ပါ။"
+                  : "Approved. You can register now. Enter email and password."
+              }
+            />
+
+            <div className="relative mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-black text-emerald-700 shadow-sm">
+              {checkedStudentId}
+            </div>
+
+            <form onSubmit={register} className="relative space-y-5">
               <Input
                 name="email"
                 label="Email"
@@ -344,6 +518,18 @@ export default function RegisterPage() {
                     ? "OTP ပို့မည်"
                     : "Send OTP"}
               </PrimaryButton>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStep("approval");
+                  setMessage("");
+                }}
+                className="flex w-full items-center justify-center gap-2 text-sm font-black text-[#008B8B] transition hover:underline"
+              >
+                <ArrowLeft size={16} />
+                {lang === "mm" ? "Approval ပြန်စစ်မည်" : "Back to approval"}
+              </button>
             </form>
           </>
         )}
@@ -359,6 +545,10 @@ export default function RegisterPage() {
                   : "Enter the OTP sent to your email."
               }
             />
+
+            <div className="relative mb-3 rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-center text-sm font-black text-[#008B8B] shadow-sm">
+              {checkedStudentId}
+            </div>
 
             <div className="relative mb-6 rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-center text-sm font-black text-[#008B8B] shadow-sm">
               {email}
@@ -457,6 +647,20 @@ function getNameError(name: string, lang: string) {
   return "";
 }
 
+function getNumberError(number: string, lang: string) {
+  const value = number.trim();
+
+  if (!value) return "";
+
+  if (!/^[0-9]+$/.test(value)) {
+    return lang === "mm"
+      ? "မှတ်ပုံတင်အမှတ်တွင် ဂဏန်းများသာ ထည့်ပါ။"
+      : "Register number must contain numbers only.";
+  }
+
+  return "";
+}
+
 function getEmailError(email: string, lang: string) {
   const value = email.trim();
 
@@ -528,6 +732,62 @@ function getPasswordStrength(password: string) {
     ...checks,
     passedCount,
   };
+}
+
+function StudentNumberInput({
+  number,
+  checkedStudentId,
+  error,
+  lang,
+  onFocus,
+  onChange,
+}: {
+  number: string;
+  checkedStudentId: string;
+  focused: boolean;
+  error: string;
+  lang: string;
+  onFocus: () => void;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-black text-slate-700">
+        {lang === "mm"
+          ? "တက္ကသိုလ်မှတ်ပုံတင်အမှတ်"
+          : "University Register Number"}
+      </label>
+
+      <div
+        className={`group flex overflow-hidden rounded-2xl border bg-[#F8FFFF] shadow-sm transition focus-within:bg-white focus-within:ring-4 ${
+          error
+            ? "border-red-300 focus-within:border-red-400 focus-within:ring-red-100"
+            : "border-[#25C9C8]/30 focus-within:border-[#00BFC4] focus-within:ring-[#00BFC4]/10"
+        }`}
+      >
+        <span className="flex shrink-0 items-center gap-2 border-r border-[#25C9C8]/20 px-4 text-xs font-black text-[#008B8B]">
+          <IdCard size={16} />
+          {PREFIX}
+        </span>
+
+        <input
+          name="number"
+          value={number}
+          onFocus={onFocus}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="2532"
+          required
+          className="min-w-0 flex-1 bg-transparent px-4 py-3.5 text-sm font-bold text-slate-800 outline-none placeholder:text-slate-400"
+        />
+      </div>
+
+      {error && <FieldError message={error} />}
+
+      <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 text-xs font-black text-[#008B8B]">
+        Student ID: {checkedStudentId}
+      </div>
+    </div>
+  );
 }
 
 function PasswordStrength({
@@ -759,6 +1019,31 @@ function SuccessBox({ message }: { message: string }) {
   return (
     <div className="animate-in fade-in slide-in-from-top-1 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700 duration-150">
       {message}
+    </div>
+  );
+}
+
+function ApprovalBox({
+  approved,
+  message,
+}: {
+  approved: boolean;
+  message: string;
+}) {
+  return (
+    <div
+      className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-black shadow-sm ${
+        approved
+          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+          : "border-red-200 bg-red-50 text-red-700"
+      }`}
+    >
+      {approved ? (
+        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+      ) : (
+        <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
+      )}
+      <span>{message}</span>
     </div>
   );
 }
