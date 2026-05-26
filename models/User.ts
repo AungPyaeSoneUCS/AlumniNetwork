@@ -2,6 +2,17 @@
 
 import mongoose, { Schema, models, model } from "mongoose";
 
+const degreeValues = [
+  "B.C.Sc",
+  "B.C.Tech",
+  "M.C.Sc",
+  "M.C.Tech",
+  "D.C.Sc",
+  "M.I.Sc",
+  "Ph.D",
+  "",
+] as const;
+
 const SocialLinksSchema = new Schema(
   {
     facebook: { type: String, default: "" },
@@ -45,8 +56,6 @@ const ExperienceSchema = new Schema(
     startDate: { type: String, default: "" },
     endDate: { type: String, default: "" },
     isCurrent: { type: Boolean, default: false },
-
-    // NEW: လုပ်သက် အတွေ့အကြုံ
     experienceYear: { type: String, default: "" },
   },
   { _id: false }
@@ -102,9 +111,12 @@ const UserSchema = new Schema(
       default: null,
     },
 
-    department: {
+    degree: {
       type: String,
+      enum: degreeValues,
       default: "",
+      trim: true,
+      index: true,
     },
 
     contactInfo: {
@@ -153,7 +165,7 @@ const UserSchema = new Schema(
 UserSchema.index({
   name: "text",
   email: "text",
-  department: "text",
+  degree: "text",
 });
 
 export type IUser = mongoose.InferSchemaType<typeof UserSchema> & {
