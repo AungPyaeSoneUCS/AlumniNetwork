@@ -1,8 +1,8 @@
 // file: auth.ts
 
-import NextAuth from "next-auth";
-import Google from "next-auth/providers/google";
-import Credentials from "next-auth/providers/credentials";
+import NextAuth, { getServerSession, type NextAuthOptions } from "next-auth";
+import GoogleProvider from "next-auth/providers/google";
+import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
@@ -14,10 +14,9 @@ import {
   registerSuccessTemplate,
 } from "@/lib/emailTemplates";
 import { getRequestInfo } from "@/lib/requestInfo";
-
 import User from "@/models/User";
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const authOptions: NextAuthOptions = {
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
 
   session: {
@@ -30,13 +29,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
 
   providers: [
-    Google({
+    GoogleProvider({
       clientId: process.env.AUTH_GOOGLE_ID || process.env.GOOGLE_CLIENT_ID || "",
       clientSecret:
         process.env.AUTH_GOOGLE_SECRET || process.env.GOOGLE_CLIENT_SECRET || "",
     }),
 
-    Credentials({
+    CredentialsProvider({
       name: "Email and Password",
 
       credentials: {
@@ -59,13 +58,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         await connectDB();
 
-        const user = await User.findOne({ email }).select("+password");
+        const user: any = await User.findOne({ email }).select("+password");
 
         if (!user || !user.password) return null;
 
         const valid = await bcrypt.compare(password, user.password);
-
         if (!valid) return null;
+        if (user.isBlocked) return null;
 
         const lang = user.languagePreference === "mm" ? "mm" : "en";
 
@@ -98,6 +97,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             user.image && !String(user.image).startsWith("data:")
               ? user.image
               : null,
+          role: user.role || "user",
         };
       },
     }),
@@ -110,9 +110,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (account?.provider === "google" && user.email) {
         const info = getRequestInfo();
 
-        let dbUser = await User.findOne({
-          email: user.email,
-        });
+        let dbUser: any = await User.findOne({ email: user.email });
 
         if (!dbUser) {
           dbUser = await User.create({
@@ -120,6 +118,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email: user.email,
             image: user.image || "",
             bio: "",
+            role: "user",
             languagePreference: "en",
             themePreference: "light",
             personalContact: {},
@@ -143,6 +142,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             console.error("Google register email failed:", error);
           }
         } else {
+          if (dbUser.isBlocked) return false;
+
           const lang = dbUser.languagePreference === "mm" ? "mm" : "en";
 
           try {
@@ -170,16 +171,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
 
     async jwt({ token, user }) {
-      if (user) token.id = user.id;
+      if (user) {
+        token.id = (user as any).id;
+        token.role = (user as any).role || "user";
+      }
 
       if (!token.id && token.email) {
         await connectDB();
 
-        const dbUser = await User.findOne({
+        const dbUser: any = await User.findOne({
           email: token.email,
-        }).select("_id");
+        }).select("_id role");
 
-        if (dbUser) token.id = dbUser._id.toString();
+        if (dbUser) {
+          token.id = dbUser._id.toString();
+          token.role = dbUser.role || "user";
+        }
       }
 
       return token;
@@ -187,10 +194,27 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
     async session({ session, token }) {
       if (session.user) {
-        session.user.id = token.id as string;
+        (session.user as any).id = token.id as string;
+        (session.user as any).role = token.role as string;
       }
 
       return session;
     },
   },
-});
+};
+
+export async function auth() {
+  return getServerSession(authOptions);
+}
+
+const handler = NextAuth(authOptions);
+
+export const handlers = {
+  GET: handler,
+  POST: handler,
+};
+
+export const signIn = undefined as any;
+export const signOut = undefined as any;
+
+export default handler;
