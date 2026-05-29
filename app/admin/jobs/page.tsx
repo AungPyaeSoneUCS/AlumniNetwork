@@ -1,4 +1,5 @@
 // file: app/admin/jobs/page.tsx
+// Upgrade: sidebar show/hide toggle + Myanmar/English + responsive + uses User.experiences data
 
 import type React from "react";
 import Image from "next/image";
@@ -6,8 +7,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Briefcase,
-  Building,
-  Calendar,
   Download,
   Eye,
   FileSpreadsheet,
@@ -16,6 +15,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Menu,
   Newspaper,
   Phone,
   Printer,
@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   UserCheck,
   Users,
+  X,
 } from "lucide-react";
 
 import { auth } from "@/auth";
@@ -91,7 +92,6 @@ const text = {
     status: "Status",
     actions: "Actions",
     view: "View",
-
     noJobs: "No Jobs Found",
     noJobsText: "Alumni job experience data will appear here.",
     unknownAlumni: "Unknown Alumni",
@@ -142,7 +142,6 @@ const text = {
     status: "အခြေအနေ",
     actions: "လုပ်ဆောင်ချက်",
     view: "ကြည့်ရန်",
-
     noJobs: "အလုပ်အကိုင် မတွေ့ပါ",
     noJobsText: "Alumni experience data ရှိလာပါက ဒီနေရာတွင် ပြပါမည်။",
     unknownAlumni: "အမည်မရှိသော Alumni",
@@ -164,7 +163,9 @@ function cleanText(value: any) {
 
 function getDuration(job: Experience, t: typeof text.en) {
   const start = cleanText(job.startDate) || t.notAvailable;
-  const end = job.isCurrent ? t.current : cleanText(job.endDate) || t.notAvailable;
+  const end = job.isCurrent
+    ? t.current
+    : cleanText(job.endDate) || t.notAvailable;
 
   return `${start} - ${end}`;
 }
@@ -339,6 +340,7 @@ export default async function AdminJobsPage({
 
   const filteredJobs = jobs.filter((job) => {
     const status = job.isCurrent ? "current" : "past";
+
     const searchable = [
       job.position,
       job.company,
@@ -368,150 +370,173 @@ export default async function AdminJobsPage({
 
   return (
     <main className="min-h-screen bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
-      <div className="grid min-h-screen lg:grid-cols-[280px_1fr]">
-        <aside className="hidden border-r border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:flex lg:flex-col lg:justify-between">
-          <div>
-            <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
-                  <ShieldCheck className="h-6 w-6" />
-                </div>
+      <input id="admin-sidebar-toggle" type="checkbox" className="peer hidden" />
 
-                <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-white/70">
-                    {t.admin}
-                  </p>
-                  <h1 className="text-2xl font-black">{t.alumniPanel}</h1>
-                </div>
-              </div>
-            </div>
+      <label
+        htmlFor="admin-sidebar-toggle"
+        className="fixed left-4 top-4 z-[70] flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl bg-white text-slate-900 shadow-xl ring-1 ring-slate-200 transition hover:bg-slate-50 dark:bg-slate-900 dark:text-white dark:ring-slate-800"
+      >
+        <Menu className="h-5 w-5" />
+      </label>
 
-            <nav className="mt-7 space-y-3">
-              <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text={t.dashboard} />
-              <SideLink href={`/admin/users?lang=${lang}`} icon={<Users />} text={t.usersAnalytics} />
-              <SideLink href={`/admin/manage-users?lang=${lang}`} icon={<UserCheck />} text={t.manageUsers} />
-              <SideLink href={`/admin/jobs?lang=${lang}`} icon={<Briefcase />} text={t.jobs} active />
-              <SideLink href="/admin/posts" icon={<Newspaper />} text={t.posts} />
-              <SideLink href="/admin/register-users" icon={<FileSpreadsheet />} text={t.registerData} />
-            </nav>
+      <label
+        htmlFor="admin-sidebar-toggle"
+        className="pointer-events-none fixed inset-0 z-40 bg-black/40 opacity-0 transition peer-checked:pointer-events-auto peer-checked:opacity-100"
+      />
 
-            <div className="mt-6 rounded-[22px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
-              <div className="grid grid-cols-2 gap-2">
-                <Link
-                  href="/admin/jobs?lang=en"
-                  className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
-                    lang === "en"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
-                  }`}
-                >
-                  {t.english}
-                </Link>
-
-                <Link
-                  href="/admin/jobs?lang=mm"
-                  className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
-                    lang === "mm"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
-                  }`}
-                >
-                  {t.myanmar}
-                </Link>
-              </div>
-            </div>
+      <aside className="fixed left-0 top-0 z-50 flex h-screen w-[280px] -translate-x-full flex-col justify-between border-r border-slate-200 bg-white p-5 shadow-2xl transition-transform duration-300 peer-checked:translate-x-0 dark:border-slate-800 dark:bg-slate-900">
+        <div>
+          <div className="mb-4 flex justify-end">
+            <label
+              htmlFor="admin-sidebar-toggle"
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <X className="h-4 w-4" />
+            </label>
           </div>
 
-          <Link
-            href="/api/auth/signout"
-            className="flex items-center gap-3 rounded-[22px] border border-red-200 bg-red-50 px-5 py-4 text-sm font-black text-red-500 transition hover:bg-red-500 hover:text-white dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
-          >
-            <LogOut className="h-5 w-5" />
-            {t.logout}
-          </Link>
-        </aside>
+          <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+                <ShieldCheck className="h-6 w-6" />
+              </div>
 
-        <section className="p-4 sm:p-6 lg:p-8">
-          <div className="mb-5 rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
               <div>
-                <h1 className="text-3xl font-black">{t.title}</h1>
-                <p className="mt-1 text-sm font-semibold text-slate-400">
-                  {t.subtitle}
+                <p className="text-xs font-black uppercase tracking-widest text-white/70">
+                  {t.admin}
                 </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <a href={excelHref} download="jobs.csv" className="inline-flex items-center gap-2 rounded-2xl bg-green-600 px-4 py-2 text-xs font-black text-white hover:bg-green-700">
-                  <FileSpreadsheet size={15} />
-                  {t.excel}
-                </a>
-
-                <a href={wordHref} download="jobs.doc" className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-4 py-2 text-xs font-black text-white hover:bg-blue-700">
-                  <FileText size={15} />
-                  {t.word}
-                </a>
-
-                <a href={wordHref} download="jobs.html" className="inline-flex items-center gap-2 rounded-2xl bg-red-600 px-4 py-2 text-xs font-black text-white hover:bg-red-700">
-                  <Printer size={15} />
-                  {t.pdf}
-                </a>
-
-                <a href={excelHref} download="jobs.csv" className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-4 py-2 text-xs font-black text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950">
-                  <Download size={15} />
-                  {t.export}
-                </a>
+                <h1 className="text-2xl font-black">{t.alumniPanel}</h1>
               </div>
             </div>
-
-            <form className="mt-5 grid gap-3 xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto]">
-              <input type="hidden" name="lang" value={lang} />
-
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  name="q"
-                  defaultValue={rawQ}
-                  placeholder={t.searchPlaceholder}
-                  className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
-                />
-              </div>
-
-              <select name="company" defaultValue={selectedCompany} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
-                <option value="">{t.allCompanies}</option>
-                {companyOptions.map((company) => (
-                  <option key={company} value={company}>{company}</option>
-                ))}
-              </select>
-
-              <select name="location" defaultValue={selectedLocation} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
-                <option value="">{t.allLocations}</option>
-                {locationOptions.map((location) => (
-                  <option key={location} value={location}>{location}</option>
-                ))}
-              </select>
-
-              <select name="type" defaultValue={selectedType} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
-                <option value="">{t.allTypes}</option>
-                {typeOptions.map((type) => (
-                  <option key={type} value={type}>{type}</option>
-                ))}
-              </select>
-
-              <select name="status" defaultValue={selectedStatus} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
-                <option value="">{t.allStatus}</option>
-                <option value="current">{t.current}</option>
-                <option value="past">{t.past}</option>
-              </select>
-
-              <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-indigo-600 dark:bg-white dark:text-slate-950">
-                {t.filter}
-              </button>
-            </form>
           </div>
 
-          <div className="hidden overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
-            <table className="min-w-full">
+          <nav className="mt-7 space-y-3">
+            <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text={t.dashboard} />
+            <SideLink href={`/admin/users?lang=${lang}`} icon={<Users />} text={t.usersAnalytics} />
+            <SideLink href={`/admin/manage-users?lang=${lang}`} icon={<UserCheck />} text={t.manageUsers} />
+            <SideLink href={`/admin/jobs?lang=${lang}`} icon={<Briefcase />} text={t.jobs} active />
+            <SideLink href={`/admin/posts?lang=${lang}`} icon={<Newspaper />} text={t.posts} />
+            <SideLink href={`/admin/register-users?lang=${lang}`} icon={<FileSpreadsheet />} text={t.registerData} />
+          </nav>
+
+          <div className="mt-6 rounded-[22px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                href="/admin/jobs?lang=en"
+                className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
+                  lang === "en"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
+                }`}
+              >
+                {t.english}
+              </Link>
+
+              <Link
+                href="/admin/jobs?lang=mm"
+                className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
+                  lang === "mm"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
+                }`}
+              >
+                {t.myanmar}
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <Link
+          href="/api/auth/signout"
+          className="flex items-center gap-3 rounded-[22px] border border-red-200 bg-red-50 px-5 py-4 text-sm font-black text-red-500 transition hover:bg-red-500 hover:text-white dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
+        >
+          <LogOut className="h-5 w-5" />
+          {t.logout}
+        </Link>
+      </aside>
+
+      <section className="min-w-0 p-4 pt-20 sm:p-6 sm:pt-20 lg:p-8 lg:pt-20">
+        <div className="mb-5 rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+            <div>
+              <h1 className="text-2xl font-black sm:text-3xl">{t.title}</h1>
+              <p className="mt-1 text-sm font-semibold text-slate-400">
+                {t.subtitle}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <a href={excelHref} download="jobs.csv" className="inline-flex items-center gap-2 rounded-2xl bg-green-600 px-4 py-2 text-xs font-black text-white hover:bg-green-700">
+                <FileSpreadsheet size={15} />
+                {t.excel}
+              </a>
+
+              <a href={wordHref} download="jobs.doc" className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-4 py-2 text-xs font-black text-white hover:bg-blue-700">
+                <FileText size={15} />
+                {t.word}
+              </a>
+
+              <a href={wordHref} download="jobs.html" className="inline-flex items-center gap-2 rounded-2xl bg-red-600 px-4 py-2 text-xs font-black text-white hover:bg-red-700">
+                <Printer size={15} />
+                {t.pdf}
+              </a>
+
+              <a href={excelHref} download="jobs.csv" className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-4 py-2 text-xs font-black text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950">
+                <Download size={15} />
+                {t.export}
+              </a>
+            </div>
+          </div>
+
+          <form className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto]">
+            <input type="hidden" name="lang" value={lang} />
+
+            <div className="relative md:col-span-2 xl:col-span-1">
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                name="q"
+                defaultValue={rawQ}
+                placeholder={t.searchPlaceholder}
+                className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+              />
+            </div>
+
+            <select name="company" defaultValue={selectedCompany} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
+              <option value="">{t.allCompanies}</option>
+              {companyOptions.map((company) => (
+                <option key={company} value={company}>{company}</option>
+              ))}
+            </select>
+
+            <select name="location" defaultValue={selectedLocation} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
+              <option value="">{t.allLocations}</option>
+              {locationOptions.map((location) => (
+                <option key={location} value={location}>{location}</option>
+              ))}
+            </select>
+
+            <select name="type" defaultValue={selectedType} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
+              <option value="">{t.allTypes}</option>
+              {typeOptions.map((type) => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
+
+            <select name="status" defaultValue={selectedStatus} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
+              <option value="">{t.allStatus}</option>
+              <option value="current">{t.current}</option>
+              <option value="past">{t.past}</option>
+            </select>
+
+            <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-indigo-600 dark:bg-white dark:text-slate-950 md:col-span-2 xl:col-span-1">
+              {t.filter}
+            </button>
+          </form>
+        </div>
+
+        <div className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+          <div className="w-full overflow-x-auto">
+            <table className="min-w-[1150px]">
               <thead className="bg-slate-50 dark:bg-slate-950">
                 <tr>
                   <TableHead>{t.job}</TableHead>
@@ -575,7 +600,7 @@ export default async function AdminJobsPage({
                     <td className="px-6 py-4">
                       <div className="flex justify-end">
                         <Link
-                          href={`/admin/users/${job.userId}`}
+                          href={`/admin/users/${job.userId}?lang=${lang}`}
                           className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-700"
                         >
                           <Eye size={14} />
@@ -587,50 +612,11 @@ export default async function AdminJobsPage({
                 ))}
               </tbody>
             </table>
-
-            {filteredJobs.length === 0 && <EmptyJobs t={t} />}
           </div>
 
-          <div className="grid gap-3 lg:hidden">
-            {filteredJobs.map((job, index) => (
-              <article
-                key={`${job.userId}-${index}`}
-                className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <h3 className="text-base font-black">
-                  {job.position || t.positionNotProvided}
-                </h3>
-                <p className="mt-1 text-sm font-bold text-slate-400">
-                  {job.company || t.companyNotProvided}
-                </p>
-
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <MiniInfo label={t.type} value={job.employmentType || t.notAvailable} />
-                  <MiniInfo label={t.location} value={job.location || t.notAvailable} />
-                  <MiniInfo label={t.salary} value={job.salary || t.notAvailable} />
-                  <MiniInfo label={t.duration} value={getDuration(job, t)} />
-                  <MiniInfo label={t.contact} value={job.email || job.phone || t.notAvailable} />
-                  <MiniInfo label={t.status} value={job.isCurrent ? t.current : t.past} />
-                </div>
-
-                <div className="mt-4 rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
-                  <UserCell job={job} t={t} />
-                </div>
-
-                <Link
-                  href={`/admin/users/${job.userId}`}
-                  className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white"
-                >
-                  <Eye size={14} />
-                  {t.view}
-                </Link>
-              </article>
-            ))}
-
-            {filteredJobs.length === 0 && <EmptyJobs t={t} />}
-          </div>
-        </section>
-      </div>
+          {filteredJobs.length === 0 && <EmptyJobs t={t} />}
+        </div>
+      </section>
     </main>
   );
 }
@@ -666,12 +652,16 @@ function TableHead({
   align = "left",
 }: {
   children: React.ReactNode;
-  align?: "left" | "right";
+  align?: "left" | "center" | "right";
 }) {
   return (
     <th
       className={`px-6 py-4 ${
-        align === "right" ? "text-right" : "text-left"
+        align === "right"
+          ? "text-right"
+          : align === "center"
+          ? "text-center"
+          : "text-left"
       } text-xs font-black uppercase tracking-widest text-slate-400`}
     >
       {children}
@@ -684,7 +674,7 @@ function UserCell({ job, t }: { job: JobItem; t: typeof text.en }) {
     <div className="flex min-w-0 items-center gap-3">
       <Image
         src={job.userImage || "/avatar.png"}
-        alt={job.userName}
+        alt={job.userName || t.unknownAlumni}
         width={42}
         height={42}
         className="h-10 w-10 rounded-2xl object-cover"
@@ -727,23 +717,6 @@ function Badge({ children }: { children: React.ReactNode }) {
     <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-950 dark:text-slate-300">
       {children}
     </span>
-  );
-}
-
-function MiniInfo({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
-  return (
-    <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
-      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-        {label}
-      </p>
-      <p className="mt-1 break-words text-sm font-black">{value}</p>
-    </div>
   );
 }
 
