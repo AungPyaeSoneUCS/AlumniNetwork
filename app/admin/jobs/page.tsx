@@ -1,5 +1,6 @@
 // file: app/admin/jobs/page.tsx
 
+import type React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -7,20 +8,28 @@ import {
   Briefcase,
   Building,
   Calendar,
-  DollarSign,
+  Download,
   Eye,
+  FileSpreadsheet,
+  FileText,
   LayoutDashboard,
   LogOut,
   Mail,
   MapPin,
   Newspaper,
   Phone,
+  Printer,
+  Search,
+  ShieldCheck,
+  UserCheck,
   Users,
 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
+
+type Lang = "en" | "mm";
 
 type Experience = {
   company?: string;
@@ -46,9 +55,235 @@ type JobItem = Experience & {
   userGraduatedYear?: number | null;
 };
 
-export default async function AdminJobsPage() {
-  const session = await auth();
+const text = {
+  en: {
+    admin: "Admin",
+    alumniPanel: "Alumni Panel",
+    dashboard: "Dashboard",
+    usersAnalytics: "Users Analytics",
+    manageUsers: "Manage Users",
+    jobs: "Jobs",
+    posts: "Posts",
+    registerData: "Register Data",
+    logout: "Logout",
+    english: "English",
+    myanmar: "Myanmar",
 
+    title: "Jobs Management",
+    subtitle: "Jobs are collected from alumni profile experience data.",
+    searchPlaceholder: "Search position, company, location, alumni...",
+    allCompanies: "All Companies",
+    allLocations: "All Locations",
+    allTypes: "All Types",
+    allStatus: "All Status",
+    current: "Current",
+    past: "Past",
+    filter: "Filter",
+
+    job: "Job",
+    company: "Company",
+    type: "Type",
+    location: "Location",
+    salary: "Salary",
+    contact: "Contact",
+    duration: "Duration",
+    alumni: "Alumni",
+    status: "Status",
+    actions: "Actions",
+    view: "View",
+
+    noJobs: "No Jobs Found",
+    noJobsText: "Alumni job experience data will appear here.",
+    unknownAlumni: "Unknown Alumni",
+    positionNotProvided: "Position not provided",
+    companyNotProvided: "Company not provided",
+    notAvailable: "N/A",
+
+    excel: "Excel",
+    word: "Word",
+    pdf: "PDF",
+    export: "Export",
+    exportTitle: "Jobs Export",
+  },
+
+  mm: {
+    admin: "အက်မင်",
+    alumniPanel: "Alumni Panel",
+    dashboard: "Dashboard",
+    usersAnalytics: "အသုံးပြုသူ စာရင်းဇယား",
+    manageUsers: "အသုံးပြုသူ စီမံရန်",
+    jobs: "အလုပ်အကိုင်များ",
+    posts: "ပို့စ်များ",
+    registerData: "မှတ်ပုံတင်ဒေတာ",
+    logout: "ထွက်ရန်",
+    english: "English",
+    myanmar: "မြန်မာ",
+
+    title: "အလုပ်အကိုင်များ စီမံရန်",
+    subtitle:
+      "Alumni profile experience data မှ အလုပ်အကိုင်အချက်အလက်များကို table ဖြင့် ပြထားသည်။",
+    searchPlaceholder: "ရာထူး၊ ကုမ္ပဏီ၊ နေရာ၊ alumni နာမည် ဖြင့် ရှာရန်...",
+    allCompanies: "ကုမ္ပဏီ အားလုံး",
+    allLocations: "နေရာ အားလုံး",
+    allTypes: "အမျိုးအစား အားလုံး",
+    allStatus: "အခြေအနေ အားလုံး",
+    current: "လက်ရှိ",
+    past: "ပြီးဆုံး",
+    filter: "ရှာမည်",
+
+    job: "အလုပ်အကိုင်",
+    company: "ကုမ္ပဏီ",
+    type: "အမျိုးအစား",
+    location: "နေရာ",
+    salary: "လစာ",
+    contact: "ဆက်သွယ်ရန်",
+    duration: "ကာလ",
+    alumni: "Alumni",
+    status: "အခြေအနေ",
+    actions: "လုပ်ဆောင်ချက်",
+    view: "ကြည့်ရန်",
+
+    noJobs: "အလုပ်အကိုင် မတွေ့ပါ",
+    noJobsText: "Alumni experience data ရှိလာပါက ဒီနေရာတွင် ပြပါမည်။",
+    unknownAlumni: "အမည်မရှိသော Alumni",
+    positionNotProvided: "ရာထူး မထည့်ထားပါ",
+    companyNotProvided: "ကုမ္ပဏီ မထည့်ထားပါ",
+    notAvailable: "မရှိပါ",
+
+    excel: "Excel",
+    word: "Word",
+    pdf: "PDF",
+    export: "Export",
+    exportTitle: "အလုပ်အကိုင် စာရင်း Export",
+  },
+};
+
+function cleanText(value: any) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function getDuration(job: Experience, t: typeof text.en) {
+  const start = cleanText(job.startDate) || t.notAvailable;
+  const end = job.isCurrent ? t.current : cleanText(job.endDate) || t.notAvailable;
+
+  return `${start} - ${end}`;
+}
+
+function csvDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
+  const rows = [
+    ["Title", title],
+    [],
+    [
+      t.job,
+      t.company,
+      t.type,
+      t.location,
+      t.salary,
+      t.contact,
+      t.duration,
+      t.alumni,
+      t.status,
+    ],
+    ...jobs.map((job) => [
+      job.position || t.positionNotProvided,
+      job.company || t.companyNotProvided,
+      job.employmentType || t.notAvailable,
+      job.location || t.notAvailable,
+      job.salary || t.notAvailable,
+      job.email || job.phone || t.notAvailable,
+      getDuration(job, t),
+      job.userName,
+      job.isCurrent ? t.current : t.past,
+    ]),
+  ];
+
+  const csv = rows
+    .map((row) =>
+      row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+    )
+    .join("\n");
+
+  return `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
+}
+
+function wordDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
+  const rows = jobs
+    .map(
+      (job) => `
+        <tr>
+          <td>${job.position || t.positionNotProvided}</td>
+          <td>${job.company || t.companyNotProvided}</td>
+          <td>${job.employmentType || t.notAvailable}</td>
+          <td>${job.location || t.notAvailable}</td>
+          <td>${job.salary || t.notAvailable}</td>
+          <td>${job.email || job.phone || t.notAvailable}</td>
+          <td>${getDuration(job, t)}</td>
+          <td>${job.userName}</td>
+          <td>${job.isCurrent ? t.current : t.past}</td>
+        </tr>
+      `
+    )
+    .join("");
+
+  const html = `
+    <html>
+      <head><meta charset="utf-8" /></head>
+      <body>
+        <h1>${title}</h1>
+        <table border="1" cellspacing="0" cellpadding="8">
+          <tr>
+            <th>${t.job}</th>
+            <th>${t.company}</th>
+            <th>${t.type}</th>
+            <th>${t.location}</th>
+            <th>${t.salary}</th>
+            <th>${t.contact}</th>
+            <th>${t.duration}</th>
+            <th>${t.alumni}</th>
+            <th>${t.status}</th>
+          </tr>
+          ${rows}
+        </table>
+      </body>
+    </html>
+  `;
+
+  return `data:application/msword;charset=utf-8,${encodeURIComponent(html)}`;
+}
+
+export default async function AdminJobsPage({
+  searchParams,
+}: {
+  searchParams?:
+    | Promise<{
+        q?: string;
+        company?: string;
+        location?: string;
+        type?: string;
+        status?: string;
+        lang?: Lang;
+      }>
+    | {
+        q?: string;
+        company?: string;
+        location?: string;
+        type?: string;
+        status?: string;
+        lang?: Lang;
+      };
+}) {
+  const resolvedSearchParams = await Promise.resolve(searchParams || {});
+
+  const rawQ = cleanText(resolvedSearchParams.q);
+  const q = rawQ.toLowerCase();
+  const selectedCompany = cleanText(resolvedSearchParams.company);
+  const selectedLocation = cleanText(resolvedSearchParams.location);
+  const selectedType = cleanText(resolvedSearchParams.type);
+  const selectedStatus = cleanText(resolvedSearchParams.status);
+  const lang: Lang = resolvedSearchParams.lang === "mm" ? "mm" : "en";
+  const t = text[lang];
+
+  const session = await auth();
   if (!session?.user?.email) redirect("/admin/login");
 
   await connectDB();
@@ -61,7 +296,7 @@ export default async function AdminJobsPage() {
 
   const users: any[] = await User.find({})
     .sort({ createdAt: -1 })
-    .select("_id name email image department graduatedYear experiences")
+    .select("_id name email image department degree graduatedYear experiences")
     .lean();
 
   const jobs: JobItem[] = users.flatMap((user) =>
@@ -81,109 +316,110 @@ export default async function AdminJobsPage() {
           .map((job: Experience) => ({
             ...job,
             userId: String(user._id),
-            userName: user.name || "Unknown Alumni",
+            userName: user.name || t.unknownAlumni,
             userEmail: user.email || "",
             userImage: user.image || "",
-            userDepartment: user.department || "",
+            userDepartment: user.degree || user.department || "",
             userGraduatedYear: user.graduatedYear || null,
           }))
       : []
   );
 
-  const companies = new Set(jobs.map((job) => job.company).filter(Boolean)).size;
-  const locations = new Set(jobs.map((job) => job.location).filter(Boolean)).size;
-  const currentJobs = jobs.filter((job) => job.isCurrent).length;
+  const companyOptions = Array.from(
+    new Set(jobs.map((job) => cleanText(job.company)).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
 
-  const remoteJobs = jobs.filter((job) =>
-    job.location?.toLowerCase().includes("remote")
-  ).length;
+  const locationOptions = Array.from(
+    new Set(jobs.map((job) => cleanText(job.location)).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
 
-  const fullTimeJobs = jobs.filter((job) =>
-    job.employmentType?.toLowerCase().includes("full")
-  ).length;
+  const typeOptions = Array.from(
+    new Set(jobs.map((job) => cleanText(job.employmentType)).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
 
-  const partTimeJobs = jobs.filter((job) =>
-    job.employmentType?.toLowerCase().includes("part")
-  ).length;
+  const filteredJobs = jobs.filter((job) => {
+    const status = job.isCurrent ? "current" : "past";
+    const searchable = [
+      job.position,
+      job.company,
+      job.employmentType,
+      job.location,
+      job.salary,
+      job.email,
+      job.phone,
+      job.userName,
+      job.userEmail,
+      job.userDepartment,
+    ]
+      .map((value) => cleanText(value).toLowerCase())
+      .join(" ");
 
-  const totalJobs = jobs.length || 1;
-  const maxValue = Math.max(jobs.length, companies, locations, currentJobs, 1);
+    return (
+      (!q || searchable.includes(q)) &&
+      (!selectedCompany || job.company === selectedCompany) &&
+      (!selectedLocation || job.location === selectedLocation) &&
+      (!selectedType || job.employmentType === selectedType) &&
+      (!selectedStatus || status === selectedStatus)
+    );
+  });
 
-  const stats = [
-    {
-      title: "All Jobs",
-      value: jobs.length,
-      icon: Briefcase,
-      color: "from-indigo-500 to-violet-500",
-      percent: 100,
-    },
-    {
-      title: "Companies",
-      value: companies,
-      icon: Building,
-      color: "from-blue-500 to-cyan-400",
-      percent: Math.round((companies / totalJobs) * 100),
-    },
-    {
-      title: "Locations",
-      value: locations,
-      icon: MapPin,
-      color: "from-pink-500 to-rose-400",
-      percent: Math.round((locations / totalJobs) * 100),
-    },
-    {
-      title: "Current",
-      value: currentJobs,
-      icon: Calendar,
-      color: "from-emerald-500 to-green-400",
-      percent: Math.round((currentJobs / totalJobs) * 100),
-    },
-  ];
-
-  const jobTypeData = [
-    {
-      label: "Current",
-      value: currentJobs,
-      percent: Math.round((currentJobs / totalJobs) * 100),
-      color: "text-emerald-500",
-    },
-    {
-      label: "Remote",
-      value: remoteJobs,
-      percent: Math.round((remoteJobs / totalJobs) * 100),
-      color: "text-blue-500",
-    },
-    {
-      label: "Full Time",
-      value: fullTimeJobs,
-      percent: Math.round((fullTimeJobs / totalJobs) * 100),
-      color: "text-indigo-500",
-    },
-    {
-      label: "Part Time",
-      value: partTimeJobs,
-      percent: Math.round((partTimeJobs / totalJobs) * 100),
-      color: "text-pink-500",
-    },
-  ];
+  const excelHref = csvDataUrl(filteredJobs, t.exportTitle, t);
+  const wordHref = wordDataUrl(filteredJobs, t.exportTitle, t);
 
   return (
-    <main className="h-screen overflow-hidden bg-[#eef2f7] p-4 text-slate-950 dark:bg-slate-950 dark:text-white">
-      <div className="mx-auto flex h-full max-w-[1600px] gap-5 overflow-hidden">
-        {/* LEFT ROUNDED SIDEBAR */}
-        <aside className="hidden h-full w-[270px] shrink-0 flex-col justify-between rounded-[34px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 lg:flex">
+    <main className="min-h-screen bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
+      <div className="grid min-h-screen lg:grid-cols-[280px_1fr]">
+        <aside className="hidden border-r border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:flex lg:flex-col lg:justify-between">
           <div>
-            <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl shadow-indigo-500/25">
-              <p className="text-sm font-bold text-white/75">Admin</p>
-              <h1 className="mt-2 text-2xl font-black">Alumni Panel</h1>
+            <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+
+                <div>
+                  <p className="text-xs font-black uppercase tracking-widest text-white/70">
+                    {t.admin}
+                  </p>
+                  <h1 className="text-2xl font-black">{t.alumniPanel}</h1>
+                </div>
+              </div>
             </div>
 
             <nav className="mt-7 space-y-3">
-              <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text="Dashboard" />
-              <SideLink href="/admin/users" icon={<Users />} text="Users" />
-              <SideLink href="/admin/jobs" icon={<Briefcase />} text="Jobs" active />
-              <SideLink href="/admin/posts" icon={<Newspaper />} text="Posts" />
+              <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text={t.dashboard} />
+              <SideLink href={`/admin/users?lang=${lang}`} icon={<Users />} text={t.usersAnalytics} />
+              <SideLink href={`/admin/manage-users?lang=${lang}`} icon={<UserCheck />} text={t.manageUsers} />
+              <SideLink href={`/admin/jobs?lang=${lang}`} icon={<Briefcase />} text={t.jobs} active />
+              <SideLink href="/admin/posts" icon={<Newspaper />} text={t.posts} />
+              <SideLink href="/admin/register-users" icon={<FileSpreadsheet />} text={t.registerData} />
             </nav>
+
+            <div className="mt-6 rounded-[22px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/admin/jobs?lang=en"
+                  className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
+                    lang === "en"
+                      ? "bg-indigo-600 text-white"
+                      : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
+                  }`}
+                >
+                  {t.english}
+                </Link>
+
+                <Link
+                  href="/admin/jobs?lang=mm"
+                  className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
+                    lang === "mm"
+                      ? "bg-indigo-600 text-white"
+                      : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
+                  }`}
+                >
+                  {t.myanmar}
+                </Link>
+              </div>
+            </div>
           </div>
 
           <Link
@@ -191,243 +427,207 @@ export default async function AdminJobsPage() {
             className="flex items-center gap-3 rounded-[22px] border border-red-200 bg-red-50 px-5 py-4 text-sm font-black text-red-500 transition hover:bg-red-500 hover:text-white dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
           >
             <LogOut className="h-5 w-5" />
-            Logout
+            {t.logout}
           </Link>
         </aside>
 
-        {/* RIGHT ROUNDED CONTENT */}
-        <section className="min-w-0 flex-1 overflow-hidden rounded-[34px] border border-slate-200 bg-white/80 shadow-2xl shadow-slate-200/70 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-black/30">
-          <div className="h-full overflow-y-auto p-4 sm:p-5 lg:p-6">
-            <div className="mb-4 flex items-center justify-between lg:hidden">
-              <h1 className="text-xl font-black">Alumni Panel</h1>
-
-              <Link
-                href="/api/auth/signout"
-                className="rounded-xl bg-red-500 px-4 py-2 text-xs font-bold text-white"
-              >
-                Logout
-              </Link>
-            </div>
-
-            {/* STATS */}
-            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {stats.map((item) => {
-                const Icon = item.icon;
-
-                return (
-                  <div
-                    key={item.title}
-                    className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 transition hover:-translate-y-1 hover:shadow-xl dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-widest text-slate-400">
-                          {item.title}
-                        </p>
-
-                        <h2 className="mt-3 text-4xl font-black">
-                          {item.value}
-                        </h2>
-
-                        <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
-                          {item.percent}% of jobs
-                        </p>
-                      </div>
-
-                      <div
-                        className={`flex h-14 w-14 items-center justify-center rounded-[20px] bg-gradient-to-br ${item.color} text-white shadow-lg`}
-                      >
-                        <Icon className="h-6 w-6" />
-                      </div>
-                    </div>
-
-                    <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                      <div
-                        className={`h-full rounded-full bg-gradient-to-r ${item.color}`}
-                        style={{ width: `${Math.min(item.percent, 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </section>
-
-            {/* CHARTS */}
-            <section className="mt-5 grid gap-5 xl:grid-cols-[1.35fr_0.95fr]">
-              <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
-                <div className="mb-6">
-                  <h2 className="text-2xl font-black">Jobs Analytics</h2>
-
-                  <p className="mt-1 text-sm font-semibold text-slate-400">
-                    Companies, locations and employment activity.
-                  </p>
-                </div>
-
-                <div className="relative h-[310px]">
-                  <div className="absolute inset-0">
-                    {[100, 75, 50, 25, 0].map((number) => (
-                      <div
-                        key={number}
-                        className="flex h-1/5 items-start gap-4 text-xs font-bold text-slate-400"
-                      >
-                        <span className="w-7">{number}</span>
-                        <div className="mt-2 flex-1 border-t border-dashed border-slate-200 dark:border-slate-800" />
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="absolute bottom-0 left-14 right-4 flex h-[260px] items-end justify-around border-b border-slate-200 dark:border-slate-800">
-                    {stats.map((item) => (
-                      <div key={item.title} className="text-center">
-                        <p className="mb-2 text-xs font-black">{item.value}</p>
-
-                        <div
-                          className={`mx-auto w-20 rounded-t-[26px] bg-gradient-to-t ${item.color} shadow-lg`}
-                          style={{
-                            height: `${Math.max(
-                              (item.value / maxValue) * 190,
-                              item.value === 0 ? 4 : 42
-                            )}px`,
-                          }}
-                        />
-
-                        <p className="mt-3 text-sm font-black">{item.title}</p>
-                        <p className="text-xs font-semibold text-slate-400">
-                          {item.value} total
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-[30px] border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
-                <h2 className="text-2xl font-black">Job Type Overview</h2>
-
-                <div className="mt-6 grid grid-cols-2 gap-4">
-                  {jobTypeData.map((item) => (
-                    <CircleChart
-                      key={item.label}
-                      label={item.label}
-                      value={item.value}
-                      percent={item.percent}
-                      color={item.color}
-                    />
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* JOB LIST */}
-            <section className="mt-5 overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:shadow-black/20">
-              <div className="border-b border-slate-200 px-6 py-5 dark:border-slate-800">
-                <h2 className="text-2xl font-black">Jobs Management</h2>
+        <section className="p-4 sm:p-6 lg:p-8">
+          <div className="mb-5 rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+              <div>
+                <h1 className="text-3xl font-black">{t.title}</h1>
                 <p className="mt-1 text-sm font-semibold text-slate-400">
-                  Jobs are collected from alumni profile experience data.
+                  {t.subtitle}
                 </p>
               </div>
 
-              {jobs.length === 0 ? (
-                <div className="p-10 text-center">
-                  <Briefcase className="mx-auto h-10 w-10 text-slate-400" />
+              <div className="flex flex-wrap gap-2">
+                <a href={excelHref} download="jobs.csv" className="inline-flex items-center gap-2 rounded-2xl bg-green-600 px-4 py-2 text-xs font-black text-white hover:bg-green-700">
+                  <FileSpreadsheet size={15} />
+                  {t.excel}
+                </a>
 
-                  <h2 className="mt-4 text-xl font-black">No Jobs Found</h2>
+                <a href={wordHref} download="jobs.doc" className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-4 py-2 text-xs font-black text-white hover:bg-blue-700">
+                  <FileText size={15} />
+                  {t.word}
+                </a>
 
-                  <p className="mt-1 text-sm font-bold text-slate-400">
-                    Alumni job experience data will appear here.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid gap-4 p-4 xl:grid-cols-2">
-                  {jobs.map((job, index) => (
-                    <article
-                      key={`${job.userId}-${index}`}
-                      className="overflow-hidden rounded-[26px] border border-slate-200 bg-slate-50 transition hover:-translate-y-1 hover:bg-white hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-950"
-                    >
-                      <div className="h-1.5 bg-gradient-to-r from-indigo-500 via-violet-500 to-pink-500" />
+                <a href={wordHref} download="jobs.html" className="inline-flex items-center gap-2 rounded-2xl bg-red-600 px-4 py-2 text-xs font-black text-white hover:bg-red-700">
+                  <Printer size={15} />
+                  {t.pdf}
+                </a>
 
-                      <div className="p-5">
-                        <div className="flex items-start gap-4">
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300">
-                            <Briefcase size={22} />
-                          </div>
+                <a href={excelHref} download="jobs.csv" className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-4 py-2 text-xs font-black text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950">
+                  <Download size={15} />
+                  {t.export}
+                </a>
+              </div>
+            </div>
 
-                          <div className="min-w-0 flex-1">
-                            <h3 className="line-clamp-1 text-base font-black">
-                              {job.position || "Position not provided"}
-                            </h3>
+            <form className="mt-5 grid gap-3 xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto]">
+              <input type="hidden" name="lang" value={lang} />
 
-                            <p className="mt-1 line-clamp-1 text-sm font-bold text-slate-400">
-                              {job.company || "Company not provided"}
-                            </p>
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  name="q"
+                  defaultValue={rawQ}
+                  placeholder={t.searchPlaceholder}
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                />
+              </div>
 
-                            <div className="mt-3 flex flex-wrap gap-2">
-                              <Badge>{job.employmentType || "Type N/A"}</Badge>
-                              {job.isCurrent && <Badge>Current</Badge>}
-                              {job.location?.toLowerCase().includes("remote") && (
-                                <Badge>Remote</Badge>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+              <select name="company" defaultValue={selectedCompany} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
+                <option value="">{t.allCompanies}</option>
+                {companyOptions.map((company) => (
+                  <option key={company} value={company}>{company}</option>
+                ))}
+              </select>
 
-                        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                          <InfoBox icon={<MapPin size={15} />} label="Location" value={job.location || "N/A"} />
-                          <InfoBox icon={<DollarSign size={15} />} label="Salary" value={job.salary || "N/A"} />
-                          <InfoBox icon={<Mail size={15} />} label="Email" value={job.email || "N/A"} />
-                          <InfoBox icon={<Phone size={15} />} label="Phone" value={job.phone || "N/A"} />
-                          <InfoBox icon={<Calendar size={15} />} label="Duration" value={getDuration(job)} />
-                          <InfoBox icon={<Building size={15} />} label="Company" value={job.company || "N/A"} />
-                        </div>
+              <select name="location" defaultValue={selectedLocation} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
+                <option value="">{t.allLocations}</option>
+                {locationOptions.map((location) => (
+                  <option key={location} value={location}>{location}</option>
+                ))}
+              </select>
 
-                        {job.description && (
-                          <p className="mt-4 line-clamp-3 whitespace-pre-line rounded-2xl bg-white p-4 text-sm font-semibold leading-7 text-slate-600 dark:bg-slate-950 dark:text-slate-300">
-                            {job.description}
-                          </p>
-                        )}
+              <select name="type" defaultValue={selectedType} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
+                <option value="">{t.allTypes}</option>
+                {typeOptions.map((type) => (
+                  <option key={type} value={type}>{type}</option>
+                ))}
+              </select>
 
-                        <div className="mt-4 rounded-[22px] bg-white p-4 dark:bg-slate-950">
-                          <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                            Posted By
-                          </p>
+              <select name="status" defaultValue={selectedStatus} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950">
+                <option value="">{t.allStatus}</option>
+                <option value="current">{t.current}</option>
+                <option value="past">{t.past}</option>
+              </select>
 
-                          <div className="flex items-center gap-3">
-                            <Image
-                              src={job.userImage || "/avatar.png"}
-                              alt={job.userName}
-                              width={44}
-                              height={44}
-                              className="h-11 w-11 rounded-2xl object-cover"
-                            />
+              <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-indigo-600 dark:bg-white dark:text-slate-950">
+                {t.filter}
+              </button>
+            </form>
+          </div>
 
-                            <div className="min-w-0 flex-1">
-                              <h4 className="line-clamp-1 text-sm font-black">
-                                {job.userName}
-                              </h4>
+          <div className="hidden overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
+            <table className="min-w-full">
+              <thead className="bg-slate-50 dark:bg-slate-950">
+                <tr>
+                  <TableHead>{t.job}</TableHead>
+                  <TableHead>{t.company}</TableHead>
+                  <TableHead>{t.type}</TableHead>
+                  <TableHead>{t.location}</TableHead>
+                  <TableHead>{t.salary}</TableHead>
+                  <TableHead>{t.duration}</TableHead>
+                  <TableHead>{t.alumni}</TableHead>
+                  <TableHead>{t.status}</TableHead>
+                  <TableHead align="right">{t.actions}</TableHead>
+                </tr>
+              </thead>
 
-                              <p className="line-clamp-1 text-xs font-bold text-slate-400">
-                                {job.userDepartment || "Alumni"}
-                                {job.userGraduatedYear
-                                  ? ` • ${job.userGraduatedYear}`
-                                  : ""}
-                              </p>
-                            </div>
+              <tbody>
+                {filteredJobs.map((job, index) => (
+                  <tr
+                    key={`${job.userId}-${index}`}
+                    className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                  >
+                    <td className="px-6 py-4">
+                      <h3 className="line-clamp-1 text-sm font-black">
+                        {job.position || t.positionNotProvided}
+                      </h3>
+                      <p className="mt-1 line-clamp-1 text-xs font-bold text-slate-400">
+                        {job.description || job.website || t.notAvailable}
+                      </p>
+                    </td>
 
-                            <Link
-                              href={`/admin/users/${job.userId}`}
-                              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white transition hover:bg-indigo-700"
-                            >
-                              <Eye size={14} />
-                              View
-                            </Link>
-                          </div>
-                        </div>
+                    <td className="px-6 py-4">
+                      <Badge>{job.company || t.companyNotProvided}</Badge>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <Badge>{job.employmentType || t.notAvailable}</Badge>
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-black text-slate-600 dark:text-slate-300">
+                        <MapPin size={14} />
+                        {job.location || t.notAvailable}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-4 text-sm font-black">
+                      {job.salary || t.notAvailable}
+                    </td>
+
+                    <td className="px-6 py-4 text-sm font-black">
+                      {getDuration(job, t)}
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <UserCell job={job} t={t} />
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <StatusBadge current={Boolean(job.isCurrent)} t={t} />
+                    </td>
+
+                    <td className="px-6 py-4">
+                      <div className="flex justify-end">
+                        <Link
+                          href={`/admin/users/${job.userId}`}
+                          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-700"
+                        >
+                          <Eye size={14} />
+                          {t.view}
+                        </Link>
                       </div>
-                    </article>
-                  ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {filteredJobs.length === 0 && <EmptyJobs t={t} />}
+          </div>
+
+          <div className="grid gap-3 lg:hidden">
+            {filteredJobs.map((job, index) => (
+              <article
+                key={`${job.userId}-${index}`}
+                className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <h3 className="text-base font-black">
+                  {job.position || t.positionNotProvided}
+                </h3>
+                <p className="mt-1 text-sm font-bold text-slate-400">
+                  {job.company || t.companyNotProvided}
+                </p>
+
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <MiniInfo label={t.type} value={job.employmentType || t.notAvailable} />
+                  <MiniInfo label={t.location} value={job.location || t.notAvailable} />
+                  <MiniInfo label={t.salary} value={job.salary || t.notAvailable} />
+                  <MiniInfo label={t.duration} value={getDuration(job, t)} />
+                  <MiniInfo label={t.contact} value={job.email || job.phone || t.notAvailable} />
+                  <MiniInfo label={t.status} value={job.isCurrent ? t.current : t.past} />
                 </div>
-              )}
-            </section>
+
+                <div className="mt-4 rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
+                  <UserCell job={job} t={t} />
+                </div>
+
+                <Link
+                  href={`/admin/users/${job.userId}`}
+                  className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white"
+                >
+                  <Eye size={14} />
+                  {t.view}
+                </Link>
+              </article>
+            ))}
+
+            {filteredJobs.length === 0 && <EmptyJobs t={t} />}
           </div>
         </section>
       </div>
@@ -451,8 +651,8 @@ function SideLink({
       href={href}
       className={`flex items-center gap-3 rounded-[22px] px-5 py-4 text-sm font-black transition ${
         active
-          ? "bg-slate-950 text-white shadow-xl shadow-slate-900/20 dark:bg-white dark:text-slate-950"
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+          ? "bg-slate-950 text-white dark:bg-white dark:text-slate-950"
+          : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
       }`}
     >
       <span className="[&_svg]:h-5 [&_svg]:w-5">{icon}</span>
@@ -461,79 +661,98 @@ function SideLink({
   );
 }
 
-function CircleChart({
-  label,
-  value,
-  percent,
-  color,
+function TableHead({
+  children,
+  align = "left",
 }: {
-  label: string;
-  value: number;
-  percent: number;
-  color: string;
+  children: React.ReactNode;
+  align?: "left" | "right";
 }) {
   return (
-    <div
-      className={`rounded-[24px] bg-slate-50 p-5 text-center dark:bg-slate-900 ${color}`}
+    <th
+      className={`px-6 py-4 ${
+        align === "right" ? "text-right" : "text-left"
+      } text-xs font-black uppercase tracking-widest text-slate-400`}
     >
-      <div
-        className="mx-auto flex h-28 w-28 items-center justify-center rounded-full"
-        style={{
-          background: `conic-gradient(currentColor ${Math.min(
-            percent,
-            100
-          )}%, #e5e7eb 0)`,
-        }}
-      >
-        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white dark:bg-slate-950">
-          <span className="text-lg font-black">{percent}%</span>
-        </div>
+      {children}
+    </th>
+  );
+}
+
+function UserCell({ job, t }: { job: JobItem; t: typeof text.en }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <Image
+        src={job.userImage || "/avatar.png"}
+        alt={job.userName}
+        width={42}
+        height={42}
+        className="h-10 w-10 rounded-2xl object-cover"
+      />
+      <div className="min-w-0">
+        <h4 className="line-clamp-1 text-sm font-black">
+          {job.userName || t.unknownAlumni}
+        </h4>
+        <p className="line-clamp-1 text-xs font-bold text-slate-400">
+          {job.userDepartment || "Alumni"}
+          {job.userGraduatedYear ? ` • ${job.userGraduatedYear}` : ""}
+        </p>
       </div>
-
-      <p className="mt-4 text-sm font-black text-slate-900 dark:text-white">
-        {label}
-      </p>
-
-      <p className="text-xs font-bold text-slate-400">{value} total</p>
     </div>
+  );
+}
+
+function StatusBadge({
+  current,
+  t,
+}: {
+  current: boolean;
+  t: typeof text.en;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-black ${
+        current
+          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+          : "bg-slate-100 text-slate-600 dark:bg-slate-950 dark:text-slate-300"
+      }`}
+    >
+      {current ? t.current : t.past}
+    </span>
   );
 }
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-black text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-950 dark:text-slate-300">
       {children}
     </span>
   );
 }
 
-function InfoBox({
-  icon,
+function MiniInfo({
   label,
   value,
 }: {
-  icon: React.ReactNode;
   label: string;
-  value: string;
+  value: string | number;
 }) {
   return (
-    <div className="rounded-2xl bg-white px-4 py-3 dark:bg-slate-950">
-      <div className="flex items-center gap-2 text-indigo-500">
-        {icon}
-
-        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-          {label}
-        </p>
-      </div>
-
+    <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
+      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+        {label}
+      </p>
       <p className="mt-1 break-words text-sm font-black">{value}</p>
     </div>
   );
 }
 
-function getDuration(job: Experience) {
-  const start = job.startDate || "Unknown";
-  const end = job.isCurrent ? "Current" : job.endDate || "Unknown";
-
-  return `${start} - ${end}`;
+function EmptyJobs({ t }: { t: typeof text.en }) {
+  return (
+    <div className="p-10 text-center">
+      <Briefcase className="mx-auto h-10 w-10 text-slate-400" />
+      <h2 className="mt-4 text-xl font-black">{t.noJobs}</h2>
+      <p className="mt-1 text-sm font-bold text-slate-400">{t.noJobsText}</p>
+    </div>
+  );
 }
