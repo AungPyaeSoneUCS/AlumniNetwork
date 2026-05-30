@@ -24,6 +24,7 @@ import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import Post from "@/models/Post";
 import AdminSidebar from "@/components/admin/admin-sidebar";
+import PrintUsersButton from "@/components/admin/print-users-button";
 
 type Lang = "en" | "mm";
 
@@ -55,6 +56,8 @@ const text = {
     excel: "Excel (.csv)",
     word: "Word (.doc)",
     web: "Web (.html)",
+    exportPdf: "PDF (.pdf)",
+    print: "Print",
     export: "Export",
     totalPosts: "Total Posts",
     filteredPosts: "Filtered Posts",
@@ -93,6 +96,8 @@ const text = {
     excel: "Excel (.csv)",
     word: "Word (.doc)",
     web: "Web (.html)",
+    exportPdf: "PDF (.pdf)",
+    print: "Print",
     export: "Export",
     totalPosts: "ပို့စ်စုစုပေါင်း",
     filteredPosts: "ရှာထားသော ပို့စ်များ",
@@ -273,6 +278,196 @@ function htmlDataUrl(posts: any[], t: typeof text.en) {
   return `data:text/html;charset=utf-8,${encodeURIComponent(exportHtml(posts, t))}`;
 }
 
+function pdfEscape(value: any) {
+  return String(value ?? "")
+    .replace(/[^\x20-\x7E]/g, "?")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)")
+    .replace(/[\r\n]+/g, " ");
+}
+
+function pdfText(value: any, max = 30) {
+  const clean = String(value ?? "").replace(/[\r\n]+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
+}
+
+function base64Encode(value: string) {
+  return Buffer.from(value, "binary").toString("base64");
+}
+
+function pdfDataUrl(posts: any[], t: typeof text.en) {
+  const pageWidth = 842;
+  const pageHeight = 595;
+  const margin = 32;
+  const tableTop = 492;
+  const rowHeight = 24;
+  const colWidths = [110, 155, 85, 230, 45, 60, 90];
+  const tableWidth = colWidths.reduce((sum, width) => sum + width, 0);
+
+  const headerRow = [
+    t.author,
+    "Email",
+    t.category,
+    t.content,
+    t.likes,
+    t.comments,
+    t.date,
+  ];
+
+  const dataRows = posts.map((post) => {
+    const author = post.author || {};
+
+    return [
+      author.name || t.unknownAlumni,
+      author.email || "",
+      post.category || t.general,
+      post.content || "",
+      String(getLikesCount(post)),
+      String(getCommentsCount(post)),
+      formatDate(post.createdAt),
+    ];
+  });
+
+  const rowsPerPage = 17;
+  const pages: string[][][] = [];
+
+  for (let i = 0; i < dataRows.length; i += rowsPerPage) {
+    pages.push([headerRow, ...dataRows.slice(i, i + rowsPerPage)]);
+  }
+
+  if (pages.length === 0) pages.push([headerRow]);
+
+  const colX = colWidths.reduce<number[]>(
+    (acc, width) => [...acc, acc[acc.length - 1] + width],
+    [margin]
+  );
+
+  const pageStreams = pages.map((pageRows, pageIndex) => {
+    const tableHeight = pageRows.length * rowHeight;
+    const commands: string[] = [];
+
+    commands.push(
+      "BT",
+      "/F1 20 Tf",
+      "0 0 0 rg",
+      `${margin} 552 Td`,
+      `(${pdfEscape(t.title)}) Tj`,
+      "ET"
+    );
+
+    commands.push(
+      "BT",
+      "/F1 10 Tf",
+      "0 0 0 rg",
+      `${margin} 528 Td`,
+      `(${pdfEscape(
+        `Total posts: ${posts.length}    Page ${pageIndex + 1} of ${pages.length}`
+      )}) Tj`,
+      "ET"
+    );
+
+    commands.push("0.94 0.96 0.99 rg");
+    commands.push(`${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`);
+
+    commands.push("0 0 0 RG");
+    commands.push("0 0 0 rg");
+    commands.push("0.7 w");
+
+    for (let i = 0; i <= pageRows.length; i += 1) {
+      const y = tableTop - i * rowHeight;
+      commands.push(`${margin} ${y} m ${margin + tableWidth} ${y} l S`);
+    }
+
+    colX.forEach((x) => {
+      commands.push(`${x} ${tableTop} m ${x} ${tableTop - tableHeight} l S`);
+    });
+
+    pageRows.forEach((row, rowIndex) => {
+      row.forEach((cell, colIndex) => {
+        const x = colX[colIndex] + 5;
+        const y = tableTop - rowIndex * rowHeight - 16;
+        const maxChars = [17, 26, 13, 40, 6, 8, 12][colIndex];
+
+        commands.push(
+          "BT",
+          rowIndex === 0 ? "/F1 8 Tf" : "/F1 7 Tf",
+          "0 0 0 rg",
+          `${x} ${y} Td`,
+          `(${pdfEscape(pdfText(cell, maxChars))}) Tj`,
+          "ET"
+        );
+      });
+    });
+
+    return commands.join("\n");
+  });
+
+  let pdf = "%PDF-1.4\n";
+  const objects: string[] = [];
+
+  objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+  const pageObjectNumbers = pageStreams.map((_, index) => 3 + index * 2);
+  const fontObjectNumber = 3 + pageStreams.length * 2;
+
+  objects.push(
+    `2 0 obj\n<< /Type /Pages /Kids [${pageObjectNumbers
+      .map((num) => `${num} 0 R`)
+      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`
+  );
+
+  pageStreams.forEach((stream, index) => {
+    const pageObj = 3 + index * 2;
+    const contentObj = pageObj + 1;
+
+    objects.push(
+      `${pageObj} 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObjectNumber} 0 R >> >> /Contents ${contentObj} 0 R >>
+endobj
+`
+    );
+
+    objects.push(
+      `${contentObj} 0 obj
+<< /Length ${stream.length} >>
+stream
+${stream}
+endstream
+endobj
+`
+    );
+  });
+
+  objects.push(
+    `${fontObjectNumber} 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+`
+  );
+
+  const offsets = [0];
+
+  objects.forEach((obj) => {
+    offsets.push(pdf.length);
+    pdf += obj;
+  });
+
+  const xrefOffset = pdf.length;
+
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += "0000000000 65535 f \n";
+
+  offsets.slice(1).forEach((offset) => {
+    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  });
+
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n`;
+  pdf += `startxref\n${xrefOffset}\n%%EOF`;
+
+  return `data:application/pdf;base64,${base64Encode(pdf)}`;
+}
+
 function getPagination(currentPage: number, totalPages: number) {
   const pages: Array<number | "dots"> = [];
 
@@ -407,6 +602,8 @@ export default async function AdminPostsPage({
   const excelHref = csvDataUrl(filteredPosts, t);
   const wordHref = wordDataUrl(filteredPosts, t);
   const webHref = htmlDataUrl(filteredPosts, t);
+  const pdfHref = pdfDataUrl(filteredPosts, t);
+  const printHtml = exportHtml(filteredPosts, t);
 
   const makePageHref = (pageNumber: number) => {
     const params = new URLSearchParams();
@@ -482,11 +679,18 @@ export default async function AdminPostsPage({
                       text={t.word}
                     />
                     <ExportItem
+                      href={pdfHref}
+                      fileName="posts.pdf"
+                      icon={<FileText size={16} />}
+                      text={t.exportPdf}
+                    />
+                    <ExportItem
                       href={webHref}
                       fileName="posts.html"
                       icon={<Printer size={16} />}
                       text={t.web}
                     />
+                    <PrintUsersButton html={printHtml} />
                   </div>
                 </div>
               </div>
