@@ -7,29 +7,22 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   Ban,
-  Briefcase,
   CheckCircle2,
   Download,
   Eye,
   FileSpreadsheet,
   FileText,
-  LayoutDashboard,
-  LogOut,
   Mail,
-  Menu,
-  Newspaper,
   Search,
-  ShieldCheck,
   Trash2,
-  UserCheck,
   Users,
-  X,
 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import PrintUsersButton from "@/components/admin/print-users-button";
+import AdminSidebar from "@/components/admin/admin-sidebar";
 
 type Lang = "en" | "mm";
 
@@ -553,103 +546,10 @@ export default async function AdminManageUsersPage({
 
   return (
     <main className="min-h-screen bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
-      <input id="admin-sidebar-toggle" type="checkbox" className="peer hidden" />
+      <div className="flex min-h-screen">
+        <AdminSidebar active="manage-users" lang={lang} />
 
-      <label
-        htmlFor="admin-sidebar-toggle"
-        className="fixed left-4 top-4 z-[70] flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl bg-white text-slate-900 shadow-xl ring-1 ring-slate-200 transition hover:bg-slate-50 dark:bg-slate-900 dark:text-white dark:ring-slate-800"
-      >
-        <Menu className="h-5 w-5" />
-      </label>
-
-      <label
-        htmlFor="admin-sidebar-toggle"
-        className="pointer-events-none fixed inset-0 z-40 bg-black/40 opacity-0 transition peer-checked:pointer-events-auto peer-checked:opacity-100"
-      />
-
-      <aside className="fixed left-0 top-0 z-50 flex h-screen w-[280px] -translate-x-full flex-col justify-between border-r border-slate-200 bg-white p-5 shadow-2xl transition-transform duration-300 peer-checked:translate-x-0 dark:border-slate-800 dark:bg-slate-900">
-        <div>
-          <div className="mb-4 flex justify-end">
-            <label
-              htmlFor="admin-sidebar-toggle"
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
-            >
-              <X className="h-4 w-4" />
-            </label>
-          </div>
-
-          
-          <nav className="mt-7 space-y-3">
-            <SideLink
-              href="/admin/dashboard"
-              icon={<LayoutDashboard />}
-              text={t.dashboard}
-            />
-            <SideLink
-              href={`/admin/users?lang=${lang}`}
-              icon={<Users />}
-              text={t.usersAnalytics}
-            />
-            <SideLink
-              href={`/admin/manage-users?lang=${lang}`}
-              icon={<UserCheck />}
-              text={t.manageUsers}
-              active
-            />
-            <SideLink
-              href={`/admin/jobs?lang=${lang}`}
-              icon={<Briefcase />}
-              text={t.jobs}
-            />
-            <SideLink
-              href={`/admin/posts?lang=${lang}`}
-              icon={<Newspaper />}
-              text={t.posts}
-            />
-            <SideLink
-              href={`/admin/register-users?lang=${lang}`}
-              icon={<FileSpreadsheet />}
-              text={t.registerData}
-            />
-          </nav>
-
-          <div className="mt-6 rounded-[22px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
-            <div className="grid grid-cols-2 gap-2">
-              <Link
-                href="/admin/manage-users?lang=en"
-                className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
-                  lang === "en"
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
-                }`}
-              >
-                {t.english}
-              </Link>
-
-              <Link
-                href="/admin/manage-users?lang=mm"
-                className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
-                  lang === "mm"
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
-                }`}
-              >
-                {t.myanmar}
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        <Link
-          href="/api/auth/signout"
-          className="flex items-center gap-3 rounded-[22px] border border-red-200 bg-red-50 px-5 py-4 text-sm font-black text-red-500 transition hover:bg-red-500 hover:text-white dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
-        >
-          <LogOut className="h-5 w-5" />
-          {t.logout}
-        </Link>
-      </aside>
-
-      <section className="min-w-0 px-4 pb-8 pt-20 sm:px-6 lg:px-8">
+        <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
         <div className="mx-auto max-w-7xl space-y-5">
           <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
@@ -903,7 +803,8 @@ export default async function AdminManageUsersPage({
             {filteredUsers.length === 0 && <EmptyUsers t={t} />}
           </div>
         </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }
@@ -928,32 +829,6 @@ function ExportItem({
       {icon}
       {text}
     </a>
-  );
-}
-
-function SideLink({
-  href,
-  icon,
-  text,
-  active,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  text: string;
-  active?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`flex items-center gap-3 rounded-[22px] px-5 py-4 text-sm font-black transition ${
-        active
-          ? "bg-slate-950 text-white dark:bg-white dark:text-slate-950"
-          : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-      }`}
-    >
-      <span className="[&_svg]:h-5 [&_svg]:w-5">{icon}</span>
-      {text}
-    </Link>
   );
 }
 
