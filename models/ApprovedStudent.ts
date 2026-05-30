@@ -10,17 +10,27 @@ const ApprovedStudentSchema = new mongoose.Schema(
       unique: true,
       trim: true,
     },
+
     name: {
       type: String,
       required: true,
       trim: true,
     },
+
     prefix: {
       type: String,
       default: "CU(Hinthada)",
+      trim: true,
+    },
+
+    approved: {
+      type: Boolean,
+      default: true,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
 export default mongoose.models.ApprovedStudent ||
