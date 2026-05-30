@@ -11,14 +11,11 @@ import {
   Database,
   Download,
   FileSpreadsheet,
-  FileText,
   Loader2,
   Plus,
   Printer,
   Search,
-  ShieldCheck,
   Upload,
-  UserCheck,
   XCircle,
 } from "lucide-react";
 
@@ -39,35 +36,29 @@ const PAGE_SIZE = 10;
 const text = {
   en: {
     title: "Register Data",
-    subtitle: `Excel import/export support. Prefix is always ${PREFIX}.`,
+    subtitle: `Excel import/export support. Student ID prefix is always ${PREFIX}.`,
     exportExample: "Export Example",
     exportData: "Export Data",
-    exportCsv: "Excel (.csv)",
-    exportWord: "Word (.doc)",
-    exportWeb: "Web (.html)",
-    printPdf: "Print / PDF",
+    printData: "Print",
     importExcel: "Import Excel",
+
     addStudent: "Add Student",
     manualAdd: "Manual register data add.",
-    universityPrefix: "University Prefix",
     studentNumber: "University Register Number",
     name: "Name",
     adding: "Adding...",
     addRegisterData: "Add Register Data",
+    prefixPreview: "Student ID will be saved as",
+
     approvedData: "Approved Register Data",
-    total: "Total",
-    filtered: "Filtered",
     searchPlaceholder: "Search ID or name...",
     noData: "No data found",
     studentId: "Student ID",
     created: "Created",
     status: "Status",
     approved: "Approved",
-    showing: "Showing",
-    of: "of",
-    page: "Page",
-    previous: "Previous",
-    next: "Next",
+    actions: "Actions",
+
     loadFailed: "Failed to load data.",
     networkError: "Network error.",
     somethingWrong: "Something went wrong.",
@@ -75,40 +66,38 @@ const text = {
     importFailed: "Import failed.",
     importSuccess: "Excel imported successfully.",
     invalidExcel: "Invalid Excel file.",
-    exportTitle: "Approved Register Data",
+    previous: "Previous",
+    next: "Next",
+    showing: "Showing",
+    of: "of",
+    page: "Page",
   },
 
   mm: {
     title: "မှတ်ပုံတင်ဒေတာ",
-    subtitle: `Excel import/export ပြုလုပ်နိုင်သည်။ Prefix သည် ${PREFIX} ဖြစ်သည်။`,
+    subtitle: `Excel import/export ပြုလုပ်နိုင်သည်။ Student ID prefix သည် ${PREFIX} ဖြစ်သည်။`,
     exportExample: "နမူနာ Export",
     exportData: "ဒေတာ Export",
-    exportCsv: "Excel (.csv)",
-    exportWord: "Word (.doc)",
-    exportWeb: "Web (.html)",
-    printPdf: "Print / PDF",
+    printData: "Print",
     importExcel: "Excel Import",
+
     addStudent: "ကျောင်းသား ထည့်ရန်",
     manualAdd: "Register data ကို manually ထည့်နိုင်သည်။",
-    universityPrefix: "တက္ကသိုလ် Prefix",
     studentNumber: "တက္ကသိုလ်မှတ်ပုံတင်အမှတ်",
     name: "အမည်",
     adding: "ထည့်နေသည်...",
     addRegisterData: "Register Data ထည့်မည်",
+    prefixPreview: "Student ID ကို ဒီလို သိမ်းပါမည်",
+
     approvedData: "အတည်ပြုပြီး Register Data",
-    total: "စုစုပေါင်း",
-    filtered: "ရှာထားသော ဒေတာ",
     searchPlaceholder: "ID သို့မဟုတ် အမည်ဖြင့် ရှာရန်...",
     noData: "ဒေတာ မတွေ့ပါ",
     studentId: "Student ID",
     created: "ဖန်တီးသည့်နေ့",
     status: "အခြေအနေ",
     approved: "အတည်ပြုပြီး",
-    showing: "ပြနေသည်",
-    of: "ထဲမှ",
-    page: "စာမျက်နှာ",
-    previous: "ရှေ့သို့",
-    next: "နောက်သို့",
+    actions: "လုပ်ဆောင်ချက်",
+
     loadFailed: "ဒေတာ load မအောင်မြင်ပါ။",
     networkError: "Network error ဖြစ်နေသည်။",
     somethingWrong: "တစ်ခုခုမှားနေသည်။",
@@ -116,7 +105,11 @@ const text = {
     importFailed: "Import မအောင်မြင်ပါ။",
     importSuccess: "Excel import အောင်မြင်ပါသည်။",
     invalidExcel: "Excel file မှားနေသည်။",
-    exportTitle: "Approved Register Data",
+    previous: "ရှေ့သို့",
+    next: "နောက်သို့",
+    showing: "ပြနေသည်",
+    of: "ထဲမှ",
+    page: "စာမျက်နှာ",
   },
 };
 
@@ -124,16 +117,7 @@ function cleanText(value: any) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function escapeHtml(value: any) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-function formatDate(date?: string) {
+function formatDate(date: string) {
   if (!date) return "N/A";
 
   const parsed = new Date(date);
@@ -146,26 +130,20 @@ function formatDate(date?: string) {
   });
 }
 
-function csvCell(value: any) {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+function getStudentNumber(studentId: string) {
+  return cleanText(studentId).replace(`${PREFIX} `, "").replace(PREFIX, "").trim();
 }
 
-function csvDataUrl(students: Student[], t: typeof text.en) {
-  const rows = [
-    [t.studentId, t.name, t.created, t.status],
-    ...students.map((student) => [
-      student.studentId,
-      student.name,
-      formatDate(student.createdAt),
-      t.approved,
-    ]),
-  ];
-
-  const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
-  return `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csv}`)}`;
+function escapeHtml(value: any) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
-function exportHtml(students: Student[], title: string, t: typeof text.en) {
+function exportHtml(students: Student[], t: typeof text.en) {
   const rows = students
     .map(
       (student) => `
@@ -182,21 +160,18 @@ function exportHtml(students: Student[], title: string, t: typeof text.en) {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtml(title)}</title>
+  <title>${escapeHtml(t.title)}</title>
   <style>
     body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}
-    h1{font-size:24px;margin:0 0 8px}
-    p{font-size:13px;color:#64748b;margin:0 0 18px}
+    h1{font-size:24px;margin:0 0 18px}
     table{width:100%;border-collapse:collapse}
     th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
     th{background:#f1f5f9;font-weight:700}
     tr:nth-child(even){background:#f8fafc}
-    .badge{display:inline-block;border-radius:999px;background:#dcfce7;color:#15803d;padding:4px 10px;font-weight:700;font-size:12px}
   </style>
 </head>
 <body>
-  <h1>${escapeHtml(title)}</h1>
-  <p>Total: ${students.length}</p>
+  <h1>${escapeHtml(t.title)}</h1>
   <table>
     <thead>
       <tr>
@@ -212,30 +187,6 @@ function exportHtml(students: Student[], title: string, t: typeof text.en) {
 </html>`;
 }
 
-function wordDataUrl(students: Student[], title: string, t: typeof text.en) {
-  return `data:application/msword;charset=utf-8,${encodeURIComponent(
-    exportHtml(students, title, t)
-  )}`;
-}
-
-function htmlDataUrl(students: Student[], title: string, t: typeof text.en) {
-  return `data:text/html;charset=utf-8,${encodeURIComponent(
-    exportHtml(students, title, t)
-  )}`;
-}
-
-function printHtml(html: string) {
-  const printWindow = window.open("", "_blank", "width=1100,height=800");
-
-  if (!printWindow) return;
-
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
-  printWindow.focus();
-  printWindow.print();
-}
-
 function getPagination(currentPage: number, totalPages: number) {
   const pages: Array<number | "dots"> = [];
 
@@ -245,6 +196,7 @@ function getPagination(currentPage: number, totalPages: number) {
   }
 
   pages.push(1);
+
   if (currentPage > 4) pages.push("dots");
 
   const start = Math.max(2, currentPage - 1);
@@ -253,8 +205,8 @@ function getPagination(currentPage: number, totalPages: number) {
   for (let i = start; i <= end; i += 1) pages.push(i);
 
   if (currentPage < totalPages - 3) pages.push("dots");
-  pages.push(totalPages);
 
+  pages.push(totalPages);
   return pages;
 }
 
@@ -269,7 +221,7 @@ export default function RegisterUserDataAddPage() {
   const [name, setName] = useState("");
   const [students, setStudents] = useState<Student[]>([]);
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
@@ -281,7 +233,6 @@ export default function RegisterUserDataAddPage() {
   async function loadStudents() {
     try {
       setFetching(true);
-      setError("");
 
       const res = await fetch("/api/admin/register-users", {
         cache: "no-store",
@@ -290,7 +241,7 @@ export default function RegisterUserDataAddPage() {
       const data = await res.json();
 
       if (res.ok) {
-        setStudents(data.students || []);
+        setStudents(Array.isArray(data.students) ? data.students : []);
       } else {
         setError(data.error || t.loadFailed);
       }
@@ -318,23 +269,17 @@ export default function RegisterUserDataAddPage() {
     );
   }, [students, query]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query]);
+
   const totalPages = Math.max(Math.ceil(filteredStudents.length / PAGE_SIZE), 1);
-  const currentPage = Math.min(Math.max(page, 1), totalPages);
-  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const safeCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
+  const startIndex = (safeCurrentPage - 1) * PAGE_SIZE;
   const paginatedStudents = filteredStudents.slice(startIndex, startIndex + PAGE_SIZE);
-  const pageNumbers = getPagination(currentPage, totalPages);
+  const pageNumbers = getPagination(safeCurrentPage, totalPages);
   const showingStart = filteredStudents.length === 0 ? 0 : startIndex + 1;
   const showingEnd = Math.min(startIndex + PAGE_SIZE, filteredStudents.length);
-
-  const exportTitle = t.exportTitle;
-  const excelHref = csvDataUrl(filteredStudents, t);
-  const wordHref = wordDataUrl(filteredStudents, exportTitle, t);
-  const webHref = htmlDataUrl(filteredStudents, exportTitle, t);
-  const printContent = exportHtml(filteredStudents, exportTitle, t);
-
-  useEffect(() => {
-    setPage(1);
-  }, [query]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -350,8 +295,8 @@ export default function RegisterUserDataAddPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          number,
-          name,
+          number: number.trim(),
+          name: name.trim(),
         }),
       });
 
@@ -392,9 +337,9 @@ export default function RegisterUserDataAddPage() {
     XLSX.writeFile(book, "register-data-template.xlsx");
   }
 
-  function exportCurrentDataXlsx() {
+  function exportCurrentData() {
     const rows = filteredStudents.map((student) => ({
-      studentNumber: student.studentId.replace(`${PREFIX} `, ""),
+      studentNumber: getStudentNumber(student.studentId),
       studentId: student.studentId,
       name: student.name,
       createdAt: student.createdAt,
@@ -405,6 +350,19 @@ export default function RegisterUserDataAddPage() {
 
     XLSX.utils.book_append_sheet(book, sheet, "RegisterData");
     XLSX.writeFile(book, "register-data.xlsx");
+  }
+
+  function printCurrentData() {
+    const html = exportHtml(filteredStudents, t);
+    const printWindow = window.open("", "_blank", "width=1100,height=800");
+
+    if (!printWindow) return;
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
   }
 
   async function handleImportExcel(file: File) {
@@ -468,15 +426,8 @@ export default function RegisterUserDataAddPage() {
 
         <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
           <div className="mx-auto max-w-7xl space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard title={t.total} value={students.length} icon={<Database />} />
-              <StatCard title={t.filtered} value={filteredStudents.length} icon={<Search />} />
-              <StatCard title={t.approved} value={students.length} icon={<CheckCircle2 />} />
-              <StatCard title={PREFIX} value={students.length} icon={<UserCheck />} />
-            </div>
-
-            <div className="rounded-[34px] border border-slate-200 bg-white p-5 shadow-xl shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
-              <div className="mb-5 flex flex-col justify-between gap-4 xl:flex-row xl:items-center">
+            <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+              <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
                 <div>
                   <h1 className="text-2xl font-black sm:text-3xl">{t.title}</h1>
                   <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
@@ -484,69 +435,24 @@ export default function RegisterUserDataAddPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={exportTemplate}
-                    className="flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black text-white hover:bg-emerald-700"
-                  >
-                    <FileSpreadsheet className="h-5 w-5" />
+                <div className="flex flex-wrap gap-2">
+                  <ActionButton onClick={exportTemplate} icon={<FileSpreadsheet />}>
                     {t.exportExample}
-                  </button>
+                  </ActionButton>
 
-                  <button
-                    type="button"
-                    onClick={exportCurrentDataXlsx}
-                    className="flex items-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white hover:bg-indigo-700"
-                  >
-                    <Download className="h-5 w-5" />
+                  <ActionButton onClick={exportCurrentData} icon={<Download />}>
                     {t.exportData}
-                  </button>
+                  </ActionButton>
 
-                  <div className="group relative inline-flex">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
-                    >
-                      <FileText className="h-5 w-5" />
-                      Export ▾
-                    </button>
-
-                    <div className="invisible absolute right-0 top-full z-40 mt-2 w-56 translate-y-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-300/60 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
-                      <ExportItem
-                        href={excelHref}
-                        fileName="register-data.csv"
-                        icon={<FileSpreadsheet size={16} />}
-                        text={t.exportCsv}
-                      />
-                      <ExportItem
-                        href={wordHref}
-                        fileName="register-data.doc"
-                        icon={<FileText size={16} />}
-                        text={t.exportWord}
-                      />
-                      <ExportItem
-                        href={webHref}
-                        fileName="register-data.html"
-                        icon={<FileText size={16} />}
-                        text={t.exportWeb}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => printHtml(printContent)}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-black text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
-                      >
-                        <Printer size={16} />
-                        {t.printPdf}
-                      </button>
-                    </div>
-                  </div>
+                  <ActionButton onClick={printCurrentData} icon={<Printer />}>
+                    {t.printData}
+                  </ActionButton>
 
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={importing}
-                    className="flex items-center gap-2 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-black text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-white dark:text-slate-950"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-600 disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
                   >
                     {importing ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
@@ -568,160 +474,181 @@ export default function RegisterUserDataAddPage() {
                   />
                 </div>
               </div>
+            </div>
 
-              <div className="grid gap-5 xl:grid-cols-[420px_1fr]">
-                <form
-                  onSubmit={handleSubmit}
-                  className="rounded-[30px] border border-slate-200 bg-slate-50 p-5 dark:border-slate-800 dark:bg-slate-950"
-                >
-                  <div className="mb-5 flex items-center gap-3">
-                    <div className="rounded-2xl bg-indigo-100 p-3 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
-                      <ShieldCheck />
-                    </div>
-
-                    <div>
-                      <h2 className="text-xl font-black">{t.addStudent}</h2>
-                      <p className="text-sm font-semibold text-slate-500">
-                        {t.manualAdd}
-                      </p>
-                    </div>
+            <div className="grid gap-5 xl:grid-cols-[420px_1fr]">
+              <form
+                onSubmit={handleSubmit}
+                className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+              >
+                <div className="mb-5 flex items-center gap-3">
+                  <div className="rounded-2xl bg-indigo-100 p-3 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
+                    <Plus className="h-6 w-6" />
                   </div>
 
-                  <div className="space-y-4">
-                    <Field label={t.universityPrefix}>
-                      <input
-                        value={PREFIX}
-                        disabled
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-200 px-4 py-3 font-bold text-slate-500 dark:border-slate-800 dark:bg-slate-900"
-                      />
-                    </Field>
+                  <div>
+                    <h2 className="text-xl font-black">{t.addStudent}</h2>
+                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                      {t.manualAdd}
+                    </p>
+                  </div>
+                </div>
 
-                    <Field label={t.studentNumber}>
-                      <div className="flex overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                        <span className="flex items-center border-r border-slate-200 px-4 text-xs font-black text-slate-500 dark:border-slate-800">
-                          {PREFIX}
-                        </span>
+                <div className="space-y-4">
+                  <Field label={t.studentNumber}>
+                    <input
+                      value={number}
+                      onChange={(e) => setNumber(e.target.value)}
+                      placeholder="2532"
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                    />
+                  </Field>
 
-                        <input
-                          value={number}
-                          onChange={(e) => setNumber(e.target.value)}
-                          placeholder="2532"
-                          className="min-w-0 flex-1 bg-transparent px-4 py-3 font-bold outline-none"
+                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm font-black text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-300">
+                    <p className="text-xs uppercase tracking-widest opacity-70">
+                      {t.prefixPreview}
+                    </p>
+                    <p className="mt-1 break-all">
+                      {PREFIX} {number.trim() || "2532"}
+                    </p>
+                  </div>
+
+                  <Field label={t.name}>
+                    <input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="AungPyaeSone"
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                    />
+                  </Field>
+
+                  {message && <Alert type="success" text={message} />}
+                  {error && <Alert type="error" text={error} />}
+
+                  <button
+                    disabled={loading || !number.trim() || !name.trim()}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-5 py-4 font-black text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                  >
+                    {loading ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <Plus className="h-5 w-5" />
+                    )}
+                    {loading ? t.adding : t.addRegisterData}
+                  </button>
+                </div>
+              </form>
+
+              <section className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-col gap-4 border-b border-slate-200 p-5 dark:border-slate-800 xl:flex-row xl:items-center xl:justify-between">
+                  <div>
+                    <h2 className="text-xl font-black">{t.approvedData}</h2>
+                    <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                      {t.showing} {showingStart}-{showingEnd} {t.of} {filteredStudents.length}
+                    </p>
+                  </div>
+
+                  <div className="relative w-full xl:w-[320px]">
+                    <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+
+                    <input
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={t.searchPlaceholder}
+                      className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 font-bold outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                    />
+                  </div>
+                </div>
+
+                {fetching ? (
+                  <div className="flex h-[350px] items-center justify-center">
+                    <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+                  </div>
+                ) : filteredStudents.length === 0 ? (
+                  <div className="p-10 text-center">
+                    <Database className="mx-auto h-12 w-12 text-slate-400" />
+                    <h3 className="mt-3 text-lg font-black">{t.noData}</h3>
+                  </div>
+                ) : (
+                  <>
+                    <div className="hidden overflow-x-auto lg:block">
+                      <table className="min-w-[720px] text-left text-sm">
+                        <thead className="bg-slate-50 dark:bg-slate-950">
+                          <tr className="text-xs uppercase tracking-widest text-slate-400">
+                            <TableHead>{t.studentId}</TableHead>
+                            <TableHead>{t.name}</TableHead>
+                            <TableHead>{t.created}</TableHead>
+                            <TableHead>{t.status}</TableHead>
+                          </tr>
+                        </thead>
+
+                        <tbody>
+                          {paginatedStudents.map((student) => (
+                            <tr
+                              key={student._id}
+                              className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                            >
+                              <td className="px-5 py-4 font-black text-slate-900 dark:text-white">
+                                {student.studentId}
+                              </td>
+
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.name}
+                              </td>
+
+                              <td className="px-5 py-4 font-semibold text-slate-500 dark:text-slate-400">
+                                {formatDate(student.createdAt)}
+                              </td>
+
+                              <td className="px-5 py-4">
+                                <ApprovedBadge text={t.approved} />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="grid gap-3 p-4 lg:hidden">
+                      {paginatedStudents.map((student) => (
+                        <article
+                          key={`mobile-${student._id}`}
+                          className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="break-all text-sm font-black text-slate-950 dark:text-white">
+                                {student.studentId}
+                              </p>
+                              <p className="mt-1 text-sm font-bold text-slate-500 dark:text-slate-400">
+                                {student.name}
+                              </p>
+                            </div>
+
+                            <ApprovedBadge text={t.approved} />
+                          </div>
+
+                          <p className="mt-3 text-xs font-bold text-slate-400">
+                            {t.created}: {formatDate(student.createdAt)}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="border-t border-slate-200 p-4 dark:border-slate-800">
+                        <Pagination
+                          currentPage={safeCurrentPage}
+                          totalPages={totalPages}
+                          pageNumbers={pageNumbers}
+                          setCurrentPage={setCurrentPage}
+                          t={t}
                         />
                       </div>
-                    </Field>
-
-                    <Field label={t.name}>
-                      <input
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="AungPyaeSone"
-                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none dark:border-slate-800 dark:bg-slate-900"
-                      />
-                    </Field>
-
-                    {message && <Alert type="success" text={message} />}
-                    {error && <Alert type="error" text={error} />}
-
-                    <button
-                      disabled={loading || !number.trim() || !name.trim()}
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-5 py-4 font-black text-white transition hover:bg-indigo-700 disabled:opacity-60"
-                    >
-                      {loading ? (
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                      ) : (
-                        <Plus className="h-5 w-5" />
-                      )}
-                      {loading ? t.adding : t.addRegisterData}
-                    </button>
-                  </div>
-                </form>
-
-                <section className="overflow-hidden rounded-[30px] border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
-                  <div className="flex flex-col gap-4 border-b border-slate-200 p-5 dark:border-slate-800 xl:flex-row xl:items-center xl:justify-between">
-                    <div>
-                      <h2 className="text-xl font-black">{t.approvedData}</h2>
-                      <p className="text-sm font-semibold text-slate-500">
-                        {t.total}: {students.length} • {t.filtered}: {filteredStudents.length}
-                      </p>
-                    </div>
-
-                    <div className="relative">
-                      <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
-                      <input
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder={t.searchPlaceholder}
-                        className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 font-bold outline-none dark:border-slate-800 dark:bg-slate-900 xl:w-[320px]"
-                      />
-                    </div>
-                  </div>
-
-                  {fetching ? (
-                    <div className="flex h-[350px] items-center justify-center">
-                      <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-                    </div>
-                  ) : filteredStudents.length === 0 ? (
-                    <div className="p-10 text-center">
-                      <Database className="mx-auto h-12 w-12 text-slate-400" />
-                      <h3 className="mt-3 text-lg font-black">{t.noData}</h3>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="overflow-x-auto">
-                        <table className="min-w-[720px] text-left text-sm">
-                          <thead className="bg-white dark:bg-slate-900">
-                            <tr className="text-xs uppercase text-slate-400">
-                              <th className="px-5 py-4">{t.studentId}</th>
-                              <th className="px-5 py-4">{t.name}</th>
-                              <th className="px-5 py-4">{t.created}</th>
-                              <th className="px-5 py-4">{t.status}</th>
-                            </tr>
-                          </thead>
-
-                          <tbody>
-                            {paginatedStudents.map((student) => (
-                              <tr
-                                key={student._id}
-                                className="border-t border-slate-200 transition hover:bg-white dark:border-slate-800 dark:hover:bg-slate-900"
-                              >
-                                <td className="px-5 py-4 font-black">
-                                  {student.studentId}
-                                </td>
-
-                                <td className="px-5 py-4 font-bold">{student.name}</td>
-
-                                <td className="px-5 py-4 font-semibold text-slate-500">
-                                  {formatDate(student.createdAt)}
-                                </td>
-
-                                <td className="px-5 py-4">
-                                  <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                                    <CheckCircle2 className="h-4 w-4" />
-                                    {t.approved}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      <Pagination
-                        currentPage={currentPage}
-                        totalPages={totalPages}
-                        pageNumbers={pageNumbers}
-                        setPage={setPage}
-                        showingStart={showingStart}
-                        showingEnd={showingEnd}
-                        totalItems={filteredStudents.length}
-                        t={t}
-                      />
-                    </>
-                  )}
-                </section>
-              </div>
+                    )}
+                  </>
+                )}
+              </section>
             </div>
           </div>
         </section>
@@ -730,53 +657,24 @@ export default function RegisterUserDataAddPage() {
   );
 }
 
-function ExportItem({
-  href,
-  fileName,
+function ActionButton({
+  onClick,
   icon,
-  text,
+  children,
 }: {
-  href: string;
-  fileName: string;
+  onClick: () => void;
   icon: React.ReactNode;
-  text: string;
+  children: React.ReactNode;
 }) {
   return (
-    <a
-      href={href}
-      download={fileName}
-      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-black text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-700 [&_svg]:h-5 [&_svg]:w-5"
     >
       {icon}
-      {text}
-    </a>
-  );
-}
-
-function StatCard({
-  title,
-  value,
-  icon,
-}: {
-  title: string;
-  value: number;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-black uppercase tracking-widest text-slate-400">
-            {title}
-          </p>
-          <h2 className="mt-3 text-3xl font-black">{value}</h2>
-        </div>
-
-        <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300 [&_svg]:h-6 [&_svg]:w-6">
-          {icon}
-        </div>
-      </div>
-    </div>
+      {children}
+    </button>
   );
 }
 
@@ -789,7 +687,9 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-2 block text-sm font-black">{label}</label>
+      <label className="mb-2 block text-sm font-black text-slate-700 dark:text-slate-200">
+        {label}
+      </label>
       {children}
     </div>
   );
@@ -816,67 +716,66 @@ function Alert({ type, text }: { type: "success" | "error"; text: string }) {
   );
 }
 
+function TableHead({ children }: { children: React.ReactNode }) {
+  return <th className="px-5 py-4 font-black">{children}</th>;
+}
+
+function ApprovedBadge({ text }: { text: string }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+      <CheckCircle2 className="h-4 w-4" />
+      {text}
+    </span>
+  );
+}
+
 function Pagination({
   currentPage,
   totalPages,
   pageNumbers,
-  setPage,
-  showingStart,
-  showingEnd,
-  totalItems,
+  setCurrentPage,
   t,
 }: {
   currentPage: number;
   totalPages: number;
   pageNumbers: Array<number | "dots">;
-  setPage: (page: number) => void;
-  showingStart: number;
-  showingEnd: number;
-  totalItems: number;
+  setCurrentPage: (page: number) => void;
   t: typeof text.en;
 }) {
   return (
-    <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
-          {t.showing} {showingStart}-{showingEnd} {t.of} {totalItems} • {t.page} {currentPage}/{totalPages}
-        </p>
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <PageButton
+        disabled={currentPage === 1}
+        onClick={() => setCurrentPage(Math.max(currentPage - 1, 1))}
+      >
+        {t.previous}
+      </PageButton>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <PageButton
-            disabled={currentPage === 1}
-            onClick={() => setPage(Math.max(currentPage - 1, 1))}
+      {pageNumbers.map((pageNumber, index) =>
+        pageNumber === "dots" ? (
+          <span
+            key={`dots-${index}`}
+            className="flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black text-slate-400"
           >
-            {t.previous}
-          </PageButton>
-
-          {pageNumbers.map((pageNumber, index) =>
-            pageNumber === "dots" ? (
-              <span
-                key={`dots-${index}`}
-                className="flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black text-slate-400"
-              >
-                ...
-              </span>
-            ) : (
-              <PageButton
-                key={pageNumber}
-                active={pageNumber === currentPage}
-                onClick={() => setPage(pageNumber)}
-              >
-                {pageNumber}
-              </PageButton>
-            )
-          )}
-
+            ...
+          </span>
+        ) : (
           <PageButton
-            disabled={currentPage === totalPages}
-            onClick={() => setPage(Math.min(currentPage + 1, totalPages))}
+            key={pageNumber}
+            active={pageNumber === currentPage}
+            onClick={() => setCurrentPage(pageNumber)}
           >
-            {t.next}
+            {pageNumber}
           </PageButton>
-        </div>
-      </div>
+        )
+      )}
+
+      <PageButton
+        disabled={currentPage === totalPages}
+        onClick={() => setCurrentPage(Math.min(currentPage + 1, totalPages))}
+      >
+        {t.next}
+      </PageButton>
     </div>
   );
 }
@@ -900,7 +799,7 @@ function PageButton({
       className={`flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${
         active
           ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
-          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
       }`}
     >
       {children}
