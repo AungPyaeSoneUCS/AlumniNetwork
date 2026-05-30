@@ -29,6 +29,7 @@ import {
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
+import PrintUsersButton from "@/components/admin/print-users-button";
 
 type Lang = "en" | "mm";
 
@@ -46,7 +47,8 @@ const text = {
     english: "English",
     myanmar: "Myanmar",
     pageTitle: "Manage Users",
-    pageSubtitle: "Filter, export, view, block, unblock, and delete user accounts.",
+    pageSubtitle:
+      "Filter, export, view, block, unblock, and delete user accounts.",
     searchPlaceholder: "Search name, email, degree...",
     allDegree: "All Degree",
     allYear: "All Year",
@@ -90,7 +92,8 @@ const text = {
     english: "English",
     myanmar: "မြန်မာ",
     pageTitle: "အသုံးပြုသူ စီမံရန်",
-    pageSubtitle: "အသုံးပြုသူများကို ရှာဖွေ၊ export ထုတ်၊ ကြည့်ရှု၊ block / unblock နှင့် delete ပြုလုပ်နိုင်သည်။",
+    pageSubtitle:
+      "အသုံးပြုသူများကို ရှာဖွေ၊ export ထုတ်၊ ကြည့်ရှု၊ block / unblock နှင့် delete ပြုလုပ်နိုင်သည်။",
     searchPlaceholder: "နာမည်၊ email၊ degree ဖြင့် ရှာရန်...",
     allDegree: "Degree အားလုံး",
     allYear: "ခုနှစ် အားလုံး",
@@ -132,7 +135,9 @@ function getDegree(user: any, t?: typeof text.en) {
 }
 
 function getGraduatedYear(user: any, t?: typeof text.en) {
-  return user?.graduatedYear ? String(user.graduatedYear) : t?.unknown || "Unknown";
+  return user?.graduatedYear
+    ? String(user.graduatedYear)
+    : t?.unknown || "Unknown";
 }
 
 function escapeHtml(value: any) {
@@ -216,11 +221,15 @@ function exportHtml(users: any[], title: string, t: typeof text.en) {
 }
 
 function htmlDataUrl(users: any[], title: string, t: typeof text.en) {
-  return `data:text/html;charset=utf-8,${encodeURIComponent(exportHtml(users, title, t))}`;
+  return `data:text/html;charset=utf-8,${encodeURIComponent(
+    exportHtml(users, title, t)
+  )}`;
 }
 
 function wordDataUrl(users: any[], title: string, t: typeof text.en) {
-  return `data:application/msword;charset=utf-8,${encodeURIComponent(exportHtml(users, title, t))}`;
+  return `data:application/msword;charset=utf-8,${encodeURIComponent(
+    exportHtml(users, title, t)
+  )}`;
 }
 
 function pdfEscape(value: any) {
@@ -249,6 +258,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
   const rowHeight = 24;
   const colWidths = [145, 250, 135, 110, 100];
   const tableWidth = colWidths.reduce((sum, width) => sum + width, 0);
+
   const headerRow = [t.name, t.email, t.degree, t.graduatedYear, t.status];
 
   const dataRows = users.map((user) => [
@@ -266,7 +276,9 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
     pages.push([headerRow, ...dataRows.slice(i, i + rowsPerPage)]);
   }
 
-  if (pages.length === 0) pages.push([headerRow]);
+  if (pages.length === 0) {
+    pages.push([headerRow]);
+  }
 
   const colX = colWidths.reduce<number[]>(
     (acc, width) => [...acc, acc[acc.length - 1] + width],
@@ -277,18 +289,35 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
     const tableHeight = pageRows.length * rowHeight;
     const commands: string[] = [];
 
-    commands.push("BT", "/F1 20 Tf", `${margin} 552 Td`, `(${pdfEscape(title)}) Tj`, "ET");
+    commands.push(
+      "BT",
+      "/F1 20 Tf",
+      "0 0 0 rg",
+      `${margin} 552 Td`,
+      `(${pdfEscape(title)}) Tj`,
+      "ET"
+    );
+
     commands.push(
       "BT",
       "/F1 10 Tf",
+      "0 0 0 rg",
       `${margin} 528 Td`,
-      `(${pdfEscape(`Total users: ${users.length}    Page ${pageIndex + 1} of ${pages.length}`)}) Tj`,
+      `(${pdfEscape(
+        `Total users: ${users.length}    Page ${pageIndex + 1} of ${
+          pages.length
+        }`
+      )}) Tj`,
       "ET"
     );
 
     commands.push("0.94 0.96 0.99 rg");
-    commands.push(`${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`);
+    commands.push(
+      `${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`
+    );
+
     commands.push("0 0 0 RG");
+    commands.push("0 0 0 rg");
     commands.push("0.7 w");
 
     for (let i = 0; i <= pageRows.length; i++) {
@@ -309,6 +338,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
         commands.push(
           "BT",
           rowIndex === 0 ? "/F1 9 Tf" : "/F1 8 Tf",
+          "0 0 0 rg",
           `${x} ${y} Td`,
           `(${pdfEscape(pdfText(cell, maxChars))}) Tj`,
           "ET"
@@ -338,15 +368,29 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
     const contentObj = pageObj + 1;
 
     objects.push(
-      `${pageObj} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObjectNumber} 0 R >> >> /Contents ${contentObj} 0 R >>\nendobj\n`
+      `${pageObj} 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObjectNumber} 0 R >> >> /Contents ${contentObj} 0 R >>
+endobj
+`
     );
 
     objects.push(
-      `${contentObj} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`
+      `${contentObj} 0 obj
+<< /Length ${stream.length} >>
+stream
+${stream}
+endstream
+endobj
+`
     );
   });
 
-  objects.push(`${fontObjectNumber} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`);
+  objects.push(
+    `${fontObjectNumber} 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+`
+  );
 
   const offsets = [0];
 
@@ -461,7 +505,9 @@ export default async function AdminManageUsersPage({
 
   const allUsers: any[] = await User.find({})
     .sort({ createdAt: -1 })
-    .select("_id name email image role isBlocked degree department graduatedYear createdAt")
+    .select(
+      "_id name email image role isBlocked degree department graduatedYear createdAt"
+    )
     .lean();
 
   const users = allUsers.filter((user) => user.role !== "admin");
@@ -489,7 +535,10 @@ export default async function AdminManageUsersPage({
     const year = getGraduatedYear(user);
 
     return (
-      (!q || name.includes(q) || email.includes(q) || degree.toLowerCase().includes(q)) &&
+      (!q ||
+        name.includes(q) ||
+        email.includes(q) ||
+        degree.toLowerCase().includes(q)) &&
       (!selectedDegree || degree === selectedDegree) &&
       (!selectedYear || year === selectedYear)
     );
@@ -500,6 +549,7 @@ export default async function AdminManageUsersPage({
   const wordHref = wordDataUrl(filteredUsers, exportTitle, t);
   const pdfHref = pdfDataUrl(filteredUsers, exportTitle, t);
   const webHref = htmlDataUrl(filteredUsers, exportTitle, t);
+  const printHtml = exportHtml(filteredUsers, exportTitle, t);
 
   return (
     <main className="min-h-screen bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
@@ -544,12 +594,37 @@ export default async function AdminManageUsersPage({
           </div>
 
           <nav className="mt-7 space-y-3">
-            <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text={t.dashboard} />
-            <SideLink href={`/admin/users?lang=${lang}`} icon={<Users />} text={t.usersAnalytics} />
-            <SideLink href={`/admin/manage-users?lang=${lang}`} icon={<UserCheck />} text={t.manageUsers} active />
-            <SideLink href={`/admin/jobs?lang=${lang}`} icon={<Briefcase />} text={t.jobs} />
-            <SideLink href={`/admin/posts?lang=${lang}`} icon={<Newspaper />} text={t.posts} />
-            <SideLink href={`/admin/register-users?lang=${lang}`} icon={<FileSpreadsheet />} text={t.registerData} />
+            <SideLink
+              href="/admin/dashboard"
+              icon={<LayoutDashboard />}
+              text={t.dashboard}
+            />
+            <SideLink
+              href={`/admin/users?lang=${lang}`}
+              icon={<Users />}
+              text={t.usersAnalytics}
+            />
+            <SideLink
+              href={`/admin/manage-users?lang=${lang}`}
+              icon={<UserCheck />}
+              text={t.manageUsers}
+              active
+            />
+            <SideLink
+              href={`/admin/jobs?lang=${lang}`}
+              icon={<Briefcase />}
+              text={t.jobs}
+            />
+            <SideLink
+              href={`/admin/posts?lang=${lang}`}
+              icon={<Newspaper />}
+              text={t.posts}
+            />
+            <SideLink
+              href={`/admin/register-users?lang=${lang}`}
+              icon={<FileSpreadsheet />}
+              text={t.registerData}
+            />
           </nav>
 
           <div className="mt-6 rounded-[22px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
@@ -557,7 +632,9 @@ export default async function AdminManageUsersPage({
               <Link
                 href="/admin/manage-users?lang=en"
                 className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
-                  lang === "en" ? "bg-indigo-600 text-white" : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
+                  lang === "en"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
                 }`}
               >
                 {t.english}
@@ -566,7 +643,9 @@ export default async function AdminManageUsersPage({
               <Link
                 href="/admin/manage-users?lang=mm"
                 className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
-                  lang === "mm" ? "bg-indigo-600 text-white" : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
+                  lang === "mm"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
                 }`}
               >
                 {t.myanmar}
@@ -589,8 +668,12 @@ export default async function AdminManageUsersPage({
           <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
               <div>
-                <h1 className="text-2xl font-black sm:text-3xl">{t.pageTitle}</h1>
-                <p className="mt-1 text-sm font-semibold text-slate-400">{t.pageSubtitle}</p>
+                <h1 className="text-2xl font-black sm:text-3xl">
+                  {t.pageTitle}
+                </h1>
+                <p className="mt-1 text-sm font-semibold text-slate-400">
+                  {t.pageSubtitle}
+                </p>
               </div>
 
               <div className="group relative inline-flex self-start xl:self-auto">
@@ -613,10 +696,47 @@ export default async function AdminManageUsersPage({
                 </div>
 
                 <div className="invisible absolute right-0 top-full z-30 mt-2 w-56 translate-y-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-300/60 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
-                  <ExportItem href={excelHref} fileName="managed-users.csv" icon={<FileSpreadsheet size={16} />} text={t.exportExcel} />
-                  <ExportItem href={wordHref} fileName="managed-users.doc" icon={<FileText size={16} />} text={t.exportWord} />
-                  <ExportItem href={pdfHref} fileName="managed-users.pdf" icon={<FileText size={16} />} text={t.exportPdf} />
-                  <ExportItem href={webHref} fileName="managed-users.html" icon={<FileText size={16} />} text={t.exportWeb} />
+                  <ExportItem
+                    href={excelHref}
+                    fileName="managed-users.csv"
+                    icon={<FileSpreadsheet size={16} />}
+                    text={t.exportExcel}
+                  />
+                  <ExportItem
+                    href={wordHref}
+                    fileName="managed-users.doc"
+                    icon={<FileText size={16} />}
+                    text={t.exportWord}
+                  />
+                  <ExportItem
+                    href={pdfHref}
+                    fileName="managed-users.pdf"
+                    icon={<FileText size={16} />}
+                    text={t.exportPdf}
+                  />
+                  <PrintUsersButton html={printHtml} />
+
+                  <ExportItem
+                    href={webHref}
+                    fileName="managed-users.html"
+                    icon={<FileText size={16} />}
+                    text={t.exportWeb}
+                  />
+
+                  <ExportItem
+  href={pdfHref}
+  fileName="managed-users.pdf"
+  icon={<FileText size={16} />}
+  text={t.exportPdf}
+/>
+
+
+<ExportItem
+  href={webHref}
+  fileName="managed-users.html"
+  icon={<FileText size={16} />}
+  text={t.exportWeb}
+/>
                 </div>
               </div>
             </div>
@@ -681,7 +801,10 @@ export default async function AdminManageUsersPage({
 
                 <tbody>
                   {filteredUsers.map((user) => (
-                    <tr key={String(user._id)} className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950">
+                    <tr
+                      key={String(user._id)}
+                      className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                    >
                       <td className="px-6 py-4">
                         <UserCell user={user} t={t} />
                       </td>
@@ -690,7 +813,9 @@ export default async function AdminManageUsersPage({
                         <Badge>{getDegree(user, t)}</Badge>
                       </td>
 
-                      <td className="px-6 py-4 text-sm font-black">{getGraduatedYear(user, t)}</td>
+                      <td className="px-6 py-4 text-sm font-black">
+                        {getGraduatedYear(user, t)}
+                      </td>
 
                       <td className="px-6 py-4">
                         <StatusBadge blocked={Boolean(user.isBlocked)} t={t} />
@@ -698,27 +823,44 @@ export default async function AdminManageUsersPage({
 
                       <td className="px-6 py-4">
                         <div className="flex justify-end gap-2">
-                          <Link href={`/admin/users/${user._id}?lang=${lang}`} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-700">
+                          <Link
+                            href={`/admin/users/${user._id}?lang=${lang}`}
+                            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-700"
+                          >
                             <Eye size={14} />
                             {t.view}
                           </Link>
 
                           <form action={updateUserStatus}>
-                            <input type="hidden" name="id" value={String(user._id)} />
+                            <input
+                              type="hidden"
+                              name="id"
+                              value={String(user._id)}
+                            />
                             <button
                               name="status"
                               value={user.isBlocked ? "active" : "blocked"}
                               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black text-white ${
-                                user.isBlocked ? "bg-emerald-500 hover:bg-emerald-600" : "bg-amber-500 hover:bg-amber-600"
+                                user.isBlocked
+                                  ? "bg-emerald-500 hover:bg-emerald-600"
+                                  : "bg-amber-500 hover:bg-amber-600"
                               }`}
                             >
-                              {user.isBlocked ? <CheckCircle2 size={14} /> : <Ban size={14} />}
+                              {user.isBlocked ? (
+                                <CheckCircle2 size={14} />
+                              ) : (
+                                <Ban size={14} />
+                              )}
                               {user.isBlocked ? t.unblock : t.block}
                             </button>
                           </form>
 
                           <form action={deleteUserAccount}>
-                            <input type="hidden" name="id" value={String(user._id)} />
+                            <input
+                              type="hidden"
+                              name="id"
+                              value={String(user._id)}
+                            />
                             <button className="inline-flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white hover:bg-red-600">
                               <Trash2 size={14} />
                               {t.delete}
@@ -737,17 +879,26 @@ export default async function AdminManageUsersPage({
 
           <div className="grid gap-3 lg:hidden">
             {filteredUsers.map((user) => (
-              <article key={String(user._id)} className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+              <article
+                key={String(user._id)}
+                className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+              >
                 <UserCell user={user} t={t} />
 
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <MiniInfo label={t.degree} value={getDegree(user, t)} />
                   <MiniInfo label={t.year} value={getGraduatedYear(user, t)} />
-                  <MiniInfo label={t.status} value={user.isBlocked ? t.blocked : t.active} />
+                  <MiniInfo
+                    label={t.status}
+                    value={user.isBlocked ? t.blocked : t.active}
+                  />
                 </div>
 
                 <div className="mt-4 grid grid-cols-3 gap-2">
-                  <Link href={`/admin/users/${user._id}?lang=${lang}`} className="rounded-xl bg-indigo-600 px-3 py-2 text-center text-xs font-black text-white">
+                  <Link
+                    href={`/admin/users/${user._id}?lang=${lang}`}
+                    className="rounded-xl bg-indigo-600 px-3 py-2 text-center text-xs font-black text-white"
+                  >
                     {t.view}
                   </Link>
 
@@ -903,7 +1054,13 @@ function Badge({ children }: { children: React.ReactNode }) {
   );
 }
 
-function MiniInfo({ label, value }: { label: string; value: string | number }) {
+function MiniInfo({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) {
   return (
     <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
