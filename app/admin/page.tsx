@@ -4,6 +4,7 @@
 
 import type React from "react";
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn, signOut } from "next-auth/react";
@@ -14,7 +15,6 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
-  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 
@@ -70,8 +70,15 @@ export default function AdminLoginPage() {
 
       <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_440px]">
         <div className="hidden space-y-6 lg:block">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-lg shadow-slate-300/50 dark:border-indigo-500/20 dark:bg-slate-900 dark:text-indigo-300 dark:shadow-black/20">
-            <Sparkles className="h-4 w-4" />
+          <div className="inline-flex items-center gap-3 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-lg shadow-slate-300/50 dark:border-indigo-500/20 dark:bg-slate-900 dark:text-indigo-300 dark:shadow-black/20">
+            <Image
+              src="/logo/logo-250.png"
+              alt="Alumni Network"
+              width={28}
+              height={28}
+              priority
+              className="object-contain"
+            />
             Admin Secure Access
           </div>
 
@@ -106,8 +113,17 @@ export default function AdminLoginPage() {
             </Link>
 
             <div className="text-center">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] bg-slate-950 text-white shadow-xl shadow-slate-900/20 dark:bg-white dark:text-slate-950">
-                <ShieldCheck className="h-10 w-10" />
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-xl shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+                <div className="relative h-14 w-14 overflow-hidden rounded-2xl">
+                  <Image
+                    src="/logo/logo-250.png"
+                    alt="Alumni Network"
+                    fill
+                    priority
+                    sizes="56px"
+                    className="object-contain"
+                  />
+                </div>
               </div>
 
               <h1 className="mt-5 text-3xl font-black">Admin Login</h1>
