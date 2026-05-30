@@ -64,6 +64,7 @@ export const authOptions: NextAuthOptions = {
 
         const valid = await bcrypt.compare(password, user.password);
         if (!valid) return null;
+
         if (user.isBlocked) return null;
 
         const lang = user.languagePreference === "mm" ? "mm" : "en";
@@ -77,7 +78,7 @@ export const authOptions: NextAuthOptions = {
               lang === "mm"
                 ? "Alumni Network ဝင်ရောက်မှု အသိပေးချက်"
                 : "Alumni Network Login Alert",
-            html: loginTemplate(user.name, lang, {
+            html: loginTemplate(user.name || "User", lang, {
               email: user.email,
               date: info.date,
               time: info.time,
@@ -91,7 +92,7 @@ export const authOptions: NextAuthOptions = {
 
         return {
           id: user._id.toString(),
-          name: user.name,
+          name: user.name || "",
           email: user.email,
           image:
             user.image && !String(user.image).startsWith("data:")
@@ -108,29 +109,37 @@ export const authOptions: NextAuthOptions = {
       await connectDB();
 
       if (account?.provider === "google" && user.email) {
+        const email = user.email.trim().toLowerCase();
         const info = getRequestInfo();
 
-        let dbUser: any = await User.findOne({ email: user.email });
+        let dbUser: any = await User.findOne({ email });
 
         if (!dbUser) {
           dbUser = await User.create({
-            name: user.name || user.email.split("@")[0],
-            email: user.email,
-            image: user.image || "",
+            name: user.name || email.split("@")[0],
+            email,
+            image:
+              user.image && !String(user.image).startsWith("data:")
+                ? user.image
+                : "",
             bio: "",
             role: "user",
             languagePreference: "en",
             themePreference: "light",
             personalContact: {},
             professionalContact: {},
+            contactInfo: {},
             socialLinks: {},
+            experiences: [],
+            skills: [],
+            projects: [],
           });
 
           try {
             await sendMail({
               to: dbUser.email,
               subject: "Welcome to Alumni Network",
-              html: registerSuccessTemplate(dbUser.name, "en", {
+              html: registerSuccessTemplate(dbUser.name || "User", "en", {
                 email: dbUser.email,
                 date: info.date,
                 time: info.time,
@@ -146,6 +155,11 @@ export const authOptions: NextAuthOptions = {
 
           const lang = dbUser.languagePreference === "mm" ? "mm" : "en";
 
+          if (user.image && !String(user.image).startsWith("data:")) {
+            dbUser.image = user.image;
+            await dbUser.save();
+          }
+
           try {
             await sendMail({
               to: dbUser.email,
@@ -153,7 +167,7 @@ export const authOptions: NextAuthOptions = {
                 lang === "mm"
                   ? "Google ဖြင့် ဝင်ရောက်မှု အသိပေးချက်"
                   : "Google Login Alert",
-              html: googleLoginTemplate(dbUser.name, lang, {
+              html: googleLoginTemplate(dbUser.name || "User", lang, {
                 email: dbUser.email,
                 date: info.date,
                 time: info.time,
@@ -165,6 +179,9 @@ export const authOptions: NextAuthOptions = {
             console.error("Google login email failed:", error);
           }
         }
+
+        user.id = dbUser._id.toString();
+        (user as any).role = dbUser.role || "user";
       }
 
       return true;
@@ -172,21 +189,23 @@ export const authOptions: NextAuthOptions = {
 
     async jwt({ token, user }) {
       if (user) {
-        token.id = (user as any).id;
-        token.role = (user as any).role || "user";
+        token.id = (user as any).id || token.id;
+        token.role = (user as any).role || token.role || "user";
       }
 
-      if (!token.id && token.email) {
+      if ((!token.id || !token.role) && token.email) {
         await connectDB();
 
         const dbUser: any = await User.findOne({
-          email: token.email,
-        }).select("_id role");
+          email: String(token.email).trim().toLowerCase(),
+        }).select("_id role isBlocked");
 
-        if (dbUser) {
-          token.id = dbUser._id.toString();
-          token.role = dbUser.role || "user";
+        if (!dbUser || dbUser.isBlocked) {
+          return {};
         }
+
+        token.id = dbUser._id.toString();
+        token.role = dbUser.role || "user";
       }
 
       return token;
@@ -195,7 +214,7 @@ export const authOptions: NextAuthOptions = {
     async session({ session, token }) {
       if (session.user) {
         (session.user as any).id = token.id as string;
-        (session.user as any).role = token.role as string;
+        (session.user as any).role = (token.role as string) || "user";
       }
 
       return session;
@@ -213,8 +232,5 @@ export const handlers = {
   GET: handler,
   POST: handler,
 };
-
-export const signIn = undefined as any;
-export const signOut = undefined as any;
 
 export default handler;

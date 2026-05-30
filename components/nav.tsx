@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Newspaper,
   Search,
+  Settings,
   UserCircle,
   Users,
   X,
@@ -35,6 +36,7 @@ const navText = {
     login: "Login",
     logout: "Logout",
     profile: "Profile",
+    settings: "Settings",
     pleaseWait: "Please wait...",
     search: "Search",
     notifications: "Notifications",
@@ -51,6 +53,7 @@ const navText = {
     login: "ဝင်မည်",
     logout: "ထွက်မည်",
     profile: "ပရိုဖိုင်",
+    settings: "ဆက်တင်",
     pleaseWait: "ခဏစောင့်ပါ...",
     search: "ရှာမည်",
     notifications: "အသိပေးချက်များ",
@@ -68,11 +71,7 @@ export default function Nav() {
   const { lang, setLang } = useI18n();
 
   const router = useRouter();
-  const pathname = usePathname();
-
-  if (pathname.startsWith("/admin")) {
-    return null;
-  }
+  const pathname = usePathname() || "";
 
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -80,6 +79,8 @@ export default function Nav() {
 
   const currentLang = lang === "mm" ? "mm" : "en";
   const t = navText[currentLang];
+
+  const hideNav = pathname.startsWith("/admin");
 
   const showPageSearch =
     pathname.startsWith("/feeds") ||
@@ -102,17 +103,20 @@ export default function Nav() {
       return;
     }
 
+    let mounted = true;
+
     async function loadMe() {
       try {
         const res = await fetch("/api/me", { cache: "no-store" });
         if (!res.ok) return;
 
         const user = await res.json();
+        if (!mounted) return;
 
         setMe({
-          _id: user._id,
-          name: user.name,
-          image: user.image,
+          _id: user?._id,
+          name: user?.name,
+          image: user?.image,
         });
       } catch (error) {
         console.error("Load current user failed:", error);
@@ -120,6 +124,10 @@ export default function Nav() {
     }
 
     loadMe();
+
+    return () => {
+      mounted = false;
+    };
   }, [data?.user]);
 
   useEffect(() => {
@@ -150,6 +158,10 @@ export default function Nav() {
     } finally {
       await signOut({ callbackUrl: "/login" });
     }
+  }
+
+  if (hideNav) {
+    return null;
   }
 
   return (
@@ -236,23 +248,33 @@ export default function Nav() {
             </button>
 
             {data?.user && (
-              <Link
-                href={profileHref}
-                title={t.profile}
-                className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white text-[#008B8B] shadow-md transition hover:scale-105"
-              >
-                {me?.image || data.user.image ? (
-                  <Image
-                    src={me?.image || data.user.image || "/avatar.png"}
-                    alt={me?.name || data.user.name || t.profile}
-                    width={40}
-                    height={40}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <UserCircle size={26} />
-                )}
-              </Link>
+              <>
+                <Link
+                  href={profileHref}
+                  title={t.profile}
+                  className="hidden h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white text-[#008B8B] shadow-md transition hover:scale-105 sm:flex"
+                >
+                  {me?.image || data.user.image ? (
+                    <Image
+                      src={me?.image || data.user.image || "/avatar.png"}
+                      alt={me?.name || data.user.name || t.profile}
+                      width={40}
+                      height={40}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <UserCircle size={26} />
+                  )}
+                </Link>
+
+                <Link
+                  href="/settings"
+                  title={t.settings}
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md active:scale-95"
+                >
+                  <Settings size={19} />
+                </Link>
+              </>
             )}
 
             {data?.user ? (
@@ -341,6 +363,15 @@ export default function Nav() {
               >
                 <UserCircle size={20} />
                 {t.profile}
+              </Link>
+
+              <Link
+                href="/settings"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+              >
+                <Settings size={20} />
+                {t.settings}
               </Link>
 
               <button

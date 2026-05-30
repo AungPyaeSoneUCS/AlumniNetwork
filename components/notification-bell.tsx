@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCheck, X } from "lucide-react";
+import { Bell, CheckCheck, Trash2, X } from "lucide-react";
 
 import { getPusherClient } from "@/lib/pusher-client";
 
@@ -23,6 +23,7 @@ export default function NotificationBell({ userId }: { userId?: string }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function loadNotifications() {
     try {
@@ -49,6 +50,31 @@ export default function NotificationBell({ userId }: { userId?: string }) {
     await fetch("/api/notifications", {
       method: "PATCH",
     });
+  }
+
+  async function deleteNotification(id: string, wasUnread: boolean) {
+    try {
+      setDeletingId(id);
+
+      setItems((prev) => prev.filter((item) => item._id !== id));
+
+      if (wasUnread) {
+        setUnreadCount((count) => Math.max(0, count - 1));
+      }
+
+      const res = await fetch(`/api/notifications/${id}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) {
+        await loadNotifications();
+      }
+    } catch (error) {
+      console.error("Delete notification failed:", error);
+      await loadNotifications();
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   function toggleDropdown() {
@@ -96,7 +122,6 @@ export default function NotificationBell({ userId }: { userId?: string }) {
     if (!userId) return;
 
     const pusher = getPusherClient();
-
     if (!pusher) return;
 
     const channelName = `notifications-${userId}`;
@@ -189,34 +214,53 @@ export default function NotificationBell({ userId }: { userId?: string }) {
                 </div>
               ) : (
                 items.map((item) => (
-                  <Link
+                  <div
                     key={item._id}
-                    href={item.link || "/messages"}
-                    onClick={() => setOpen(false)}
-                    className="group block rounded-2xl px-4 py-3 transition hover:bg-[#F8FFFF]"
+                    className="group relative rounded-2xl transition hover:bg-[#F8FFFF]"
                   >
-                    <div className="flex gap-3">
-                      <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EFFFFF] text-[#008B8B]">
-                        <Bell size={16} />
+                    <Link
+                      href={item.link || "/messages"}
+                      onClick={() => setOpen(false)}
+                      className="block px-4 py-3 pr-12"
+                    >
+                      <div className="flex gap-3">
+                        <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EFFFFF] text-[#008B8B]">
+                          <Bell size={16} />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-1 text-sm font-black text-slate-900">
+                            {item.title || "Notification"}
+                          </p>
+
+                          <p className="mt-1 line-clamp-2 text-xs font-bold leading-5 text-slate-500">
+                            {item.body || "You have a new notification."}
+                          </p>
+
+                          {!item.read && (
+                            <span className="mt-2 inline-flex rounded-full bg-red-50 px-2 py-1 text-[10px] font-black text-red-500">
+                              New
+                            </span>
+                          )}
+                        </div>
                       </div>
+                    </Link>
 
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-1 text-sm font-black text-slate-900">
-                          {item.title || "Notification"}
-                        </p>
-
-                        <p className="mt-1 line-clamp-2 text-xs font-bold leading-5 text-slate-500">
-                          {item.body || "You have a new notification."}
-                        </p>
-
-                        {!item.read && (
-                          <span className="mt-2 inline-flex rounded-full bg-red-50 px-2 py-1 text-[10px] font-black text-red-500">
-                            New
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        deleteNotification(item._id, !item.read);
+                      }}
+                      disabled={deletingId === item._id}
+                      title="Delete notification"
+                      aria-label="Delete notification"
+                      className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-500 opacity-100 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 sm:opacity-0 sm:group-hover:opacity-100"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
                 ))
               )}
             </div>

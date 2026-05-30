@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import * as XLSX from "xlsx";
 import {
+  Check,
   CheckCircle2,
   Database,
   Download,
@@ -15,6 +16,7 @@ import {
   Plus,
   Printer,
   Search,
+  Trash2,
   Upload,
   XCircle,
 } from "lucide-react";
@@ -26,6 +28,7 @@ type Student = {
   studentId: string;
   name: string;
   createdAt: string;
+  approved?: boolean;
 };
 
 type Lang = "en" | "mm";
@@ -41,7 +44,6 @@ const text = {
     exportData: "Export Data",
     printData: "Print",
     importExcel: "Import Excel",
-
     addStudent: "Add Student",
     manualAdd: "Manual register data add.",
     studentNumber: "University Register Number",
@@ -49,20 +51,23 @@ const text = {
     adding: "Adding...",
     addRegisterData: "Add Register Data",
     prefixPreview: "Student ID will be saved as",
-
-    approvedData: "Approved Register Data",
+    approvedData: "Register Data",
     searchPlaceholder: "Search ID or name...",
     noData: "No data found",
     studentId: "Student ID",
     created: "Created",
     status: "Status",
     approved: "Approved",
+    notApproved: "Not Approved",
+    approve: "Approve",
+    delete: "Delete",
     actions: "Actions",
-
     loadFailed: "Failed to load data.",
     networkError: "Network error.",
     somethingWrong: "Something went wrong.",
     added: "Register data added.",
+    deleted: "Register data deleted.",
+    approvedMessage: "Register data approved.",
     importFailed: "Import failed.",
     importSuccess: "Excel imported successfully.",
     invalidExcel: "Invalid Excel file.",
@@ -70,9 +75,7 @@ const text = {
     next: "Next",
     showing: "Showing",
     of: "of",
-    page: "Page",
   },
-
   mm: {
     title: "မှတ်ပုံတင်ဒေတာ",
     subtitle: `Excel import/export ပြုလုပ်နိုင်သည်။ Student ID prefix သည် ${PREFIX} ဖြစ်သည်။`,
@@ -80,7 +83,6 @@ const text = {
     exportData: "ဒေတာ Export",
     printData: "Print",
     importExcel: "Excel Import",
-
     addStudent: "ကျောင်းသား ထည့်ရန်",
     manualAdd: "Register data ကို manually ထည့်နိုင်သည်။",
     studentNumber: "တက္ကသိုလ်မှတ်ပုံတင်အမှတ်",
@@ -88,20 +90,23 @@ const text = {
     adding: "ထည့်နေသည်...",
     addRegisterData: "Register Data ထည့်မည်",
     prefixPreview: "Student ID ကို ဒီလို သိမ်းပါမည်",
-
-    approvedData: "အတည်ပြုပြီး Register Data",
+    approvedData: "Register Data",
     searchPlaceholder: "ID သို့မဟုတ် အမည်ဖြင့် ရှာရန်...",
     noData: "ဒေတာ မတွေ့ပါ",
     studentId: "Student ID",
     created: "ဖန်တီးသည့်နေ့",
     status: "အခြေအနေ",
     approved: "အတည်ပြုပြီး",
+    notApproved: "မအတည်ပြုရသေး",
+    approve: "အတည်ပြုမည်",
+    delete: "ဖျက်မည်",
     actions: "လုပ်ဆောင်ချက်",
-
     loadFailed: "ဒေတာ load မအောင်မြင်ပါ။",
     networkError: "Network error ဖြစ်နေသည်။",
     somethingWrong: "တစ်ခုခုမှားနေသည်။",
     added: "Register data ထည့်ပြီးပါပြီ။",
+    deleted: "Register data ဖျက်ပြီးပါပြီ။",
+    approvedMessage: "Register data အတည်ပြုပြီးပါပြီ။",
     importFailed: "Import မအောင်မြင်ပါ။",
     importSuccess: "Excel import အောင်မြင်ပါသည်။",
     invalidExcel: "Excel file မှားနေသည်။",
@@ -109,7 +114,6 @@ const text = {
     next: "နောက်သို့",
     showing: "ပြနေသည်",
     of: "ထဲမှ",
-    page: "စာမျက်နှာ",
   },
 };
 
@@ -119,7 +123,6 @@ function cleanText(value: any) {
 
 function formatDate(date: string) {
   if (!date) return "N/A";
-
   const parsed = new Date(date);
   if (Number.isNaN(parsed.getTime())) return "N/A";
 
@@ -151,7 +154,7 @@ function exportHtml(students: Student[], t: typeof text.en) {
           <td>${escapeHtml(student.studentId)}</td>
           <td>${escapeHtml(student.name)}</td>
           <td>${escapeHtml(formatDate(student.createdAt))}</td>
-          <td>${escapeHtml(t.approved)}</td>
+          <td>${escapeHtml(student.approved === false ? t.notApproved : t.approved)}</td>
         </tr>`
     )
     .join("");
@@ -167,7 +170,6 @@ function exportHtml(students: Student[], t: typeof text.en) {
     table{width:100%;border-collapse:collapse}
     th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
     th{background:#f1f5f9;font-weight:700}
-    tr:nth-child(even){background:#f8fafc}
   </style>
 </head>
 <body>
@@ -189,24 +191,21 @@ function exportHtml(students: Student[], t: typeof text.en) {
 
 function getPagination(currentPage: number, totalPages: number) {
   const pages: Array<number | "dots"> = [];
-
   if (totalPages <= 7) {
     for (let i = 1; i <= totalPages; i += 1) pages.push(i);
     return pages;
   }
 
   pages.push(1);
-
   if (currentPage > 4) pages.push("dots");
 
   const start = Math.max(2, currentPage - 1);
   const end = Math.min(totalPages - 1, currentPage + 1);
-
   for (let i = start; i <= end; i += 1) pages.push(i);
 
   if (currentPage < totalPages - 3) pages.push("dots");
-
   pages.push(totalPages);
+
   return pages;
 }
 
@@ -226,6 +225,7 @@ export default function RegisterUserDataAddPage() {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [importing, setImporting] = useState(false);
+  const [actionId, setActionId] = useState("");
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -291,13 +291,8 @@ export default function RegisterUserDataAddPage() {
     try {
       const res = await fetch("/api/admin/register-users", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          number: number.trim(),
-          name: name.trim(),
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ number: number.trim(), name: name.trim() }),
       });
 
       const data = await res.json();
@@ -318,21 +313,70 @@ export default function RegisterUserDataAddPage() {
     }
   }
 
+  async function approveStudent(id: string) {
+    if (!confirm("Approve this register data?")) return;
+
+    setActionId(id);
+    setError("");
+    setMessage("");
+
+    try {
+      const res = await fetch(`/api/admin/register-users/${id}`, {
+        method: "PATCH",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || t.somethingWrong);
+        return;
+      }
+
+      setMessage(data.message || t.approvedMessage);
+      await loadStudents();
+    } catch {
+      setError(t.networkError);
+    } finally {
+      setActionId("");
+    }
+  }
+
+  async function deleteStudent(id: string) {
+    if (!confirm("Delete this register data?")) return;
+
+    setActionId(id);
+    setError("");
+    setMessage("");
+
+    try {
+      const res = await fetch(`/api/admin/register-users/${id}`, {
+        method: "DELETE",
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || t.somethingWrong);
+        return;
+      }
+
+      setMessage(data.message || t.deleted);
+      await loadStudents();
+    } catch {
+      setError(t.networkError);
+    } finally {
+      setActionId("");
+    }
+  }
+
   function exportTemplate() {
     const rows = [
-      {
-        studentNumber: "2532",
-        name: "AungPyaeSone",
-      },
-      {
-        studentNumber: "2533",
-        name: "Yamin",
-      },
+      { studentNumber: "2532", name: "AungPyaeSone" },
+      { studentNumber: "2533", name: "Yamin" },
     ];
 
     const sheet = XLSX.utils.json_to_sheet(rows);
     const book = XLSX.utils.book_new();
-
     XLSX.utils.book_append_sheet(book, sheet, "RegisterDataTemplate");
     XLSX.writeFile(book, "register-data-template.xlsx");
   }
@@ -342,12 +386,12 @@ export default function RegisterUserDataAddPage() {
       studentNumber: getStudentNumber(student.studentId),
       studentId: student.studentId,
       name: student.name,
+      approved: student.approved === false ? t.notApproved : t.approved,
       createdAt: student.createdAt,
     }));
 
     const sheet = XLSX.utils.json_to_sheet(rows);
     const book = XLSX.utils.book_new();
-
     XLSX.utils.book_append_sheet(book, sheet, "RegisterData");
     XLSX.writeFile(book, "register-data.xlsx");
   }
@@ -391,12 +435,8 @@ export default function RegisterUserDataAddPage() {
 
       const res = await fetch("/api/admin/register-users", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          students: studentsToImport,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ students: studentsToImport }),
       });
 
       const data = await res.json();
@@ -412,10 +452,7 @@ export default function RegisterUserDataAddPage() {
       setError(t.invalidExcel);
     } finally {
       setImporting(false);
-
-      if (fileRef.current) {
-        fileRef.current.value = "";
-      }
+      if (fileRef.current) fileRef.current.value = "";
     }
   }
 
@@ -544,13 +581,13 @@ export default function RegisterUserDataAddPage() {
                   <div>
                     <h2 className="text-xl font-black">{t.approvedData}</h2>
                     <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
-                      {t.showing} {showingStart}-{showingEnd} {t.of} {filteredStudents.length}
+                      {t.showing} {showingStart}-{showingEnd} {t.of}{" "}
+                      {filteredStudents.length}
                     </p>
                   </div>
 
                   <div className="relative w-full xl:w-[320px]">
                     <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
                     <input
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
@@ -572,13 +609,14 @@ export default function RegisterUserDataAddPage() {
                 ) : (
                   <>
                     <div className="hidden overflow-x-auto lg:block">
-                      <table className="min-w-[720px] text-left text-sm">
+                      <table className="min-w-[820px] text-left text-sm">
                         <thead className="bg-slate-50 dark:bg-slate-950">
                           <tr className="text-xs uppercase tracking-widest text-slate-400">
                             <TableHead>{t.studentId}</TableHead>
                             <TableHead>{t.name}</TableHead>
                             <TableHead>{t.created}</TableHead>
                             <TableHead>{t.status}</TableHead>
+                            <TableHead>{t.actions}</TableHead>
                           </tr>
                         </thead>
 
@@ -591,17 +629,41 @@ export default function RegisterUserDataAddPage() {
                               <td className="px-5 py-4 font-black text-slate-900 dark:text-white">
                                 {student.studentId}
                               </td>
-
                               <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
                                 {student.name}
                               </td>
-
                               <td className="px-5 py-4 font-semibold text-slate-500 dark:text-slate-400">
                                 {formatDate(student.createdAt)}
                               </td>
-
                               <td className="px-5 py-4">
-                                <ApprovedBadge text={t.approved} />
+                                <StatusBadge
+                                  approved={student.approved !== false}
+                                  approvedText={t.approved}
+                                  notApprovedText={t.notApproved}
+                                />
+                              </td>
+                              <td className="px-5 py-4">
+                                <div className="flex items-center gap-2">
+                                  {student.approved === false && (
+                                    <ActionSmallButton
+                                      color="green"
+                                      disabled={actionId === student._id}
+                                      onClick={() => approveStudent(student._id)}
+                                    >
+                                      <Check className="h-4 w-4" />
+                                      {t.approve}
+                                    </ActionSmallButton>
+                                  )}
+
+                                  <ActionSmallButton
+                                    color="red"
+                                    disabled={actionId === student._id}
+                                    onClick={() => deleteStudent(student._id)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                    {t.delete}
+                                  </ActionSmallButton>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -625,12 +687,38 @@ export default function RegisterUserDataAddPage() {
                               </p>
                             </div>
 
-                            <ApprovedBadge text={t.approved} />
+                            <StatusBadge
+                              approved={student.approved !== false}
+                              approvedText={t.approved}
+                              notApprovedText={t.notApproved}
+                            />
                           </div>
 
                           <p className="mt-3 text-xs font-bold text-slate-400">
                             {t.created}: {formatDate(student.createdAt)}
                           </p>
+
+                          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                            {student.approved === false && (
+                              <ActionSmallButton
+                                color="green"
+                                disabled={actionId === student._id}
+                                onClick={() => approveStudent(student._id)}
+                              >
+                                <Check className="h-4 w-4" />
+                                {t.approve}
+                              </ActionSmallButton>
+                            )}
+
+                            <ActionSmallButton
+                              color="red"
+                              disabled={actionId === student._id}
+                              onClick={() => deleteStudent(student._id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              {t.delete}
+                            </ActionSmallButton>
+                          </div>
                         </article>
                       ))}
                     </div>
@@ -678,13 +766,35 @@ function ActionButton({
   );
 }
 
-function Field({
-  label,
+function ActionSmallButton({
   children,
+  onClick,
+  disabled,
+  color,
 }: {
-  label: string;
   children: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  color: "red" | "green";
 }) {
+  const className =
+    color === "red"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-emerald-500 hover:bg-emerald-600";
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black text-white transition disabled:opacity-60 ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
       <label className="mb-2 block text-sm font-black text-slate-700 dark:text-slate-200">
@@ -706,11 +816,7 @@ function Alert({ type, text }: { type: "success" | "error"; text: string }) {
           : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
       }`}
     >
-      {success ? (
-        <CheckCircle2 className="h-5 w-5" />
-      ) : (
-        <XCircle className="h-5 w-5" />
-      )}
+      {success ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
       {text}
     </div>
   );
@@ -720,11 +826,25 @@ function TableHead({ children }: { children: React.ReactNode }) {
   return <th className="px-5 py-4 font-black">{children}</th>;
 }
 
-function ApprovedBadge({ text }: { text: string }) {
+function StatusBadge({
+  approved,
+  approvedText,
+  notApprovedText,
+}: {
+  approved: boolean;
+  approvedText: string;
+  notApprovedText: string;
+}) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-black text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+    <span
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-black ${
+        approved
+          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+          : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+      }`}
+    >
       <CheckCircle2 className="h-4 w-4" />
-      {text}
+      {approved ? approvedText : notApprovedText}
     </span>
   );
 }
