@@ -1,4 +1,4 @@
-// file: app/admin/login/page.tsx
+// file: app/admin/register/page.tsx
 
 "use client";
 
@@ -7,7 +7,6 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn, signOut } from "next-auth/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,47 +14,56 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
-  Sparkles,
+  User,
 } from "lucide-react";
 
-export default function AdminLoginPage() {
+export default function AdminRegisterPage() {
   const router = useRouter();
 
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (loading) return;
+
+    setError("");
+    setMessage("");
+
+    if (password !== confirm) {
+      setError("Passwords do not match.");
+      return;
+    }
 
     setLoading(true);
-    setError("");
 
     try {
-      const result = await signIn("credentials", {
-        email: email.trim().toLowerCase(),
-        password,
-        redirect: false,
+      const res = await fetch("/api/admin/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+        }),
       });
 
-      if (result?.error) {
-        setError("Invalid admin email or password.");
-        return;
-      }
-
-      const res = await fetch("/api/admin/me", { cache: "no-store" });
+      const data = await res.json();
 
       if (!res.ok) {
-        await signOut({ redirect: false });
-        setError("Admin access only.");
+        setError(data.error || "Admin register failed.");
         return;
       }
 
-      router.push("/admin/dashboard");
-      router.refresh();
+      setMessage("Admin account created successfully.");
+      setTimeout(() => router.push("/admin/login"), 800);
     } catch {
       setError("Something went wrong.");
     } finally {
@@ -65,12 +73,12 @@ export default function AdminLoginPage() {
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#eef2f7] px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 lg:px-8">
-      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-indigo-400/30 blur-3xl dark:bg-indigo-500/20" />
-      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-sky-400/30 blur-3xl dark:bg-sky-500/20" />
+      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-indigo-400/30 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-sky-400/30 blur-3xl" />
 
-      <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_440px]">
+      <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_460px]">
         <div className="hidden space-y-6 lg:block">
-          <div className="inline-flex items-center gap-3 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-lg shadow-slate-300/50 dark:border-indigo-500/20 dark:bg-slate-900 dark:text-indigo-300 dark:shadow-black/20">
+          <div className="inline-flex items-center gap-3 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-lg">
             <Image
               src="/logo/logo-250.png"
               alt="Alumni Network"
@@ -79,41 +87,31 @@ export default function AdminLoginPage() {
               priority
               className="object-contain"
             />
-            Admin Secure Access
+            Temporary Admin Setup
           </div>
 
-          <h1 className="max-w-3xl text-6xl font-black leading-tight tracking-tight">
-            Welcome back to{" "}
-            <span className="text-indigo-600 dark:text-indigo-300">
-              Alumni Network
-            </span>
-            .
+          <h1 className="max-w-3xl text-6xl font-black leading-tight">
+            Create temporary admin account.
           </h1>
 
-          <p className="max-w-2xl text-lg font-semibold leading-8 text-slate-500 dark:text-slate-400">
-            Sign in to manage users, analytics, posts, jobs, and register data
-            from one clean admin dashboard.
+          <p className="max-w-2xl text-lg font-semibold leading-8 text-slate-500">
+            Use this page only during development or first setup. After creating
+            admin account, remove or protect this page.
           </p>
-
-          <div className="grid max-w-2xl gap-3 sm:grid-cols-3">
-            <InfoCard title="Secure" text="Admin only" />
-            <InfoCard title="Fast" text="Clean control" />
-            <InfoCard title="Responsive" text="Mobile ready" />
-          </div>
         </div>
 
         <div className="w-full">
-          <div className="rounded-[36px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 sm:p-6">
+          <div className="rounded-[36px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
             <Link
-              href="/admin"
-              className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-2 text-sm font-black text-slate-600 transition hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+              href="/admin/login"
+              className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-2 text-sm font-black text-slate-600 transition hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back
+              Back Login
             </Link>
 
             <div className="text-center">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-xl shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-xl">
                 <div className="relative h-14 w-14 overflow-hidden rounded-2xl">
                   <Image
                     src="/logo/logo-250.png"
@@ -126,13 +124,22 @@ export default function AdminLoginPage() {
                 </div>
               </div>
 
-              <h1 className="mt-5 text-3xl font-black">Admin Login</h1>
+              <h1 className="mt-5 text-3xl font-black">Admin Register</h1>
               <p className="mt-2 text-sm font-bold text-slate-400">
-                Secure access to admin dashboard
+                Temporary admin account creation
               </p>
             </div>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              <InputField
+                label="Admin Name"
+                type="text"
+                value={name}
+                onChange={setName}
+                placeholder="Enter admin name"
+                icon={<User className="h-5 w-5" />}
+              />
+
               <InputField
                 label="Admin Email"
                 type="email"
@@ -143,27 +150,46 @@ export default function AdminLoginPage() {
               />
 
               <PasswordField
+                label="Password"
                 value={password}
                 onChange={setPassword}
                 show={showPassword}
                 setShow={setShowPassword}
               />
 
+              <PasswordField
+                label="Confirm Password"
+                value={confirm}
+                onChange={setConfirm}
+                show={showPassword}
+                setShow={setShowPassword}
+              />
+
               {error && (
-                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600">
                   {error}
+                </div>
+              )}
+
+              {message && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-600">
+                  {message}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={loading || !email.trim() || !password}
-                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 text-sm font-black text-white shadow-xl shadow-slate-900/20 transition hover:-translate-y-0.5 hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
+                disabled={
+                  loading ||
+                  !name.trim() ||
+                  !email.trim() ||
+                  !password ||
+                  !confirm
+                }
+                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 text-sm font-black text-white shadow-xl transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? "Checking admin..." : "Login as Admin"}
-                {!loading && (
-                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-                )}
+                {loading ? "Creating admin..." : "Create Admin"}
+                {!loading && <ArrowRight className="h-4 w-4" />}
               </button>
             </form>
 
@@ -194,22 +220,18 @@ function InputField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
-        {label}
-      </label>
-
-      <div className="group relative">
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-600">
+      <label className="block text-sm font-black text-slate-700">{label}</label>
+      <div className="relative">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
           {icon}
         </div>
-
         <input
           type={type}
           required
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
         />
       </div>
     </div>
@@ -217,11 +239,13 @@ function InputField({
 }
 
 function PasswordField({
+  label,
   value,
   onChange,
   show,
   setShow,
 }: {
+  label: string;
   value: string;
   onChange: (value: string) => void;
   show: boolean;
@@ -229,39 +253,28 @@ function PasswordField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
-        Password
-      </label>
+      <label className="block text-sm font-black text-slate-700">{label}</label>
 
-      <div className="group relative">
-        <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-600" />
+      <div className="relative">
+        <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
 
         <input
           type={show ? "text" : "password"}
           required
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Enter admin password"
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+          placeholder={label}
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
         />
 
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
         >
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
-    </div>
-  );
-}
-
-function InfoCard({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
-      <p className="font-black">{title}</p>
-      <p className="mt-1 text-sm font-bold text-slate-400">{text}</p>
     </div>
   );
 }

@@ -10,11 +10,12 @@ import { useRouter } from "next/navigation";
 import { signIn, signOut } from "next-auth/react";
 import {
   ArrowLeft,
+  ArrowRight,
   Eye,
   EyeOff,
   LockKeyhole,
   Mail,
-  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 
 export default function AdminLoginPage() {
@@ -45,9 +46,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      const res = await fetch("/api/admin/me", {
-        cache: "no-store",
-      });
+      const res = await fetch("/api/admin/me", { cache: "no-store" });
 
       if (!res.ok) {
         await signOut({ redirect: false });
@@ -57,8 +56,7 @@ export default function AdminLoginPage() {
 
       router.push("/admin/dashboard");
       router.refresh();
-    } catch (error) {
-      console.error("Admin login failed:", error);
+    } catch {
       setError("Something went wrong.");
     } finally {
       setLoading(false);
@@ -66,80 +64,115 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#94EFEE] px-4 py-10">
-      <GradientBackground />
+    <main className="relative min-h-screen overflow-hidden bg-[#eef2f7] px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 lg:px-8">
+      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-indigo-400/30 blur-3xl dark:bg-indigo-500/20" />
+      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-sky-400/30 blur-3xl dark:bg-sky-500/20" />
 
-      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-[2.2rem] border border-white/60 bg-white/80 shadow-2xl backdrop-blur-2xl">
-        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B]" />
-
-        <div className="p-6 sm:p-8">
-          <Link
-            href="/"
-            className="mb-6 inline-flex items-center gap-2 rounded-2xl border border-[#25C9C8]/20 bg-white/70 px-4 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white"
-          >
-            <ArrowLeft size={18} />
-            Back
-          </Link>
-
-          <div className="text-center">
-            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[2rem] bg-gradient-to-br from-[#00BFC4] to-[#008B8B] shadow-2xl">
-              <div className="relative h-14 w-14 overflow-hidden rounded-2xl bg-white">
-                <Image
-                  src="/logo/logo-250.png"
-                  alt="Admin"
-                  fill
-                  sizes="56px"
-                  className="object-cover"
-                  priority
-                />
-              </div>
-            </div>
-
-            <div className="mt-6 flex items-center justify-center gap-2">
-              <ShieldCheck className="h-6 w-6 text-[#008B8B]" />
-              <h1 className="text-3xl font-black tracking-tight text-slate-900">
-                Admin Login
-              </h1>
-            </div>
-
-            <p className="mt-3 text-sm font-bold leading-6 text-slate-500">
-              Secure access to Alumni Network dashboard
-            </p>
+      <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_440px]">
+        <div className="hidden space-y-6 lg:block">
+          <div className="inline-flex items-center gap-3 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-lg shadow-slate-300/50 dark:border-indigo-500/20 dark:bg-slate-900 dark:text-indigo-300 dark:shadow-black/20">
+            <Image
+              src="/logo/logo-250.png"
+              alt="Alumni Network"
+              width={28}
+              height={28}
+              priority
+              className="object-contain"
+            />
+            Admin Secure Access
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-            <InputField
-              label="Admin Email"
-              type="email"
-              value={email}
-              onChange={setEmail}
-              placeholder="Enter admin email"
-              icon={<Mail size={20} />}
-            />
+          <h1 className="max-w-3xl text-6xl font-black leading-tight tracking-tight">
+            Welcome back to{" "}
+            <span className="text-indigo-600 dark:text-indigo-300">
+              Alumni Network
+            </span>
+            .
+          </h1>
 
-            <PasswordField
-              value={password}
-              onChange={setPassword}
-              show={showPassword}
-              setShow={setShowPassword}
-            />
+          <p className="max-w-2xl text-lg font-semibold leading-8 text-slate-500 dark:text-slate-400">
+            Sign in to manage users, analytics, posts, jobs, and register data
+            from one clean admin dashboard.
+          </p>
 
-            {error && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-700 shadow-sm">
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading || !email.trim() || !password}
-              className="flex h-14 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B] text-sm font-black tracking-wide text-white shadow-xl transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Checking admin..." : "Login as Admin"}
-            </button>
-          </form>
+          <div className="grid max-w-2xl gap-3 sm:grid-cols-3">
+            <InfoCard title="Secure" text="Admin only" />
+            <InfoCard title="Fast" text="Clean control" />
+            <InfoCard title="Responsive" text="Mobile ready" />
+          </div>
         </div>
-      </div>
+
+        <div className="w-full">
+          <div className="rounded-[36px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 sm:p-6">
+            <Link
+              href="/admin"
+              className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-2 text-sm font-black text-slate-600 transition hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </Link>
+
+            <div className="text-center">
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-xl shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+                <div className="relative h-14 w-14 overflow-hidden rounded-2xl">
+                  <Image
+                    src="/logo/logo-250.png"
+                    alt="Alumni Network"
+                    fill
+                    priority
+                    sizes="56px"
+                    className="object-contain"
+                  />
+                </div>
+              </div>
+
+              <h1 className="mt-5 text-3xl font-black">Admin Login</h1>
+              <p className="mt-2 text-sm font-bold text-slate-400">
+                Secure access to admin dashboard
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              <InputField
+                label="Admin Email"
+                type="email"
+                value={email}
+                onChange={setEmail}
+                placeholder="Enter admin email"
+                icon={<Mail className="h-5 w-5" />}
+              />
+
+              <PasswordField
+                value={password}
+                onChange={setPassword}
+                show={showPassword}
+                setShow={setShowPassword}
+              />
+
+              {error && (
+                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || !email.trim() || !password}
+                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 text-sm font-black text-white shadow-xl shadow-slate-900/20 transition hover:-translate-y-0.5 hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
+              >
+                {loading ? "Checking admin..." : "Login as Admin"}
+                {!loading && (
+                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                )}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-xs font-bold text-slate-400">
+              © {new Date().getFullYear()} Alumni Network
+            </p>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }
@@ -161,10 +194,12 @@ function InputField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700">{label}</label>
+      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+        {label}
+      </label>
 
       <div className="group relative">
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-600">
           {icon}
         </div>
 
@@ -174,7 +209,7 @@ function InputField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-12 py-3.5 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
         />
       </div>
     </div>
@@ -194,12 +229,12 @@ function PasswordField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700">
+      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
         Password
       </label>
 
       <div className="group relative">
-        <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]" />
+        <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-600" />
 
         <input
           type={show ? "text" : "password"}
@@ -207,13 +242,13 @@ function PasswordField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Enter admin password"
-          className="w-full rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
         />
 
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 transition hover:bg-[#94EFEE]/60 hover:text-[#008B8B]"
+          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
         >
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
@@ -222,13 +257,11 @@ function PasswordField({
   );
 }
 
-function GradientBackground() {
+function InfoCard({ title, text }: { title: string; text: string }) {
   return (
-    <>
-      <div className="absolute inset-0 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 h-96 w-96 rounded-full bg-white/40 blur-3xl" />
-      <div className="absolute bottom-0 right-0 h-[30rem] w-[30rem] rounded-full bg-[#25C9C8]/40 blur-3xl" />
-      <div className="absolute left-1/2 top-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/20 blur-3xl" />
-    </>
+    <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+      <p className="font-black">{title}</p>
+      <p className="mt-1 text-sm font-bold text-slate-400">{text}</p>
+    </div>
   );
 }
