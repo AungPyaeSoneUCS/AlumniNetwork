@@ -4,21 +4,22 @@ import type React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Briefcase,
+  BriefcaseBusiness,
   Download,
   FileSpreadsheet,
   FileText,
-  LayoutDashboard,
-  LogOut,
-  Newspaper,
+  Filter,
+  GraduationCap,
+  LineChart,
   Printer,
-  ShieldCheck,
+  TrendingUp,
   Users,
 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
+import AdminSidebar from "@/components/admin/admin-sidebar";
 
 type GraphItem = {
   label: string;
@@ -45,30 +46,28 @@ type Lang = "en" | "mm";
 
 const text = {
   en: {
-    admin: "Admin",
-    alumniPanel: "Alumni Panel",
-    dashboard: "Dashboard",
-    usersAnalytics: "Users Analytics",
-    manageUsers: "Manage Users",
-    jobs: "Jobs",
-    posts: "Posts",
-    registerData: "Register Data",
-    logout: "Logout",
-    english: "English",
-    myanmar: "Myanmar",
+    pageTitle: "Users Analytics",
+    pageSubtitle:
+      "Analyze alumni by graduated year, salary range, position, and employment status.",
+    totalUsers: "Total Users",
+    degreeTypes: "Degree Types",
+    jobProfiles: "Job Profiles",
+    yearGroups: "Year Groups",
 
     graduatedYearCount: "Graduated Year Count",
     salaryRangeByPosition: "Salary Range by Position",
     graduateJobStatus: "Graduate Students Job Status",
     subtitleYear: "Only normal users are counted. Admin accounts are excluded.",
     subtitleSalary: "Salary range is split into min and max vertical bars.",
-    subtitleJob: "Shows graduates who have jobs or do not have jobs within selected years.",
+    subtitleJob:
+      "Shows graduates who have jobs or do not have jobs within selected years.",
 
     anyDegree: "Any Degree",
     anyExperience: "Any Experience",
     startYear: "Start Year",
     endYear: "End Year",
     apply: "Apply",
+    reset: "Reset",
 
     count: "Count",
     graduatedYear: "Graduated Year",
@@ -85,36 +84,37 @@ const text = {
     noSalary: "No salary and position data found.",
     noJob: "No employment data found.",
 
-    excel: "Excel",
-    word: "Word",
-    pdf: "PDF",
     export: "Export",
+    exportExcel: "Excel (.csv)",
+    exportWord: "Word (.doc)",
+    exportWeb: "Web / Print (.html)",
+    print: "Print",
+    unknown: "Unknown",
   },
   mm: {
-    admin: "အက်မင်",
-    alumniPanel: "Alumni Panel",
-    dashboard: "Dashboard",
-    usersAnalytics: "Users Analytics",
-    manageUsers: "Manage Users",
-    jobs: "Jobs",
-    posts: "Posts",
-    registerData: "Register Data",
-    logout: "Logout",
-    english: "English",
-    myanmar: "မြန်မာ",
+    pageTitle: "အသုံးပြုသူ စာရင်းဇယား",
+    pageSubtitle:
+      "Alumni များကို ဘွဲ့ရခုနှစ်၊ လစာ၊ ရာထူးနှင့် အလုပ်အကိုင်အခြေအနေအလိုက် စစ်ဆေးနိုင်သည်။",
+    totalUsers: "User စုစုပေါင်း",
+    degreeTypes: "Degree အမျိုးအစား",
+    jobProfiles: "အလုပ် Profile",
+    yearGroups: "ခုနှစ် အုပ်စု",
 
     graduatedYearCount: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
     salaryRangeByPosition: "ရာထူးအလိုက် လစာအပိုင်းအခြား",
     graduateJobStatus: "ဘွဲ့ရကျောင်းသားများ အလုပ်အကိုင် အခြေအနေ",
     subtitleYear: "Admin မဟုတ်သော user များကိုသာ ထည့်တွက်ထားသည်။",
-    subtitleSalary: "အနိမ့်ဆုံးလစာနှင့် အမြင့်ဆုံးလစာကို graph ဖြင့် ပြထားသည်။",
-    subtitleJob: "ရွေးချယ်ထားသော ခုနှစ်အတွင်း အလုပ်ရှိ / အလုပ်မရှိ အခြေအနေကို ပြသည်။",
+    subtitleSalary:
+      "အနိမ့်ဆုံးလစာနှင့် အမြင့်ဆုံးလစာကို vertical graph ဖြင့် ပြထားသည်။",
+    subtitleJob:
+      "ရွေးချယ်ထားသော ခုနှစ်အတွင်း အလုပ်ရှိ / အလုပ်မရှိ အခြေအနေကို ပြသည်။",
 
     anyDegree: "Degree အားလုံး",
     anyExperience: "Experience အားလုံး",
     startYear: "စတင်ခုနှစ်",
     endYear: "ဆုံးခုနှစ်",
     apply: "ရှာမည်",
+    reset: "ပြန်ရှင်းမည်",
 
     count: "အရေအတွက်",
     graduatedYear: "ဘွဲ့ရခုနှစ်",
@@ -131,10 +131,12 @@ const text = {
     noSalary: "လစာနှင့် ရာထူးဒေတာ မတွေ့ပါ။",
     noJob: "အလုပ်အကိုင်ဒေတာ မတွေ့ပါ။",
 
-    excel: "Excel",
-    word: "Word",
-    pdf: "PDF",
     export: "Export",
+    exportExcel: "Excel (.csv)",
+    exportWord: "Word (.doc)",
+    exportWeb: "Web / Print (.html)",
+    print: "Print",
+    unknown: "Unknown",
   },
 };
 
@@ -194,12 +196,27 @@ function parseSalaryRange(value: any): { minSalary: number; maxSalary: number } 
       .filter((num) => Number.isFinite(num) && num > 0) || [];
 
   if (numbers.length === 0) return { minSalary: 0, maxSalary: 0 };
-  if (numbers.length === 1) return { minSalary: numbers[0], maxSalary: numbers[0] };
+  if (numbers.length === 1) {
+    return { minSalary: numbers[0], maxSalary: numbers[0] };
+  }
 
   return {
     minSalary: Math.min(...numbers),
     maxSalary: Math.max(...numbers),
   };
+}
+
+function escapeHtml(value: any) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function csvCell(value: any) {
+  return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
 function csvDataUrl(
@@ -249,16 +266,11 @@ function csvDataUrl(
     ];
   }
 
-  const csv = rows
-    .map((row) =>
-      row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
-    )
-    .join("\n");
-
-  return `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
+  const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+  return `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csv}`)}`;
 }
 
-function wordDataUrl(
+function exportTableHtml(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
   title: string,
   t: typeof text.en
@@ -267,42 +279,89 @@ function wordDataUrl(
   let rows = "";
 
   if (items.length > 0 && "position" in items[0]) {
-    head = `<tr><th>${t.position}</th><th>Min Salary</th><th>Max Salary</th></tr>`;
+    head = `<tr><th>${escapeHtml(t.position)}</th><th>Min Salary</th><th>Max Salary</th></tr>`;
     rows = (items as SalaryItem[])
       .map(
         (item) =>
-          `<tr><td>${item.position}</td><td>${item.minSalary}</td><td>${item.maxSalary}</td></tr>`
+          `<tr><td>${escapeHtml(item.position)}</td><td>${escapeHtml(
+            item.minSalary
+          )}</td><td>${escapeHtml(item.maxSalary)}</td></tr>`
       )
       .join("");
   } else if (items.length > 0 && "employedPercent" in items[0]) {
-    head = `<tr><th>${t.graduatedYear}</th><th>${t.totalGraduate}</th><th>${t.employed}</th><th>${t.unemployed}</th><th>Total Count</th><th>Employed Count</th><th>Unemployed Count</th></tr>`;
+    head = `<tr><th>${escapeHtml(t.graduatedYear)}</th><th>${escapeHtml(
+      t.totalGraduate
+    )}</th><th>${escapeHtml(t.employed)}</th><th>${escapeHtml(
+      t.unemployed
+    )}</th><th>Total Count</th><th>Employed Count</th><th>Unemployed Count</th></tr>`;
     rows = (items as EmploymentItem[])
       .map(
         (item) =>
-          `<tr><td>${item.year}</td><td>${item.totalPercent}%</td><td>${item.employedPercent}%</td><td>${item.unemployedPercent}%</td><td>${item.totalCount}</td><td>${item.employedCount}</td><td>${item.unemployedCount}</td></tr>`
+          `<tr><td>${escapeHtml(item.year)}</td><td>${escapeHtml(
+            `${item.totalPercent}%`
+          )}</td><td>${escapeHtml(`${item.employedPercent}%`)}</td><td>${escapeHtml(
+            `${item.unemployedPercent}%`
+          )}</td><td>${escapeHtml(item.totalCount)}</td><td>${escapeHtml(
+            item.employedCount
+          )}</td><td>${escapeHtml(item.unemployedCount)}</td></tr>`
       )
       .join("");
   } else {
-    head = `<tr><th>${t.graduatedYear}</th><th>${t.count}</th></tr>`;
+    head = `<tr><th>${escapeHtml(t.graduatedYear)}</th><th>${escapeHtml(
+      t.count
+    )}</th></tr>`;
     rows = (items as GraphItem[])
-      .map((item) => `<tr><td>${item.label}</td><td>${item.value}</td></tr>`)
+      .map(
+        (item) =>
+          `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(
+            item.value
+          )}</td></tr>`
+      )
       .join("");
   }
 
-  const html = `
-    <html>
-      <head><meta charset="utf-8" /></head>
-      <body>
-        <h1>${title}</h1>
-        <table border="1" cellspacing="0" cellpadding="8">
-          ${head}
-          ${rows}
-        </table>
-      </body>
-    </html>
-  `;
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}
+    h1{font-size:24px;margin:0 0 18px}
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
+    th{background:#f1f5f9;font-weight:700}
+    tr:nth-child(even){background:#f8fafc}
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(title)}</h1>
+  <table>
+    <thead>${head}</thead>
+    <tbody>${rows}</tbody>
+  </table>
+</body>
+</html>`;
+}
 
-  return `data:application/msword;charset=utf-8,${encodeURIComponent(html)}`;
+function wordDataUrl(
+  items: GraphItem[] | SalaryItem[] | EmploymentItem[],
+  title: string,
+  t: typeof text.en
+) {
+  return `data:application/msword;charset=utf-8,${encodeURIComponent(
+    exportTableHtml(items, title, t)
+  )}`;
+}
+
+function webDataUrl(
+  items: GraphItem[] | SalaryItem[] | EmploymentItem[],
+  title: string,
+  t: typeof text.en
+) {
+  return `data:text/html;charset=utf-8,${encodeURIComponent(
+    exportTableHtml(items, title, t)
+  )}`;
 }
 
 export default async function AdminUsersPage({
@@ -360,7 +419,11 @@ export default async function AdminUsersPage({
   ).sort((a, b) => a.localeCompare(b));
 
   const yearOptions = Array.from(
-    new Set(users.map((user) => getGraduatedYear(user)).filter((year) => year !== "Unknown"))
+    new Set(
+      users
+        .map((user) => getGraduatedYear(user))
+        .filter((year) => year !== "Unknown")
+    )
   ).sort((a, b) => Number(a) - Number(b));
 
   const degreeGraphUsers = selectedDegree
@@ -390,7 +453,8 @@ export default async function AdminUsersPage({
 
     user.experiences.forEach((exp: any) => {
       const position =
-        cleanText(exp?.position || exp?.title || exp?.employmentType) || "Unknown";
+        cleanText(exp?.position || exp?.title || exp?.employmentType) ||
+        "Unknown";
 
       const { minSalary, maxSalary } = parseSalaryRange(exp?.salary);
 
@@ -446,7 +510,9 @@ export default async function AdminUsersPage({
 
   const employmentItems: EmploymentItem[] = Array.from(jobMap.entries())
     .map(([year, data]) => {
-      const employedPercent = Math.round((data.employed / Math.max(data.total, 1)) * 100);
+      const employedPercent = Math.round(
+        (data.employed / Math.max(data.total, 1)) * 100
+      );
       const unemployedPercent = 100 - employedPercent;
 
       return {
@@ -461,6 +527,7 @@ export default async function AdminUsersPage({
     })
     .sort((a, b) => Number(a.year) - Number(b.year));
 
+  const usersWithJobs = users.filter(hasJob).length;
   const yearTitle = selectedDegree
     ? `${selectedDegree} ${t.graduatedYearCount}`
     : t.graduatedYearCount;
@@ -473,189 +540,226 @@ export default async function AdminUsersPage({
 
   return (
     <main className="min-h-screen bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
-      <div className="grid min-h-screen lg:grid-cols-[280px_1fr]">
-        <aside className="hidden border-r border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:flex lg:flex-col lg:justify-between">
-          <div>
-            <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
-                  <ShieldCheck className="h-6 w-6" />
-                </div>
+      <div className="flex min-h-screen">
+        <AdminSidebar active="users" lang={lang} />
 
+        <section className="min-w-0 flex-1 p-4 pt-20 sm:p-6 sm:pt-20 lg:p-8">
+          <div className="mx-auto max-w-[1600px] space-y-5">
+            <div className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
+              <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-widest text-white/70">
-                    {t.admin}
+                  <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+                    <LineChart className="h-4 w-4" />
+                    Analytics
+                  </div>
+
+                  <h1 className="mt-3 text-2xl font-black sm:text-3xl">
+                    {t.pageTitle}
+                  </h1>
+
+                  <p className="mt-1 max-w-3xl text-sm font-semibold text-slate-400">
+                    {t.pageSubtitle}
                   </p>
-                  <h1 className="text-2xl font-black">{t.alumniPanel}</h1>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 rounded-[26px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-4">
+                  <StatPill
+                    icon={<Users />}
+                    label={t.totalUsers}
+                    value={users.length}
+                  />
+                  <StatPill
+                    icon={<GraduationCap />}
+                    label={t.degreeTypes}
+                    value={degreeOptions.length}
+                  />
+                  <StatPill
+                    icon={<BriefcaseBusiness />}
+                    label={t.jobProfiles}
+                    value={usersWithJobs}
+                  />
+                  <StatPill
+                    icon={<TrendingUp />}
+                    label={t.yearGroups}
+                    value={yearOptions.length}
+                  />
                 </div>
               </div>
             </div>
 
-            <nav className="mt-7 space-y-3">
-              <SideLink href="/admin/dashboard" icon={<LayoutDashboard />} text={t.dashboard} />
-              <SideLink href={`/admin/users?lang=${lang}`} icon={<Users />} text={t.usersAnalytics} active />
-              <SideLink href="/admin/manage-users" icon={<Users />} text={t.manageUsers} />
-              <SideLink href="/admin/jobs" icon={<Briefcase />} text={t.jobs} />
-              <SideLink href="/admin/posts" icon={<Newspaper />} text={t.posts} />
-              <SideLink href="/admin/register-users" icon={<FileSpreadsheet />} text={t.registerData} />
-            </nav>
-
-            <div className="mt-6 rounded-[22px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
-              <div className="grid grid-cols-2 gap-2">
-                <Link
-                  href="/admin/users?lang=en"
-                  className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
-                    lang === "en"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
-                  }`}
-                >
-                  {t.english}
-                </Link>
-
-                <Link
-                  href="/admin/users?lang=mm"
-                  className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
-                    lang === "mm"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-500 hover:bg-white dark:hover:bg-slate-900"
-                  }`}
-                >
-                  {t.myanmar}
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          <Link
-            href="/api/auth/signout"
-            className="flex items-center gap-3 rounded-[22px] border border-red-200 bg-red-50 px-5 py-4 text-sm font-black text-red-500 transition hover:bg-red-500 hover:text-white dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300"
-          >
-            <LogOut className="h-5 w-5" />
-            {t.logout}
-          </Link>
-        </aside>
-
-        <section className="p-4 sm:p-6 lg:p-8">
-          <div className="grid gap-5 xl:grid-cols-2">
-            <VerticalGraphCard
-              title={yearTitle}
-              subtitle={t.subtitleYear}
-              items={graduatedYearGraph}
-              barClassName="bg-gradient-to-t from-indigo-600 via-violet-500 to-fuchsia-400"
-              emptyText={t.noYear}
-              axisY={t.count}
-              axisX={t.graduatedYear}
-              excelHref={csvDataUrl(graduatedYearGraph, yearTitle, t)}
-              wordHref={wordDataUrl(graduatedYearGraph, yearTitle, t)}
-              pdfTitle={yearTitle}
-              t={t}
-              selectBox={
-                <form className="flex items-center gap-2">
-                  <input type="hidden" name="lang" value={lang} />
-                  <select
-                    name="degree"
-                    defaultValue={selectedDegree}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950"
-                  >
-                    <option value="">{t.anyDegree}</option>
-                    {degreeOptions.map((degree) => (
-                      <option key={degree} value={degree}>
-                        {degree}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button className="rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white hover:bg-indigo-700">
-                    {t.apply}
-                  </button>
-                </form>
-              }
-            />
-
-            <SalaryGraphCard
-              title={salaryTitle}
-              subtitle={t.subtitleSalary}
-              items={salaryItems}
-              emptyText={t.noSalary}
-              excelHref={csvDataUrl(salaryItems, salaryTitle, t)}
-              wordHref={wordDataUrl(salaryItems, salaryTitle, t)}
-              pdfTitle={salaryTitle}
-              t={t}
-              selectBox={
-                <form className="flex items-center gap-2">
-                  <input type="hidden" name="lang" value={lang} />
-                  <select
-                    name="experience"
-                    defaultValue={selectedExperience}
-                    className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950"
-                  >
-                    <option value="">{t.anyExperience}</option>
-                    {experienceOptions.map((position) => (
-                      <option key={position} value={position}>
-                        {position}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button className="rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black text-white hover:bg-emerald-700">
-                    {t.apply}
-                  </button>
-                </form>
-              }
-            />
-
-            <div className="xl:col-span-2">
-              <EmploymentGraphCard
-                title={jobTitle}
-                subtitle={t.subtitleJob}
-                items={employmentItems}
-                emptyText={t.noJob}
-                excelHref={csvDataUrl(employmentItems, jobTitle, t)}
-                wordHref={wordDataUrl(employmentItems, jobTitle, t)}
-                pdfTitle={jobTitle}
+            <div className="grid gap-5 xl:grid-cols-2">
+              <VerticalGraphCard
+                title={yearTitle}
+                subtitle={t.subtitleYear}
+                items={graduatedYearGraph}
+                barClassName="bg-gradient-to-t from-indigo-600 via-violet-500 to-fuchsia-400"
+                emptyText={t.noYear}
+                axisY={t.count}
+                axisX={t.graduatedYear}
+                excelHref={csvDataUrl(graduatedYearGraph, yearTitle, t)}
+                wordHref={wordDataUrl(graduatedYearGraph, yearTitle, t)}
+                webHref={webDataUrl(graduatedYearGraph, yearTitle, t)}
+                fileTitle={yearTitle}
                 t={t}
                 selectBox={
-                  <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                  <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
                     <input type="hidden" name="lang" value={lang} />
 
                     <select
-                      name="jobStartYear"
-                      defaultValue={selectedJobStartYear}
-                      className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950"
+                      name="degree"
+                      defaultValue={selectedDegree}
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
                     >
-                      <option value="">{t.startYear}</option>
-                      {yearOptions.map((year) => (
-                        <option key={year} value={year}>
-                          {year}
+                      <option value="">{t.anyDegree}</option>
+                      {degreeOptions.map((degree) => (
+                        <option key={degree} value={degree}>
+                          {degree}
                         </option>
                       ))}
                     </select>
 
-                    <select
-                      name="jobEndYear"
-                      defaultValue={selectedJobEndYear}
-                      className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950"
-                    >
-                      <option value="">{t.endYear}</option>
-                      {yearOptions.map((year) => (
-                        <option key={year} value={year}>
-                          {year}
-                        </option>
-                      ))}
-                    </select>
-
-                    <button className="rounded-2xl bg-sky-600 px-5 py-3 text-sm font-black text-white hover:bg-sky-700">
+                    <button className="rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-700">
                       {t.apply}
                     </button>
+
+                    <Link
+                      href={`/admin/users?lang=${lang}`}
+                      className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      {t.reset}
+                    </Link>
                   </form>
                 }
               />
+
+              <SalaryGraphCard
+                title={salaryTitle}
+                subtitle={t.subtitleSalary}
+                items={salaryItems}
+                emptyText={t.noSalary}
+                excelHref={csvDataUrl(salaryItems, salaryTitle, t)}
+                wordHref={wordDataUrl(salaryItems, salaryTitle, t)}
+                webHref={webDataUrl(salaryItems, salaryTitle, t)}
+                fileTitle={salaryTitle}
+                t={t}
+                selectBox={
+                  <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+                    <input type="hidden" name="lang" value={lang} />
+
+                    <select
+                      name="experience"
+                      defaultValue={selectedExperience}
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-emerald-500 dark:border-slate-800 dark:bg-slate-950"
+                    >
+                      <option value="">{t.anyExperience}</option>
+                      {experienceOptions.map((position) => (
+                        <option key={position} value={position}>
+                          {position}
+                        </option>
+                      ))}
+                    </select>
+
+                    <button className="rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black text-white transition hover:bg-emerald-700">
+                      {t.apply}
+                    </button>
+
+                    <Link
+                      href={`/admin/users?lang=${lang}`}
+                      className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      {t.reset}
+                    </Link>
+                  </form>
+                }
+              />
+
+              <div className="xl:col-span-2">
+                <EmploymentGraphCard
+                  title={jobTitle}
+                  subtitle={t.subtitleJob}
+                  items={employmentItems}
+                  emptyText={t.noJob}
+                  excelHref={csvDataUrl(employmentItems, jobTitle, t)}
+                  wordHref={wordDataUrl(employmentItems, jobTitle, t)}
+                  webHref={webDataUrl(employmentItems, jobTitle, t)}
+                  fileTitle={jobTitle}
+                  t={t}
+                  selectBox={
+                    <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+                      <input type="hidden" name="lang" value={lang} />
+
+                      <select
+                        name="jobStartYear"
+                        defaultValue={selectedJobStartYear}
+                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-sky-500 dark:border-slate-800 dark:bg-slate-950"
+                      >
+                        <option value="">{t.startYear}</option>
+                        {yearOptions.map((year) => (
+                          <option key={year} value={year}>
+                            {year}
+                          </option>
+                        ))}
+                      </select>
+
+                      <select
+                        name="jobEndYear"
+                        defaultValue={selectedJobEndYear}
+                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-sky-500 dark:border-slate-800 dark:bg-slate-950"
+                      >
+                        <option value="">{t.endYear}</option>
+                        {yearOptions.map((year) => (
+                          <option key={year} value={year}>
+                            {year}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button className="rounded-2xl bg-sky-600 px-5 py-3 text-sm font-black text-white transition hover:bg-sky-700">
+                        {t.apply}
+                      </button>
+
+                      <Link
+                        href={`/admin/users?lang=${lang}`}
+                        className="rounded-2xl bg-slate-100 px-5 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        {t.reset}
+                      </Link>
+                    </form>
+                  }
+                />
+              </div>
             </div>
           </div>
         </section>
       </div>
     </main>
+  );
+}
+
+function StatPill({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+}) {
+  return (
+    <div className="rounded-[22px] bg-white p-3 shadow-sm dark:bg-slate-900">
+      <div className="flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 [&_svg]:h-5 [&_svg]:w-5">
+          {icon}
+        </div>
+
+        <div className="min-w-0">
+          <p className="truncate text-[10px] font-black uppercase tracking-widest text-slate-400">
+            {label}
+          </p>
+          <p className="text-xl font-black">{value.toLocaleString()}</p>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -668,7 +772,8 @@ function VerticalGraphCard({
   selectBox,
   excelHref,
   wordHref,
-  pdfTitle,
+  webHref,
+  fileTitle,
   axisY,
   axisX,
   t,
@@ -681,7 +786,8 @@ function VerticalGraphCard({
   selectBox: React.ReactNode;
   excelHref: string;
   wordHref: string;
-  pdfTitle: string;
+  webHref: string;
+  fileTitle: string;
   axisY: string;
   axisX: string;
   t: typeof text.en;
@@ -689,25 +795,40 @@ function VerticalGraphCard({
   const maxValue = Math.max(...items.map((item) => item.value), 1);
 
   return (
-    <section className="rounded-[30px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-5">
-      <GraphHeader title={title} subtitle={subtitle} selectBox={selectBox} excelHref={excelHref} wordHref={wordHref} pdfTitle={pdfTitle} t={t} />
+    <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+      <GraphHeader
+        title={title}
+        subtitle={subtitle}
+        selectBox={selectBox}
+        excelHref={excelHref}
+        wordHref={wordHref}
+        webHref={webHref}
+        fileTitle={fileTitle}
+        t={t}
+      />
 
       {items.length === 0 ? (
         <EmptyGraph text={emptyText} />
       ) : (
-        <div className="overflow-x-auto">
-          <div className="relative min-w-[500px]">
-            <p className="absolute left-0 top-24 -rotate-90 text-[9px] font-black text-slate-500 dark:text-slate-400">
+        <div className="overflow-x-auto px-4 pb-5 sm:px-5">
+          <div className="relative min-w-[540px] rounded-[28px] bg-slate-50 p-4 dark:bg-slate-950">
+            <p className="absolute left-2 top-28 -rotate-90 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
               {axisY}
             </p>
 
-            <div className="ml-7 flex h-[300px] items-end gap-3 border-b-4 border-l-4 border-red-500 pb-7 pl-4 dark:border-red-400">
+            <div className="ml-8 flex h-[330px] items-end gap-3 border-b-4 border-l-4 border-slate-900 pb-8 pl-4 dark:border-slate-300">
               {items.map((item) => (
-                <VerticalBar key={item.label} label={item.label} value={item.value} max={maxValue} barClassName={barClassName} />
+                <VerticalBar
+                  key={item.label}
+                  label={item.label}
+                  value={item.value}
+                  max={maxValue}
+                  barClassName={barClassName}
+                />
               ))}
             </div>
 
-            <p className="mt-2 text-center text-[9px] font-black text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-center text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
               {axisX}
             </p>
           </div>
@@ -725,7 +846,8 @@ function SalaryGraphCard({
   selectBox,
   excelHref,
   wordHref,
-  pdfTitle,
+  webHref,
+  fileTitle,
   t,
 }: {
   title: string;
@@ -735,40 +857,71 @@ function SalaryGraphCard({
   selectBox: React.ReactNode;
   excelHref: string;
   wordHref: string;
-  pdfTitle: string;
+  webHref: string;
+  fileTitle: string;
   t: typeof text.en;
 }) {
   const maxValue = Math.max(...items.map((item) => item.maxSalary), 1);
 
   return (
-    <section className="rounded-[30px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-5">
-      <GraphHeader title={title} subtitle={subtitle} selectBox={selectBox} excelHref={excelHref} wordHref={wordHref} pdfTitle={pdfTitle} t={t} />
+    <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+      <GraphHeader
+        title={title}
+        subtitle={subtitle}
+        selectBox={selectBox}
+        excelHref={excelHref}
+        wordHref={wordHref}
+        webHref={webHref}
+        fileTitle={fileTitle}
+        t={t}
+      />
 
       {items.length === 0 ? (
         <EmptyGraph text={emptyText} />
       ) : (
-        <div className="overflow-x-auto">
-          <div className="relative min-w-[560px]">
-            <p className="absolute left-0 top-24 -rotate-90 text-[9px] font-black text-slate-500 dark:text-slate-400">
+        <div className="overflow-x-auto px-4 pb-5 sm:px-5">
+          <div className="relative min-w-[620px] rounded-[28px] bg-slate-50 p-4 dark:bg-slate-950">
+            <p className="absolute left-2 top-28 -rotate-90 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
               {t.salary}
             </p>
 
-            <div className="ml-7 flex h-[300px] items-end gap-4 border-b-4 border-l-4 border-red-500 pb-7 pl-4 dark:border-red-400">
+            <div className="mb-4 flex flex-wrap gap-4 pl-9 text-[11px] font-black text-slate-600 dark:text-slate-300">
+              <Legend color="bg-sky-500" label={t.min} />
+              <Legend color="bg-emerald-500" label={t.max} />
+            </div>
+
+            <div className="ml-8 flex h-[330px] items-end gap-4 border-b-4 border-l-4 border-slate-900 pb-8 pl-4 dark:border-slate-300">
               {items.map((item) => (
-                <div key={item.position} className="flex min-w-[78px] flex-1 flex-col items-center text-center">
-                  <div className="flex h-[225px] items-end gap-1.5">
-                    <SalaryBar value={item.minSalary} max={maxValue} label={t.min} className="bg-gradient-to-t from-sky-600 via-cyan-500 to-sky-300" />
-                    <SalaryBar value={item.maxSalary} max={maxValue} label={t.max} className="bg-gradient-to-t from-emerald-600 via-green-500 to-lime-300" />
+                <div
+                  key={item.position}
+                  className="flex min-w-[82px] flex-1 flex-col items-center text-center"
+                >
+                  <div className="flex h-[240px] items-end gap-2">
+                    <SalaryBar
+                      value={item.minSalary}
+                      max={maxValue}
+                      label={t.min}
+                      className="bg-gradient-to-t from-sky-600 via-cyan-500 to-sky-300"
+                    />
+                    <SalaryBar
+                      value={item.maxSalary}
+                      max={maxValue}
+                      label={t.max}
+                      className="bg-gradient-to-t from-emerald-600 via-green-500 to-lime-300"
+                    />
                   </div>
 
-                  <p title={item.position} className="mt-2 line-clamp-2 max-w-[80px] text-[9px] font-black leading-3 text-slate-600 dark:text-slate-300">
+                  <p
+                    title={item.position}
+                    className="mt-3 line-clamp-2 max-w-[90px] text-[10px] font-black leading-3 text-slate-600 dark:text-slate-300"
+                  >
                     {item.position}
                   </p>
                 </div>
               ))}
             </div>
 
-            <p className="mt-2 text-center text-[9px] font-black text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-center text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
               {t.position}
             </p>
           </div>
@@ -786,7 +939,8 @@ function EmploymentGraphCard({
   selectBox,
   excelHref,
   wordHref,
-  pdfTitle,
+  webHref,
+  fileTitle,
   t,
 }: {
   title: string;
@@ -796,35 +950,63 @@ function EmploymentGraphCard({
   selectBox: React.ReactNode;
   excelHref: string;
   wordHref: string;
-  pdfTitle: string;
+  webHref: string;
+  fileTitle: string;
   t: typeof text.en;
 }) {
   return (
-    <section className="rounded-[30px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-5">
-      <GraphHeader title={title} subtitle={subtitle} selectBox={selectBox} excelHref={excelHref} wordHref={wordHref} pdfTitle={pdfTitle} t={t} />
+    <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+      <GraphHeader
+        title={title}
+        subtitle={subtitle}
+        selectBox={selectBox}
+        excelHref={excelHref}
+        wordHref={wordHref}
+        webHref={webHref}
+        fileTitle={fileTitle}
+        t={t}
+      />
 
       {items.length === 0 ? (
         <EmptyGraph text={emptyText} />
       ) : (
-        <div className="overflow-x-auto">
-          <div className="relative min-w-[700px]">
-            <p className="absolute left-0 top-28 -rotate-90 text-[10px] font-black text-slate-500 dark:text-slate-400">
+        <div className="overflow-x-auto px-4 pb-5 sm:px-5">
+          <div className="relative min-w-[760px] rounded-[28px] bg-slate-50 p-4 dark:bg-slate-950">
+            <p className="absolute left-2 top-32 -rotate-90 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
               %
             </p>
 
-            <div className="mb-4 flex flex-wrap gap-4 pl-8 text-[11px] font-black text-slate-600 dark:text-slate-300">
+            <div className="mb-4 flex flex-wrap gap-4 pl-9 text-[11px] font-black text-slate-600 dark:text-slate-300">
               <Legend color="bg-sky-400" label={t.totalGraduate} />
               <Legend color="bg-emerald-500" label={t.employed} />
               <Legend color="bg-yellow-300" label={t.unemployed} />
             </div>
 
-            <div className="ml-7 flex h-[330px] items-end gap-10 border-b-4 border-l-4 border-slate-900 pb-8 pl-5 dark:border-slate-300">
+            <div className="ml-8 flex h-[350px] items-end gap-10 border-b-4 border-l-4 border-slate-900 pb-8 pl-5 dark:border-slate-300">
               {items.map((item) => (
-                <div key={item.year} className="flex min-w-[110px] flex-1 flex-col items-center text-center">
-                  <div className="flex h-[240px] items-end gap-2.5">
-                    <PercentBar value={item.totalPercent} count={item.totalCount} label={t.totalGraduate} className="bg-gradient-to-t from-sky-500 via-sky-300 to-white" />
-                    <PercentBar value={item.employedPercent} count={item.employedCount} label={t.employed} className="bg-gradient-to-t from-emerald-600 via-emerald-500 to-emerald-300" />
-                    <PercentBar value={item.unemployedPercent} count={item.unemployedCount} label={t.unemployed} className="bg-gradient-to-t from-yellow-400 via-yellow-300 to-yellow-100" />
+                <div
+                  key={item.year}
+                  className="flex min-w-[120px] flex-1 flex-col items-center text-center"
+                >
+                  <div className="flex h-[250px] items-end gap-2.5">
+                    <PercentBar
+                      value={item.totalPercent}
+                      count={item.totalCount}
+                      label={t.totalGraduate}
+                      className="bg-gradient-to-t from-sky-500 via-sky-300 to-white"
+                    />
+                    <PercentBar
+                      value={item.employedPercent}
+                      count={item.employedCount}
+                      label={t.employed}
+                      className="bg-gradient-to-t from-emerald-600 via-emerald-500 to-emerald-300"
+                    />
+                    <PercentBar
+                      value={item.unemployedPercent}
+                      count={item.unemployedCount}
+                      label={t.unemployed}
+                      className="bg-gradient-to-t from-yellow-400 via-yellow-300 to-yellow-100"
+                    />
                   </div>
 
                   <p className="mt-3 text-[12px] font-black text-slate-700 dark:text-slate-200">
@@ -834,7 +1016,7 @@ function EmploymentGraphCard({
               ))}
             </div>
 
-            <p className="mt-2 text-center text-[10px] font-black text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-center text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
               {t.graduatedYear}
             </p>
           </div>
@@ -850,7 +1032,8 @@ function GraphHeader({
   selectBox,
   excelHref,
   wordHref,
-  pdfTitle,
+  webHref,
+  fileTitle,
   t,
 }: {
   title: string;
@@ -858,40 +1041,108 @@ function GraphHeader({
   selectBox: React.ReactNode;
   excelHref: string;
   wordHref: string;
-  pdfTitle: string;
+  webHref: string;
+  fileTitle: string;
   t: typeof text.en;
 }) {
   return (
-    <div className="mb-4 space-y-3">
-      <div>
-        <h2 className="text-xl font-black">{title}</h2>
-        <p className="mt-1 text-xs font-semibold text-slate-400">{subtitle}</p>
+    <div className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 p-4 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 sm:p-5">
+      <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-start 2xl:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-xl font-black sm:text-2xl">{title}</h2>
+          <p className="mt-1 text-xs font-semibold text-slate-400">
+            {subtitle}
+          </p>
+        </div>
+
+        <ExportDropdown
+          excelHref={excelHref}
+          wordHref={wordHref}
+          webHref={webHref}
+          fileTitle={fileTitle}
+          t={t}
+        />
       </div>
 
-      {selectBox}
-
-      <div className="flex flex-wrap gap-2">
-        <a href={excelHref} download={`${pdfTitle}.csv`} className="inline-flex items-center gap-1.5 rounded-xl bg-green-600 px-3 py-2 text-[11px] font-black text-white hover:bg-green-700">
-          <FileSpreadsheet size={13} />
-          {t.excel}
-        </a>
-
-        <a href={wordHref} download={`${pdfTitle}.doc`} className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-[11px] font-black text-white hover:bg-blue-700">
-          <FileText size={13} />
-          {t.word}
-        </a>
-
-        <a href={wordHref} download={`${pdfTitle}.html`} className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3 py-2 text-[11px] font-black text-white hover:bg-red-700">
-          <Printer size={13} />
-          {t.pdf}
-        </a>
-
-        <a href={excelHref} download={`${pdfTitle}.csv`} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-[11px] font-black text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950">
-          <Download size={13} />
-          {t.export}
-        </a>
+      <div className="mt-4 rounded-[24px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+        <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400">
+          <Filter className="h-4 w-4" />
+          Filter
+        </div>
+        {selectBox}
       </div>
     </div>
+  );
+}
+
+function ExportDropdown({
+  excelHref,
+  wordHref,
+  webHref,
+  fileTitle,
+  t,
+}: {
+  excelHref: string;
+  wordHref: string;
+  webHref: string;
+  fileTitle: string;
+  t: typeof text.en;
+}) {
+  return (
+    <div className="group relative inline-flex self-start">
+      <button
+        type="button"
+        className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white shadow-lg shadow-slate-900/20 transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
+      >
+        <Download className="h-4 w-4" />
+        {t.export}
+        <span>▾</span>
+      </button>
+
+      <div className="invisible absolute right-0 top-full z-40 mt-2 w-60 translate-y-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-300/60 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
+        <ExportItem
+          href={excelHref}
+          fileName={`${fileTitle}.csv`}
+          icon={<FileSpreadsheet className="h-4 w-4" />}
+          text={t.exportExcel}
+        />
+        <ExportItem
+          href={wordHref}
+          fileName={`${fileTitle}.doc`}
+          icon={<FileText className="h-4 w-4" />}
+          text={t.exportWord}
+        />
+        <ExportItem
+          href={webHref}
+          fileName={`${fileTitle}.html`}
+          icon={<Printer className="h-4 w-4" />}
+          text={t.exportWeb}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ExportItem({
+  href,
+  fileName,
+  icon,
+  text,
+}: {
+  href: string;
+  fileName: string;
+  icon: React.ReactNode;
+  text: string;
+}) {
+  return (
+    <a
+      href={href}
+      download={fileName}
+      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-black text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+    >
+      {icon}
+      {text}
+    </a>
   );
 }
 
@@ -906,17 +1157,23 @@ function VerticalBar({
   max: number;
   barClassName: string;
 }) {
-  const height = Math.max((value / max) * 210, value === 0 ? 4 : 22);
+  const height = Math.max((value / max) * 230, value === 0 ? 4 : 28);
 
   return (
-    <div className="flex min-w-[48px] flex-1 flex-col items-center text-center">
-      <p className="mb-1 rounded-full bg-white px-1.5 py-0.5 text-[9px] font-black text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white">
+    <div className="flex min-w-[54px] flex-1 flex-col items-center text-center">
+      <p className="mb-2 rounded-full bg-white px-2 py-1 text-[10px] font-black text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white">
         {value.toLocaleString()}
       </p>
 
-      <div className={`w-full max-w-[54px] rounded-t-[18px] shadow-lg ${barClassName}`} style={{ height: `${height}px` }} />
+      <div
+        className={`w-full max-w-[58px] rounded-t-[24px] shadow-xl transition-all duration-300 hover:scale-105 ${barClassName}`}
+        style={{ height: `${height}px` }}
+      />
 
-      <p title={label} className="mt-2 line-clamp-2 max-w-[70px] text-[9px] font-black leading-3 text-slate-600 dark:text-slate-300">
+      <p
+        title={label}
+        className="mt-3 line-clamp-2 max-w-[78px] text-[10px] font-black leading-3 text-slate-600 dark:text-slate-300"
+      >
         {label}
       </p>
     </div>
@@ -934,7 +1191,7 @@ function SalaryBar({
   label: string;
   className: string;
 }) {
-  const height = Math.max((value / max) * 210, value === 0 ? 4 : 22);
+  const height = Math.max((value / max) * 225, value === 0 ? 4 : 28);
 
   return (
     <div className="flex flex-col items-center">
@@ -942,11 +1199,14 @@ function SalaryBar({
         {label}
       </p>
 
-      <p className="mb-1 text-[8px] font-black text-slate-800 dark:text-white">
+      <p className="mb-2 text-[9px] font-black text-slate-800 dark:text-white">
         {value.toLocaleString()}
       </p>
 
-      <div className={`w-6 rounded-t-xl shadow-lg ${className}`} style={{ height: `${height}px` }} />
+      <div
+        className={`w-7 rounded-t-[18px] shadow-xl transition-all duration-300 hover:scale-105 ${className}`}
+        style={{ height: `${height}px` }}
+      />
     </div>
   );
 }
@@ -962,17 +1222,23 @@ function PercentBar({
   label: string;
   className: string;
 }) {
-  const height = Math.max((value / 100) * 220, value === 0 ? 4 : 18);
+  const height = Math.max((value / 100) * 235, value === 0 ? 4 : 22);
 
   return (
     <div className="flex flex-col items-center">
-      <p className="mb-1 text-[9px] font-black text-slate-800 dark:text-white">
+      <p className="mb-2 text-[10px] font-black text-slate-800 dark:text-white">
         {value}%
       </p>
 
-      <div title={`${label}: ${value}% (${count})`} className={`w-8 rounded-t-xl shadow-xl ${className}`} style={{ height: `${height}px` }} />
+      <div
+        title={`${label}: ${value}% (${count})`}
+        className={`w-9 rounded-t-[18px] shadow-xl transition-all duration-300 hover:scale-105 ${className}`}
+        style={{ height: `${height}px` }}
+      />
 
-      <p className="mt-1 text-[8px] font-black text-slate-400">{count}</p>
+      <p className="mt-2 rounded-full bg-white px-2 py-0.5 text-[9px] font-black text-slate-500 shadow-sm dark:bg-slate-900 dark:text-slate-300">
+        {count}
+      </p>
     </div>
   );
 }
@@ -988,34 +1254,8 @@ function Legend({ color, label }: { color: string; label: string }) {
 
 function EmptyGraph({ text }: { text: string }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-5 text-center text-xs font-bold text-slate-400 dark:bg-slate-950">
+    <div className="m-4 rounded-[24px] bg-slate-50 p-10 text-center text-sm font-bold text-slate-400 dark:bg-slate-950 sm:m-5">
       {text}
     </div>
-  );
-}
-
-function SideLink({
-  href,
-  icon,
-  text,
-  active,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  text: string;
-  active?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`flex items-center gap-3 rounded-[22px] px-5 py-4 text-sm font-black transition ${
-        active
-          ? "bg-slate-950 text-white shadow-xl shadow-slate-900/20 dark:bg-white dark:text-slate-950"
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
-      }`}
-    >
-      <span className="[&_svg]:h-5 [&_svg]:w-5">{icon}</span>
-      {text}
-    </Link>
   );
 }
