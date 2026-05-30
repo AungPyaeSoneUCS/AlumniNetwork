@@ -578,21 +578,7 @@ export default async function AdminManageUsersPage({
             </label>
           </div>
 
-          <div className="rounded-[28px] bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-600 p-6 text-white shadow-xl">
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15">
-                <ShieldCheck className="h-6 w-6" />
-              </div>
-
-              <div>
-                <p className="text-xs font-black uppercase tracking-widest text-white/70">
-                  {t.admin}
-                </p>
-                <h1 className="text-2xl font-black">{t.alumniPanel}</h1>
-              </div>
-            </div>
-          </div>
-
+          
           <nav className="mt-7 space-y-3">
             <SideLink
               href="/admin/dashboard"
