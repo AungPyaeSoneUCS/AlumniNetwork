@@ -3,6 +3,7 @@
 "use client";
 
 import type React from "react";
+import { useEffect, useState } from "react";
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
 import { FaFacebookF } from "react-icons/fa6";
 
@@ -15,7 +16,6 @@ const text = {
     website: "Website",
     facebook: "Facebook",
   },
-
   mm: {
     phone: "ဖုန်း",
     location: "တည်နေရာ",
@@ -24,39 +24,79 @@ const text = {
   },
 };
 
-const phones = [
-  {
-    label: "044 22725",
-    href: "tel:+9504422725",
-  },
-  {
-    label: "09783543901",
-    href: "tel:+959783543901",
-  },
-];
+type ContactData = {
+  phone1: string;
+  phone2: string;
+  email: string;
+  address: string;
+  website: string;
+  facebookUrl: string;
+  facebookName: string;
+  mapUrl: string;
+};
+
+const defaultContact: ContactData = {
+  phone1: "044 22725",
+  phone2: "09783543901",
+  email: "cu.hinthada@gmail.com",
+  address:
+    "No.28, Kayin Kyaung Street, TarNgar Se (South) Quarter, Hinthada Township, Ayeyarwaddy Region, Myanmar. Postcode – 100601",
+  website: "ucsh.edu.mm",
+  facebookUrl: "https://www.facebook.com",
+  facebookName: "University of Computer Studies, Hinthada",
+  mapUrl:
+    "https://www.google.com/maps?q=University%20of%20Computer%20Studies%20Hinthada&output=embed",
+};
+
+function phoneHref(phone: string) {
+  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+}
+
+function websiteHref(website: string) {
+  if (!website) return "";
+  return website.startsWith("http") ? website : `https://${website}`;
+}
 
 export default function ContactPage() {
   const { lang } = useI18n();
+  const [contact, setContact] = useState<ContactData>(defaultContact);
 
   const currentLang = lang === "mm" ? "mm" : "en";
   const t = text[currentLang];
+
+  useEffect(() => {
+    async function loadContact() {
+      try {
+        const res = await fetch("/api/contact", { cache: "no-store" });
+        if (!res.ok) return;
+
+        const data = await res.json();
+
+        setContact({
+          phone1: data.phone1 || defaultContact.phone1,
+          phone2: data.phone2 || defaultContact.phone2,
+          email: data.email || defaultContact.email,
+          address: data.address || defaultContact.address,
+          website: data.website || defaultContact.website,
+          facebookUrl: data.facebookUrl || defaultContact.facebookUrl,
+          facebookName: data.facebookName || defaultContact.facebookName,
+          mapUrl: data.mapUrl || defaultContact.mapUrl,
+        });
+      } catch (error) {
+        console.error("Load contact failed:", error);
+      }
+    }
+
+    loadContact();
+  }, []);
+
+  const phones = [contact.phone1, contact.phone2].filter(Boolean);
 
   return (
     <section className="mm relative min-h-screen overflow-hidden bg-[#F1FFFF] px-3 py-4 text-slate-950 sm:px-4 sm:py-6 lg:py-8">
       <GradientBackground />
 
-      <style>{`
-        @keyframes contactFadeUp {
-          from { opacity: 0; transform: translateY(18px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        .contact-animate {
-          animation: contactFadeUp 0.45s ease-out both;
-        }
-      `}</style>
-
-      <div className="contact-animate relative z-10 mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch">
+      <div className="relative z-10 mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch">
         <div className="rounded-[1.25rem] border border-white/70 bg-white/90 p-3 shadow-xl backdrop-blur-xl sm:rounded-[1.75rem] sm:p-4 lg:p-5">
           <div className="space-y-3">
             <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 shadow-sm sm:p-4">
@@ -73,12 +113,12 @@ export default function ContactPage() {
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
                     {phones.map((phone) => (
                       <a
-                        key={phone.href}
-                        href={phone.href}
+                        key={phone}
+                        href={phoneHref(phone)}
                         className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-2.5 text-xs font-black text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:text-sm"
                       >
                         <Phone size={15} />
-                        {phone.label}
+                        {phone}
                       </a>
                     ))}
                   </div>
@@ -89,28 +129,28 @@ export default function ContactPage() {
             <InfoCard
               icon={<Mail size={18} />}
               label="Email"
-              value="cu.hinthada@gmail.com"
-              href="mailto:cu.hinthada@gmail.com"
+              value={contact.email}
+              href={`mailto:${contact.email}`}
             />
 
             <InfoCard
               icon={<MapPin size={18} />}
               label={t.location}
-              value="No.28, Kayin Kyaung Street, TarNgar Se (South) Quarter, Hinthada Township, Ayeyarwaddy Region, Myanmar. Postcode – 100601"
+              value={contact.address}
             />
 
             <InfoCard
               icon={<Globe size={18} />}
               label={t.website}
-              value="ucsh.edu.mm"
-              href="https://ucsh.edu.mm"
+              value={contact.website}
+              href={websiteHref(contact.website)}
             />
 
             <InfoCard
               icon={<FaFacebookF size={16} />}
               label={t.facebook}
-              value="University of Computer Studies, Hinthada"
-              href="https://www.facebook.com"
+              value={contact.facebookName}
+              href={contact.facebookUrl}
             />
           </div>
         </div>
@@ -118,7 +158,7 @@ export default function ContactPage() {
         <div className="overflow-hidden rounded-[1.25rem] border border-white/70 bg-white/90 shadow-xl backdrop-blur-xl sm:rounded-[1.75rem]">
           <div className="h-[360px] w-full sm:h-[430px] md:h-[500px] lg:h-full lg:min-h-[560px]">
             <iframe
-              src="https://www.google.com/maps?q=University%20of%20Computer%20Studies%20Hinthada&output=embed"
+              src={contact.mapUrl}
               width="100%"
               height="100%"
               loading="lazy"
