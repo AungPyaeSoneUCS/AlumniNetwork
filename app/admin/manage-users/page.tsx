@@ -714,7 +714,7 @@ export default async function AdminManageUsersPage({
                     icon={<FileText size={16} />}
                     text={t.exportPdf}
                   />
-                  <PrintUsersButton html={printHtml} />
+                 
 
                   <ExportItem
                     href={webHref}
@@ -722,6 +722,8 @@ export default async function AdminManageUsersPage({
                     icon={<FileText size={16} />}
                     text={t.exportWeb}
                   />
+
+                   <PrintUsersButton html={printHtml} />
 
                  
                 </div>
