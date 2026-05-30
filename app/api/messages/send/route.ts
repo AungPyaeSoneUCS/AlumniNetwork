@@ -1,6 +1,7 @@
 // file: app/api/messages/send/route.ts
 
 import { NextResponse } from "next/server";
+import { Types } from "mongoose";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
@@ -66,6 +67,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
 
+    if (!Types.ObjectId.isValid(receiverId)) {
+      return NextResponse.json({ error: "Invalid receiver id" }, { status: 400 });
+    }
+
     await connectDB();
 
     const currentUser: any = await User.findOne({
@@ -95,6 +100,7 @@ export async function POST(req: Request) {
       sender: currentUser._id,
       receiver: receiver._id,
       text,
+      seen: false,
     });
 
     const populatedMessage = await Message.findById(createdMessage._id)
@@ -117,7 +123,7 @@ export async function POST(req: Request) {
       type: "message",
       title: `${currentUser.name || "Alumni"} sent you a message`,
       body: text.length > 90 ? `${text.slice(0, 90)}...` : text,
-      link: "/messages",
+      link: `/messages?user=${String(currentUser._id)}`,
       read: false,
     });
 

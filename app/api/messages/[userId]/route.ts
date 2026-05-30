@@ -1,18 +1,12 @@
-// file: app/api/messages/send/route.ts
+// file: app/api/messages/[userId]/route.ts
 
 import { NextResponse } from "next/server";
+import { Types } from "mongoose";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
-import { pusherServer } from "@/lib/pusher";
-
 import User from "@/models/User";
 import Message from "@/models/Message";
-import Notification from "@/models/Notification";
-
-function getConversationId(userA: string, userB: string) {
-  return [userA, userB].sort().join("-");
-}
 
 function cleanUser(user: any) {
   return {
@@ -37,20 +31,10 @@ function cleanMessage(message: any) {
   };
 }
 
-function cleanNotification(notification: any) {
-  return {
-    _id: String(notification?._id || ""),
-    type: notification?.type || "message",
-    title: notification?.title || "",
-    body: notification?.body || "",
-    link: notification?.link || "/messages",
-    read: Boolean(notification?.read),
-    createdAt: notification?.createdAt || null,
-    sender: cleanUser(notification?.sender),
-  };
-}
-
-export async function POST(req: Request) {
+export async function GET(
+  _req: Request,
+  context: { params: Promise<{ userId: string }> }
+) {
   try {
     const session = await auth();
 
@@ -58,17 +42,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const receiverId = String(body.receiverId || "").trim();
-    const text = String(body.text || "").trim();
+    const { userId } = await context.params;
 
-    if (!receiverId || !text) {
-      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
+    if (!Types.ObjectId.isValid(userId)) {
+      return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
     }
 
     await connectDB();
 
-    const currentUser: any = await User.findOne({
+    const currentUser = await User.findOne({
       email: session.user.email,
     }).select("_id name email image department graduatedYear");
 
@@ -76,75 +58,81 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    if (String(currentUser._id) === receiverId) {
-      return NextResponse.json(
-        { error: "You cannot message yourself" },
-        { status: 400 }
-      );
-    }
-
-    const receiver: any = await User.findById(receiverId).select(
-      "_id name email image department graduatedYear"
-    );
-
-    if (!receiver) {
-      return NextResponse.json({ error: "Receiver not found" }, { status: 404 });
-    }
-
-    const createdMessage = await Message.create({
-      sender: currentUser._id,
-      receiver: receiver._id,
-      text,
-    });
-
-    const populatedMessage = await Message.findById(createdMessage._id)
+    const messages = await Message.find({
+      $or: [
+        { sender: currentUser._id, receiver: userId },
+        { sender: userId, receiver: currentUser._id },
+      ],
+    })
+      .sort({ createdAt: 1 })
       .populate("sender", "name email image department graduatedYear")
       .populate("receiver", "name email image department graduatedYear")
       .lean();
 
-    const message = cleanMessage(populatedMessage);
+    return NextResponse.json(messages.map(cleanMessage));
+  } catch (error) {
+    console.error("Fetch messages error:", error);
 
-    const conversationId = getConversationId(
-      String(currentUser._id),
-      String(receiver._id)
+    return NextResponse.json(
+      { error: "Failed to fetch messages" },
+      { status: 500 }
     );
+  }
+}
 
-    await pusherServer.trigger(`chat-${conversationId}`, "new-message", message);
+export async function DELETE(
+  req: Request,
+  context: { params: Promise<{ userId: string }> }
+) {
+  try {
+    const session = await auth();
 
-    const createdNotification = await Notification.create({
-      receiver: receiver._id,
-      sender: currentUser._id,
-      type: "message",
-      title: `${currentUser.name || "Alumni"} sent you a message`,
-      body: text.length > 90 ? `${text.slice(0, 90)}...` : text,
-      link: "/messages",
-      read: false,
+    if (!session?.user?.email) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { userId } = await context.params;
+    const messageId = new URL(req.url).searchParams.get("messageId");
+
+    if (!Types.ObjectId.isValid(userId)) {
+      return NextResponse.json({ error: "Invalid user id" }, { status: 400 });
+    }
+
+    if (!messageId || !Types.ObjectId.isValid(messageId)) {
+      return NextResponse.json({ error: "Invalid message id" }, { status: 400 });
+    }
+
+    await connectDB();
+
+    const currentUser = await User.findOne({
+      email: session.user.email,
+    }).select("_id");
+
+    if (!currentUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const deleted = await Message.findOneAndDelete({
+      _id: messageId,
+      $or: [
+        { sender: currentUser._id, receiver: userId },
+        { sender: userId, receiver: currentUser._id },
+      ],
     });
 
-    const populatedNotification = await Notification.findById(
-      createdNotification._id
-    )
-      .populate("sender", "name email image department graduatedYear")
-      .lean();
-
-    const notification = cleanNotification(populatedNotification);
-
-    await pusherServer.trigger(
-      `notifications-${String(receiver._id)}`,
-      "new-notification",
-      notification
-    );
+    if (!deleted) {
+      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+    }
 
     return NextResponse.json({
       success: true,
-      message,
-      notification,
+      deletedId: messageId,
     });
   } catch (error) {
-    console.error("Send message error:", error);
+    console.error("Delete message error:", error);
 
     return NextResponse.json(
-      { error: "Failed to send message" },
+      { error: "Failed to delete message" },
       { status: 500 }
     );
   }
