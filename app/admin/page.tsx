@@ -1,154 +1,159 @@
-// file: app/admin/page.tsx
+// file: app/admin/login/page.tsx
 
+"use client";
+
+import type React from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { signIn, signOut } from "next-auth/react";
 import {
+  ArrowLeft,
   ArrowRight,
-  BarChart3,
-  Briefcase,
-  Database,
-  Lock,
-  Newspaper,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
   ShieldCheck,
   Sparkles,
-  Users,
 } from "lucide-react";
 
-import { auth } from "@/auth";
-import { connectDB } from "@/lib/mongodb";
-import User from "@/models/User";
+export default function AdminLoginPage() {
+  const router = useRouter();
 
-export default async function AdminPage() {
-  const session = await auth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  if (session?.user?.email) {
-    await connectDB();
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (loading) return;
 
-    const admin = await User.findOne({ email: session.user.email })
-      .select("role")
-      .lean();
+    setLoading(true);
+    setError("");
 
-    if (admin && admin.role === "admin") {
-      redirect("/admin/dashboard");
+    try {
+      const result = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        setError("Invalid admin email or password.");
+        return;
+      }
+
+      const res = await fetch("/api/admin/me", { cache: "no-store" });
+
+      if (!res.ok) {
+        await signOut({ redirect: false });
+        setError("Admin access only.");
+        return;
+      }
+
+      router.push("/admin/dashboard");
+      router.refresh();
+    } catch {
+      setError("Something went wrong.");
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#eef2f7] px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 lg:px-8">
-      <div className="pointer-events-none absolute left-[-120px] top-[-120px] h-[320px] w-[320px] rounded-full bg-indigo-400/30 blur-3xl dark:bg-indigo-500/20" />
-      <div className="pointer-events-none absolute bottom-[-140px] right-[-140px] h-[360px] w-[360px] rounded-full bg-sky-400/30 blur-3xl dark:bg-sky-500/20" />
+      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-indigo-400/30 blur-3xl dark:bg-indigo-500/20" />
+      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-sky-400/30 blur-3xl dark:bg-sky-500/20" />
 
-      <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-7xl items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="space-y-7">
+      <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_440px]">
+        <div className="hidden space-y-6 lg:block">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-lg shadow-slate-300/50 dark:border-indigo-500/20 dark:bg-slate-900 dark:text-indigo-300 dark:shadow-black/20">
             <Sparkles className="h-4 w-4" />
-            Admin Control Center
+            Admin Secure Access
           </div>
 
-          <div>
-            <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-7xl">
-              Manage your alumni system with a clean admin panel.
-            </h1>
+          <h1 className="max-w-3xl text-6xl font-black leading-tight tracking-tight">
+            Welcome back to{" "}
+            <span className="text-indigo-600 dark:text-indigo-300">
+              Alumni Network
+            </span>
+            .
+          </h1>
 
-            <p className="mt-5 max-w-2xl text-base font-semibold leading-8 text-slate-500 dark:text-slate-400 sm:text-lg">
-              Login to manage users, analytics, posts, jobs, register data and
-              platform activity from one responsive dashboard.
-            </p>
+          <p className="max-w-2xl text-lg font-semibold leading-8 text-slate-500 dark:text-slate-400">
+            Sign in to manage users, analytics, posts, jobs, and register data
+            from one clean admin dashboard.
+          </p>
+
+          <div className="grid max-w-2xl gap-3 sm:grid-cols-3">
+            <InfoCard title="Secure" text="Admin only" />
+            <InfoCard title="Fast" text="Clean control" />
+            <InfoCard title="Responsive" text="Mobile ready" />
           </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/admin/login"
-              className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-4 text-sm font-black text-white shadow-xl shadow-slate-900/20 transition hover:-translate-y-1 hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
-            >
-              <Lock className="h-4 w-4" />
-              Login as Admin
-              <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-            </Link>
-
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-black text-slate-700 shadow-lg shadow-slate-300/40 transition hover:-translate-y-1 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:shadow-black/20 dark:hover:bg-slate-800"
-            >
-              Back to Home
-            </Link>
-          </div>
-
-          {session?.user?.email && (
-            <div className="max-w-xl rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
-              You are logged in, but this account does not have admin
-              permission.
-            </div>
-          )}
         </div>
 
-        <div className="relative">
-          <div className="rounded-[36px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30">
-            <div className="rounded-[30px] bg-slate-950 p-5 text-white dark:bg-white dark:text-slate-950">
-              <div className="mb-6 flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.25em] text-white/40 dark:text-slate-400">
-                    Overview
-                  </p>
-                  <h2 className="mt-1 text-2xl font-black">
-                    Alumni Network
-                  </h2>
-                </div>
+        <div className="w-full">
+          <div className="rounded-[36px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 sm:p-6">
+            <Link
+              href="/admin"
+              className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-2 text-sm font-black text-slate-600 transition hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </Link>
 
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-500/30">
-                  <ShieldCheck className="h-7 w-7" />
-                </div>
+            <div className="text-center">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] bg-slate-950 text-white shadow-xl shadow-slate-900/20 dark:bg-white dark:text-slate-950">
+                <ShieldCheck className="h-10 w-10" />
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <DashboardTile
-                  icon={<Users />}
-                  title="Users"
-                  value="Manage"
-                  text="Alumni accounts"
-                />
-                <DashboardTile
-                  icon={<BarChart3 />}
-                  title="Analytics"
-                  value="Track"
-                  text="Year and job data"
-                />
-                <DashboardTile
-                  icon={<Newspaper />}
-                  title="Posts"
-                  value="Review"
-                  text="Community content"
-                />
-                <DashboardTile
-                  icon={<Briefcase />}
-                  title="Jobs"
-                  value="Monitor"
-                  text="Experience data"
-                />
-              </div>
-
-              <div className="mt-5 rounded-[26px] bg-white/10 p-4 dark:bg-slate-950/10">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500 text-white">
-                    <Database className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-black">Register Data</p>
-                    <p className="text-xs font-bold opacity-60">
-                      Import, export and approve alumni records
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <h1 className="mt-5 text-3xl font-black">Admin Login</h1>
+              <p className="mt-2 text-sm font-bold text-slate-400">
+                Secure access to admin dashboard
+              </p>
             </div>
-          </div>
 
-          <div className="absolute -right-3 -top-3 hidden rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white shadow-xl shadow-indigo-500/30 sm:block">
-            Secure
-          </div>
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              <InputField
+                label="Admin Email"
+                type="email"
+                value={email}
+                onChange={setEmail}
+                placeholder="Enter admin email"
+                icon={<Mail className="h-5 w-5" />}
+              />
 
-          <div className="absolute -bottom-3 -left-3 hidden rounded-2xl bg-white px-4 py-3 text-sm font-black text-slate-700 shadow-xl shadow-slate-300/60 dark:bg-slate-900 dark:text-slate-200 dark:shadow-black/30 sm:block">
-            Responsive
+              <PasswordField
+                value={password}
+                onChange={setPassword}
+                show={showPassword}
+                setShow={setShowPassword}
+              />
+
+              {error && (
+                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || !email.trim() || !password}
+                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 text-sm font-black text-white shadow-xl shadow-slate-900/20 transition hover:-translate-y-0.5 hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
+              >
+                {loading ? "Checking admin..." : "Login as Admin"}
+                {!loading && (
+                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                )}
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-xs font-bold text-slate-400">
+              © {new Date().getFullYear()} Alumni Network
+            </p>
           </div>
         </div>
       </section>
@@ -156,27 +161,91 @@ export default async function AdminPage() {
   );
 }
 
-function DashboardTile({
-  icon,
-  title,
+function InputField({
+  label,
+  type,
   value,
-  text,
+  onChange,
+  placeholder,
+  icon,
 }: {
-  icon: React.ReactNode;
-  title: string;
+  label: string;
+  type: string;
   value: string;
-  text: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[24px] bg-white/10 p-4 dark:bg-slate-950/10">
-      <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 dark:bg-slate-950/10 [&_svg]:h-5 [&_svg]:w-5">
-        {icon}
+    <div className="space-y-2">
+      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+        {label}
+      </label>
+
+      <div className="group relative">
+        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-600">
+          {icon}
+        </div>
+
+        <input
+          type={type}
+          required
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+        />
       </div>
-      <p className="text-xs font-black uppercase tracking-widest opacity-50">
-        {title}
-      </p>
-      <h3 className="mt-1 text-xl font-black">{value}</h3>
-      <p className="mt-1 text-xs font-bold opacity-60">{text}</p>
+    </div>
+  );
+}
+
+function PasswordField({
+  value,
+  onChange,
+  show,
+  setShow,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  show: boolean;
+  setShow: (value: boolean) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+        Password
+      </label>
+
+      <div className="group relative">
+        <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-600" />
+
+        <input
+          type={show ? "text" : "password"}
+          required
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Enter admin password"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+        />
+
+        <button
+          type="button"
+          onClick={() => setShow(!show)}
+          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+        >
+          {show ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function InfoCard({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+      <p className="font-black">{title}</p>
+      <p className="mt-1 text-sm font-bold text-slate-400">{text}</p>
     </div>
   );
 }
