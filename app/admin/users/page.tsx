@@ -15,6 +15,7 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import AdminSidebar from "@/components/admin/admin-sidebar";
+import PrintUsersButton from "@/components/admin/print-users-button";
 
 type GraphItem = {
   label: string;
@@ -84,7 +85,9 @@ const text = {
     export: "Export",
     exportExcel: "Excel (.csv)",
     exportWord: "Word (.doc)",
-    exportWeb: "Web / Print (.html)",
+    exportWeb: "Web (.html)",
+    exportPdf: "PDF (.pdf)",
+    printPdf: "Print PDF",
   },
   mm: {
     graduatedYearCount: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
@@ -122,7 +125,9 @@ const text = {
     export: "Export",
     exportExcel: "Excel (.csv)",
     exportWord: "Word (.doc)",
-    exportWeb: "Web / Print (.html)",
+    exportWeb: "Web (.html)",
+    exportPdf: "PDF (.pdf)",
+    printPdf: "Print PDF",
   },
 };
 
@@ -284,9 +289,9 @@ function exportTableHtml(
       .map(
         (item) =>
           `<tr><td>${escapeHtml(item.year)}</td><td>${escapeHtml(
-            `${item.totalPercent} percentage`
-          )}</td><td>${escapeHtml(`${item.employedPercent} percentage`)}</td><td>${escapeHtml(
-            `${item.unemployedPercent} percentage`
+            `${item.totalPercent}%`
+          )}</td><td>${escapeHtml(`${item.employedPercent}%`)}</td><td>${escapeHtml(
+            `${item.unemployedPercent}%`
           )}</td><td>${escapeHtml(item.totalCount)}</td><td>${escapeHtml(
             item.employedCount
           )}</td><td>${escapeHtml(item.unemployedCount)}</td></tr>`
@@ -348,6 +353,231 @@ function webDataUrl(
   return `data:text/html;charset=utf-8,${encodeURIComponent(
     exportTableHtml(items, title, t)
   )}`;
+}
+
+function tableRowsForExport(
+  items: GraphItem[] | SalaryItem[] | EmploymentItem[],
+  t: typeof text.en
+) {
+  if (items.length > 0 && "position" in items[0]) {
+    return {
+      headers: [t.position, "Min Salary", "Max Salary"],
+      rows: (items as SalaryItem[]).map((item) => [
+        item.position,
+        String(item.minSalary),
+        String(item.maxSalary),
+      ]),
+      widths: [240, 160, 160],
+      maxChars: [34, 20, 20],
+    };
+  }
+
+  if (items.length > 0 && "employedPercent" in items[0]) {
+    return {
+      headers: [
+        t.graduatedYear,
+        t.totalGraduate,
+        t.employed,
+        t.unemployed,
+        "Total Count",
+        "Employed Count",
+        "Unemployed Count",
+      ],
+      rows: (items as EmploymentItem[]).map((item) => [
+        item.year,
+        `${item.totalPercent}%`,
+        `${item.employedPercent}%`,
+        `${item.unemployedPercent}%`,
+        String(item.totalCount),
+        String(item.employedCount),
+        String(item.unemployedCount),
+      ]),
+      widths: [95, 115, 115, 115, 95, 110, 110],
+      maxChars: [14, 16, 16, 16, 14, 16, 16],
+    };
+  }
+
+  return {
+    headers: [t.graduatedYear, t.count],
+    rows: (items as GraphItem[]).map((item) => [
+      item.label,
+      String(item.value),
+    ]),
+    widths: [250, 120],
+    maxChars: [35, 16],
+  };
+}
+
+function pdfEscape(value: any) {
+  return String(value ?? "")
+    .replace(/[^\x20-\x7E]/g, "?")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)")
+    .replace(/[\r\n]+/g, " ");
+}
+
+function pdfText(value: any, max = 30) {
+  const clean = String(value ?? "").replace(/[\r\n]+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
+}
+
+function base64Encode(value: string) {
+  return Buffer.from(value, "binary").toString("base64");
+}
+
+function pdfDataUrl(
+  items: GraphItem[] | SalaryItem[] | EmploymentItem[],
+  title: string,
+  t: typeof text.en
+) {
+  const exportData = tableRowsForExport(items, t);
+  const pageWidth = 842;
+  const pageHeight = 595;
+  const margin = 32;
+  const rowHeight = 24;
+  const tableTop = 492;
+  const tableWidth = exportData.widths.reduce((sum, width) => sum + width, 0);
+  const rowsPerPage = 17;
+  const dataRows = exportData.rows;
+  const pages: string[][][] = [];
+
+  for (let i = 0; i < dataRows.length; i += rowsPerPage) {
+    pages.push([exportData.headers, ...dataRows.slice(i, i + rowsPerPage)]);
+  }
+
+  if (pages.length === 0) {
+    pages.push([exportData.headers]);
+  }
+
+  const colX = exportData.widths.reduce<number[]>(
+    (acc, width) => [...acc, acc[acc.length - 1] + width],
+    [margin]
+  );
+
+  const pageStreams = pages.map((pageRows, pageIndex) => {
+    const tableHeight = pageRows.length * rowHeight;
+    const commands: string[] = [];
+
+    commands.push(
+      "BT",
+      "/F1 20 Tf",
+      "0 0 0 rg",
+      `${margin} 552 Td`,
+      `(${pdfEscape(title)}) Tj`,
+      "ET"
+    );
+
+    commands.push(
+      "BT",
+      "/F1 10 Tf",
+      "0 0 0 rg",
+      `${margin} 528 Td`,
+      `(${pdfEscape(
+        `Total rows: ${dataRows.length}    Page ${pageIndex + 1} of ${pages.length}`
+      )}) Tj`,
+      "ET"
+    );
+
+    commands.push("0.94 0.96 0.99 rg");
+    commands.push(`${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`);
+
+    commands.push("0 0 0 RG");
+    commands.push("0 0 0 rg");
+    commands.push("0.7 w");
+
+    for (let i = 0; i <= pageRows.length; i += 1) {
+      const y = tableTop - i * rowHeight;
+      commands.push(`${margin} ${y} m ${margin + tableWidth} ${y} l S`);
+    }
+
+    colX.forEach((x) => {
+      commands.push(`${x} ${tableTop} m ${x} ${tableTop - tableHeight} l S`);
+    });
+
+    pageRows.forEach((row, rowIndex) => {
+      row.forEach((cell, colIndex) => {
+        const x = colX[colIndex] + 6;
+        const y = tableTop - rowIndex * rowHeight - 16;
+        const maxChars = exportData.maxChars[colIndex] || 20;
+
+        commands.push(
+          "BT",
+          rowIndex === 0 ? "/F1 9 Tf" : "/F1 8 Tf",
+          "0 0 0 rg",
+          `${x} ${y} Td`,
+          `(${pdfEscape(pdfText(cell, maxChars))}) Tj`,
+          "ET"
+        );
+      });
+    });
+
+    return commands.join("\n");
+  });
+
+  let pdf = "%PDF-1.4\n";
+  const objects: string[] = [];
+
+  objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+  const pageObjectNumbers = pageStreams.map((_, index) => 3 + index * 2);
+  const fontObjectNumber = 3 + pageStreams.length * 2;
+
+  objects.push(
+    `2 0 obj\n<< /Type /Pages /Kids [${pageObjectNumbers
+      .map((num) => `${num} 0 R`)
+      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`
+  );
+
+  pageStreams.forEach((stream, index) => {
+    const pageObj = 3 + index * 2;
+    const contentObj = pageObj + 1;
+
+    objects.push(
+      `${pageObj} 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObjectNumber} 0 R >> >> /Contents ${contentObj} 0 R >>
+endobj
+`
+    );
+
+    objects.push(
+      `${contentObj} 0 obj
+<< /Length ${stream.length} >>
+stream
+${stream}
+endstream
+endobj
+`
+    );
+  });
+
+  objects.push(
+    `${fontObjectNumber} 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+`
+  );
+
+  const offsets = [0];
+
+  objects.forEach((obj) => {
+    offsets.push(pdf.length);
+    pdf += obj;
+  });
+
+  const xrefOffset = pdf.length;
+
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += "0000000000 65535 f \n";
+
+  offsets.slice(1).forEach((offset) => {
+    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  });
+
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n`;
+  pdf += `startxref\n${xrefOffset}\n%%EOF`;
+
+  return `data:application/pdf;base64,${base64Encode(pdf)}`;
 }
 
 export default async function AdminUsersPage({
@@ -542,6 +772,8 @@ export default async function AdminUsersPage({
                 excelHref={csvDataUrl(graduatedYearGraph, yearTitle, t)}
                 wordHref={wordDataUrl(graduatedYearGraph, yearTitle, t)}
                 webHref={webDataUrl(graduatedYearGraph, yearTitle, t)}
+                pdfHref={pdfDataUrl(graduatedYearGraph, yearTitle, t)}
+                printHtml={exportTableHtml(graduatedYearGraph, yearTitle, t)}
                 fileTitle={yearTitle}
                 t={t}
                 selectBox={
@@ -583,6 +815,8 @@ export default async function AdminUsersPage({
                 excelHref={csvDataUrl(salaryItems, salaryTitle, t)}
                 wordHref={wordDataUrl(salaryItems, salaryTitle, t)}
                 webHref={webDataUrl(salaryItems, salaryTitle, t)}
+                pdfHref={pdfDataUrl(salaryItems, salaryTitle, t)}
+                printHtml={exportTableHtml(salaryItems, salaryTitle, t)}
                 fileTitle={salaryTitle}
                 t={t}
                 selectBox={
@@ -625,6 +859,8 @@ export default async function AdminUsersPage({
                   excelHref={csvDataUrl(employmentItems, jobTitle, t)}
                   wordHref={wordDataUrl(employmentItems, jobTitle, t)}
                   webHref={webDataUrl(employmentItems, jobTitle, t)}
+                pdfHref={pdfDataUrl(employmentItems, jobTitle, t)}
+                printHtml={exportTableHtml(employmentItems, jobTitle, t)}
                   fileTitle={jobTitle}
                   t={t}
                   selectBox={
@@ -689,6 +925,8 @@ function VerticalGraphCard({
   excelHref,
   wordHref,
   webHref,
+  pdfHref,
+  printHtml,
   fileTitle,
   axisY,
   axisX,
@@ -703,6 +941,8 @@ function VerticalGraphCard({
   excelHref: string;
   wordHref: string;
   webHref: string;
+  pdfHref: string;
+  printHtml: string;
   fileTitle: string;
   axisY: string;
   axisX: string;
@@ -719,6 +959,8 @@ function VerticalGraphCard({
         excelHref={excelHref}
         wordHref={wordHref}
         webHref={webHref}
+        pdfHref={pdfHref}
+        printHtml={printHtml}
         fileTitle={fileTitle}
         t={t}
       />
@@ -763,6 +1005,8 @@ function SalaryGraphCard({
   excelHref,
   wordHref,
   webHref,
+  pdfHref,
+  printHtml,
   fileTitle,
   t,
 }: {
@@ -774,6 +1018,8 @@ function SalaryGraphCard({
   excelHref: string;
   wordHref: string;
   webHref: string;
+  pdfHref: string;
+  printHtml: string;
   fileTitle: string;
   t: typeof text.en;
 }) {
@@ -788,6 +1034,8 @@ function SalaryGraphCard({
         excelHref={excelHref}
         wordHref={wordHref}
         webHref={webHref}
+        pdfHref={pdfHref}
+        printHtml={printHtml}
         fileTitle={fileTitle}
         t={t}
       />
@@ -856,6 +1104,8 @@ function EmploymentGraphCard({
   excelHref,
   wordHref,
   webHref,
+  pdfHref,
+  printHtml,
   fileTitle,
   t,
 }: {
@@ -867,6 +1117,8 @@ function EmploymentGraphCard({
   excelHref: string;
   wordHref: string;
   webHref: string;
+  pdfHref: string;
+  printHtml: string;
   fileTitle: string;
   t: typeof text.en;
 }) {
@@ -879,6 +1131,8 @@ function EmploymentGraphCard({
         excelHref={excelHref}
         wordHref={wordHref}
         webHref={webHref}
+        pdfHref={pdfHref}
+        printHtml={printHtml}
         fileTitle={fileTitle}
         t={t}
       />
@@ -949,6 +1203,8 @@ function GraphHeader({
   excelHref,
   wordHref,
   webHref,
+  pdfHref,
+  printHtml,
   fileTitle,
   t,
 }: {
@@ -958,6 +1214,8 @@ function GraphHeader({
   excelHref: string;
   wordHref: string;
   webHref: string;
+  pdfHref: string;
+  printHtml: string;
   fileTitle: string;
   t: typeof text.en;
 }) {
@@ -975,6 +1233,8 @@ function GraphHeader({
           excelHref={excelHref}
           wordHref={wordHref}
           webHref={webHref}
+          pdfHref={pdfHref}
+          printHtml={printHtml}
           fileTitle={fileTitle}
           t={t}
         />
@@ -995,12 +1255,16 @@ function ExportDropdown({
   excelHref,
   wordHref,
   webHref,
+  pdfHref,
+  printHtml,
   fileTitle,
   t,
 }: {
   excelHref: string;
   wordHref: string;
   webHref: string;
+  pdfHref: string;
+  printHtml: string;
   fileTitle: string;
   t: typeof text.en;
 }) {
@@ -1034,6 +1298,13 @@ function ExportDropdown({
           icon={<Printer className="h-4 w-4" />}
           text={t.exportWeb}
         />
+        <ExportItem
+          href={pdfHref}
+          fileName={`${fileTitle}.pdf`}
+          icon={<FileText className="h-4 w-4" />}
+          text={t.exportPdf}
+        />
+        <PrintUsersButton html={printHtml} />
       </div>
     </div>
   );
@@ -1147,7 +1418,7 @@ function PercentBar({
       </p>
 
       <div
-        title={`${label}: ${value} percentage (${count})`}
+        title={`${label}: ${value}% (${count})`}
         className={`w-9 shadow-xl transition-all duration-300 hover:scale-105 ${className}`}
         style={{ height: `${height}px` }}
       />
