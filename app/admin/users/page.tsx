@@ -4,16 +4,11 @@ import type React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  BriefcaseBusiness,
   Download,
   FileSpreadsheet,
   FileText,
   Filter,
-  GraduationCap,
-  LineChart,
   Printer,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 
 import { auth } from "@/auth";
@@ -44,16 +39,17 @@ type EmploymentItem = {
 
 type Lang = "en" | "mm";
 
+const COLORS = {
+  yearBar: "bg-[#0b67a3]",
+  salaryMin: "bg-[#f4762d]",
+  salaryMax: "bg-[#35ea25]",
+  totalGraduate: "bg-[#0b67a3]",
+  employed: "bg-[#35a4df]",
+  unemployed: "bg-[#86e4f5]",
+};
+
 const text = {
   en: {
-    pageTitle: "Users Analytics",
-    pageSubtitle:
-      "Analyze alumni by graduated year, salary range, position, and employment status.",
-    totalUsers: "Total Users",
-    degreeTypes: "Degree Types",
-    jobProfiles: "Job Profiles",
-    yearGroups: "Year Groups",
-
     graduatedYearCount: "Graduated Year Count",
     salaryRangeByPosition: "Salary Range by Position",
     graduateJobStatus: "Graduate Students Job Status",
@@ -75,10 +71,11 @@ const text = {
     position: "Position",
     min: "Min",
     max: "Max",
+    percentage: "Percentage",
 
-    totalGraduate: "Graduates %",
-    employed: "Have Job %",
-    unemployed: "No Job %",
+    totalGraduate: "Graduates Percentage",
+    employed: "Have Job Percentage",
+    unemployed: "No Job Percentage",
 
     noYear: "No graduated year data found.",
     noSalary: "No salary and position data found.",
@@ -88,18 +85,8 @@ const text = {
     exportExcel: "Excel (.csv)",
     exportWord: "Word (.doc)",
     exportWeb: "Web / Print (.html)",
-    print: "Print",
-    unknown: "Unknown",
   },
   mm: {
-    pageTitle: "အသုံးပြုသူ စာရင်းဇယား",
-    pageSubtitle:
-      "Alumni များကို ဘွဲ့ရခုနှစ်၊ လစာ၊ ရာထူးနှင့် အလုပ်အကိုင်အခြေအနေအလိုက် စစ်ဆေးနိုင်သည်။",
-    totalUsers: "User စုစုပေါင်း",
-    degreeTypes: "Degree အမျိုးအစား",
-    jobProfiles: "အလုပ် Profile",
-    yearGroups: "ခုနှစ် အုပ်စု",
-
     graduatedYearCount: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
     salaryRangeByPosition: "ရာထူးအလိုက် လစာအပိုင်းအခြား",
     graduateJobStatus: "ဘွဲ့ရကျောင်းသားများ အလုပ်အကိုင် အခြေအနေ",
@@ -122,10 +109,11 @@ const text = {
     position: "ရာထူး",
     min: "အနိမ့်",
     max: "အမြင့်",
+    percentage: "ရာခိုင်နှုန်း",
 
-    totalGraduate: "ဘွဲ့ရပြီး %",
-    employed: "အလုပ်အကိုင်ရှိ %",
-    unemployed: "အလုပ်အကိုင်မရှိ %",
+    totalGraduate: "ဘွဲ့ရပြီး ရာခိုင်နှုန်း",
+    employed: "အလုပ်အကိုင်ရှိ ရာခိုင်နှုန်း",
+    unemployed: "အလုပ်အကိုင်မရှိ ရာခိုင်နှုန်း",
 
     noYear: "ဘွဲ့ရခုနှစ်ဒေတာ မတွေ့ပါ။",
     noSalary: "လစာနှင့် ရာထူးဒေတာ မတွေ့ပါ။",
@@ -135,8 +123,6 @@ const text = {
     exportExcel: "Excel (.csv)",
     exportWord: "Word (.doc)",
     exportWeb: "Web / Print (.html)",
-    print: "Print",
-    unknown: "Unknown",
   },
 };
 
@@ -298,9 +284,9 @@ function exportTableHtml(
       .map(
         (item) =>
           `<tr><td>${escapeHtml(item.year)}</td><td>${escapeHtml(
-            `${item.totalPercent}%`
-          )}</td><td>${escapeHtml(`${item.employedPercent}%`)}</td><td>${escapeHtml(
-            `${item.unemployedPercent}%`
+            `${item.totalPercent} percentage`
+          )}</td><td>${escapeHtml(`${item.employedPercent} percentage`)}</td><td>${escapeHtml(
+            `${item.unemployedPercent} percentage`
           )}</td><td>${escapeHtml(item.totalCount)}</td><td>${escapeHtml(
             item.employedCount
           )}</td><td>${escapeHtml(item.unemployedCount)}</td></tr>`
@@ -527,7 +513,6 @@ export default async function AdminUsersPage({
     })
     .sort((a, b) => Number(a.year) - Number(b.year));
 
-  const usersWithJobs = users.filter(hasJob).length;
   const yearTitle = selectedDegree
     ? `${selectedDegree} ${t.graduatedYearCount}`
     : t.graduatedYearCount;
@@ -545,54 +530,12 @@ export default async function AdminUsersPage({
 
         <section className="min-w-0 flex-1 p-4 pt-20 sm:p-6 sm:pt-20 lg:p-8">
           <div className="mx-auto max-w-[1600px] space-y-5">
-            <div className="rounded-[32px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
-              <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                <div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
-                    <LineChart className="h-4 w-4" />
-                    Analytics
-                  </div>
-
-                  <h1 className="mt-3 text-2xl font-black sm:text-3xl">
-                    {t.pageTitle}
-                  </h1>
-
-                  <p className="mt-1 max-w-3xl text-sm font-semibold text-slate-400">
-                    {t.pageSubtitle}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 rounded-[26px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950 sm:grid-cols-4">
-                  <StatPill
-                    icon={<Users />}
-                    label={t.totalUsers}
-                    value={users.length}
-                  />
-                  <StatPill
-                    icon={<GraduationCap />}
-                    label={t.degreeTypes}
-                    value={degreeOptions.length}
-                  />
-                  <StatPill
-                    icon={<BriefcaseBusiness />}
-                    label={t.jobProfiles}
-                    value={usersWithJobs}
-                  />
-                  <StatPill
-                    icon={<TrendingUp />}
-                    label={t.yearGroups}
-                    value={yearOptions.length}
-                  />
-                </div>
-              </div>
-            </div>
-
             <div className="grid gap-5 xl:grid-cols-2">
               <VerticalGraphCard
                 title={yearTitle}
                 subtitle={t.subtitleYear}
                 items={graduatedYearGraph}
-                barClassName="bg-gradient-to-t from-indigo-600 via-violet-500 to-fuchsia-400"
+                barClassName={COLORS.yearBar}
                 emptyText={t.noYear}
                 axisY={t.count}
                 axisX={t.graduatedYear}
@@ -608,7 +551,7 @@ export default async function AdminUsersPage({
                     <select
                       name="degree"
                       defaultValue={selectedDegree}
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
                     >
                       <option value="">{t.anyDegree}</option>
                       {degreeOptions.map((degree) => (
@@ -618,7 +561,7 @@ export default async function AdminUsersPage({
                       ))}
                     </select>
 
-                    <button className="rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-700">
+                    <button className="rounded-2xl bg-[#0b67a3] px-4 py-3 text-sm font-black text-white transition hover:opacity-90">
                       {t.apply}
                     </button>
 
@@ -649,7 +592,7 @@ export default async function AdminUsersPage({
                     <select
                       name="experience"
                       defaultValue={selectedExperience}
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-emerald-500 dark:border-slate-800 dark:bg-slate-950"
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35ea25] dark:border-slate-800 dark:bg-slate-950"
                     >
                       <option value="">{t.anyExperience}</option>
                       {experienceOptions.map((position) => (
@@ -659,7 +602,7 @@ export default async function AdminUsersPage({
                       ))}
                     </select>
 
-                    <button className="rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black text-white transition hover:bg-emerald-700">
+                    <button className="rounded-2xl bg-[#35a4df] px-4 py-3 text-sm font-black text-white transition hover:opacity-90">
                       {t.apply}
                     </button>
 
@@ -691,7 +634,7 @@ export default async function AdminUsersPage({
                       <select
                         name="jobStartYear"
                         defaultValue={selectedJobStartYear}
-                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-sky-500 dark:border-slate-800 dark:bg-slate-950"
+                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35a4df] dark:border-slate-800 dark:bg-slate-950"
                       >
                         <option value="">{t.startYear}</option>
                         {yearOptions.map((year) => (
@@ -704,7 +647,7 @@ export default async function AdminUsersPage({
                       <select
                         name="jobEndYear"
                         defaultValue={selectedJobEndYear}
-                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-sky-500 dark:border-slate-800 dark:bg-slate-950"
+                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35a4df] dark:border-slate-800 dark:bg-slate-950"
                       >
                         <option value="">{t.endYear}</option>
                         {yearOptions.map((year) => (
@@ -714,7 +657,7 @@ export default async function AdminUsersPage({
                         ))}
                       </select>
 
-                      <button className="rounded-2xl bg-sky-600 px-5 py-3 text-sm font-black text-white transition hover:bg-sky-700">
+                      <button className="rounded-2xl bg-[#0b67a3] px-5 py-3 text-sm font-black text-white transition hover:opacity-90">
                         {t.apply}
                       </button>
 
@@ -733,33 +676,6 @@ export default async function AdminUsersPage({
         </section>
       </div>
     </main>
-  );
-}
-
-function StatPill({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="rounded-[22px] bg-white p-3 shadow-sm dark:bg-slate-900">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 [&_svg]:h-5 [&_svg]:w-5">
-          {icon}
-        </div>
-
-        <div className="min-w-0">
-          <p className="truncate text-[10px] font-black uppercase tracking-widest text-slate-400">
-            {label}
-          </p>
-          <p className="text-xl font-black">{value.toLocaleString()}</p>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -886,8 +802,8 @@ function SalaryGraphCard({
             </p>
 
             <div className="mb-4 flex flex-wrap gap-4 pl-9 text-[11px] font-black text-slate-600 dark:text-slate-300">
-              <Legend color="bg-sky-500" label={t.min} />
-              <Legend color="bg-emerald-500" label={t.max} />
+              <Legend color={COLORS.salaryMin} label={t.min} />
+              <Legend color={COLORS.salaryMax} label={t.max} />
             </div>
 
             <div className="ml-8 flex h-[330px] items-end gap-4 border-b-4 border-l-4 border-slate-900 pb-8 pl-4 dark:border-slate-300">
@@ -901,13 +817,13 @@ function SalaryGraphCard({
                       value={item.minSalary}
                       max={maxValue}
                       label={t.min}
-                      className="bg-gradient-to-t from-sky-600 via-cyan-500 to-sky-300"
+                      className={COLORS.salaryMin}
                     />
                     <SalaryBar
                       value={item.maxSalary}
                       max={maxValue}
                       label={t.max}
-                      className="bg-gradient-to-t from-emerald-600 via-green-500 to-lime-300"
+                      className={COLORS.salaryMax}
                     />
                   </div>
 
@@ -972,14 +888,14 @@ function EmploymentGraphCard({
       ) : (
         <div className="overflow-x-auto px-4 pb-5 sm:px-5">
           <div className="relative min-w-[760px] rounded-[28px] bg-slate-50 p-4 dark:bg-slate-950">
-            <p className="absolute left-2 top-32 -rotate-90 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
-              %
+            <p className="absolute left-[-4px] top-32 -rotate-90 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">
+              {t.percentage}
             </p>
 
             <div className="mb-4 flex flex-wrap gap-4 pl-9 text-[11px] font-black text-slate-600 dark:text-slate-300">
-              <Legend color="bg-sky-400" label={t.totalGraduate} />
-              <Legend color="bg-emerald-500" label={t.employed} />
-              <Legend color="bg-yellow-300" label={t.unemployed} />
+              <Legend color={COLORS.totalGraduate} label={t.totalGraduate} />
+              <Legend color={COLORS.employed} label={t.employed} />
+              <Legend color={COLORS.unemployed} label={t.unemployed} />
             </div>
 
             <div className="ml-8 flex h-[350px] items-end gap-10 border-b-4 border-l-4 border-slate-900 pb-8 pl-5 dark:border-slate-300">
@@ -993,19 +909,19 @@ function EmploymentGraphCard({
                       value={item.totalPercent}
                       count={item.totalCount}
                       label={t.totalGraduate}
-                      className="bg-gradient-to-t from-sky-500 via-sky-300 to-white"
+                      className={COLORS.totalGraduate}
                     />
                     <PercentBar
                       value={item.employedPercent}
                       count={item.employedCount}
                       label={t.employed}
-                      className="bg-gradient-to-t from-emerald-600 via-emerald-500 to-emerald-300"
+                      className={COLORS.employed}
                     />
                     <PercentBar
                       value={item.unemployedPercent}
                       count={item.unemployedCount}
                       label={t.unemployed}
-                      className="bg-gradient-to-t from-yellow-400 via-yellow-300 to-yellow-100"
+                      className={COLORS.unemployed}
                     />
                   </div>
 
@@ -1092,7 +1008,7 @@ function ExportDropdown({
     <div className="group relative inline-flex self-start">
       <button
         type="button"
-        className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white shadow-lg shadow-slate-900/20 transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
+        className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white shadow-lg shadow-slate-900/20 transition hover:bg-[#0b67a3] dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
       >
         <Download className="h-4 w-4" />
         {t.export}
@@ -1166,7 +1082,7 @@ function VerticalBar({
       </p>
 
       <div
-        className={`w-full max-w-[58px] rounded-t-[24px] shadow-xl transition-all duration-300 hover:scale-105 ${barClassName}`}
+        className={`w-full max-w-[58px] shadow-xl transition-all duration-300 hover:scale-105 ${barClassName}`}
         style={{ height: `${height}px` }}
       />
 
@@ -1204,7 +1120,7 @@ function SalaryBar({
       </p>
 
       <div
-        className={`w-7 rounded-t-[18px] shadow-xl transition-all duration-300 hover:scale-105 ${className}`}
+        className={`w-7 shadow-xl transition-all duration-300 hover:scale-105 ${className}`}
         style={{ height: `${height}px` }}
       />
     </div>
@@ -1227,12 +1143,12 @@ function PercentBar({
   return (
     <div className="flex flex-col items-center">
       <p className="mb-2 text-[10px] font-black text-slate-800 dark:text-white">
-        {value}%
+        {value} %
       </p>
 
       <div
-        title={`${label}: ${value}% (${count})`}
-        className={`w-9 rounded-t-[18px] shadow-xl transition-all duration-300 hover:scale-105 ${className}`}
+        title={`${label}: ${value} percentage (${count})`}
+        className={`w-9 shadow-xl transition-all duration-300 hover:scale-105 ${className}`}
         style={{ height: `${height}px` }}
       />
 
