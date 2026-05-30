@@ -5,11 +5,12 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import {
   ArrowRight,
+  BarChart3,
+  Briefcase,
   Lock,
+  Newspaper,
   ShieldCheck,
-  Sparkles,
   Users,
-  LayoutDashboard,
 } from "lucide-react";
 
 import { auth } from "@/auth";
@@ -32,114 +33,129 @@ export default async function AdminPage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-slate-950 px-4 py-8 text-white sm:px-6 lg:px-8">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,#6366f1_0,transparent_35%),radial-gradient(circle_at_bottom_right,#ec4899_0,transparent_30%)] opacity-40" />
-      <div className="absolute left-10 top-10 h-72 w-72 animate-pulse rounded-full bg-indigo-500/20 blur-3xl" />
-      <div className="absolute bottom-10 right-10 h-72 w-72 animate-pulse rounded-full bg-pink-500/20 blur-3xl" />
+    <main className="min-h-screen overflow-hidden bg-[#eef2f7] px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 lg:px-8">
+      <section className="mx-auto grid min-h-[calc(100vh-3rem)] max-w-7xl items-center gap-8 lg:grid-cols-[1fr_0.95fr]">
+        <div className="order-2 lg:order-1">
+          <div className="rounded-[36px] border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-300/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30">
+            <div className="relative overflow-hidden rounded-[28px] bg-slate-950">
+              <div className="relative h-[330px] sm:h-[460px]">
+                <Image
+                  src="/images/admin.jpg"
+                  alt="Admin welcome"
+                  fill
+                  priority
+                  className="object-cover opacity-90"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+              </div>
 
-      <section className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl items-center gap-10 lg:grid-cols-2">
-        {/* Left Photo */}
-        <div className="group relative order-2 lg:order-1">
-          <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-30 blur-2xl transition duration-500 group-hover:opacity-60" />
-
-          <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/10 p-3 shadow-2xl backdrop-blur-xl transition duration-500 hover:-translate-y-2 hover:shadow-indigo-500/30">
-            <div className="relative h-[360px] overflow-hidden rounded-[1.5rem] sm:h-[460px]">
-              <Image
-                src="/public/images/admin.jpg"
-                alt="Admin welcome"
-                fill
-                priority
-                className="object-cover transition duration-700 group-hover:scale-110"
-              />
-
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent" />
-
-              <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-xl">
+              <div className="absolute bottom-5 left-5 right-5 rounded-[26px] border border-white/10 bg-white/10 p-4 text-white backdrop-blur-xl">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600">
                     <ShieldCheck className="h-6 w-6" />
                   </div>
                   <div>
-                    <p className="text-sm text-slate-300">Secure Admin Portal</p>
-                    <h3 className="font-bold">Alumni Network Control</h3>
+                    <p className="text-xs font-black uppercase tracking-widest text-white/60">
+                      Secure Portal
+                    </p>
+                    <h3 className="text-lg font-black">
+                      Alumni Network Admin
+                    </h3>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="absolute -right-4 top-10 hidden rounded-2xl border border-white/10 bg-white/10 p-4 shadow-xl backdrop-blur-xl transition duration-500 hover:scale-105 sm:block">
-            <Users className="mb-2 h-6 w-6 text-indigo-300" />
-            <p className="text-sm font-semibold">Manage Users</p>
-          </div>
-
-          <div className="absolute -left-4 bottom-16 hidden rounded-2xl border border-white/10 bg-white/10 p-4 shadow-xl backdrop-blur-xl transition duration-500 hover:scale-105 sm:block">
-            <LayoutDashboard className="mb-2 h-6 w-6 text-pink-300" />
-            <p className="text-sm font-semibold">Dashboard</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <MiniCard icon={<Users />} title="Users" text="Manage alumni" />
+            <MiniCard icon={<Newspaper />} title="Posts" text="Review content" />
+            <MiniCard icon={<Briefcase />} title="Jobs" text="Track careers" />
           </div>
         </div>
 
-        {/* Right Text */}
-        <div className="order-1 space-y-7 text-center lg:order-2 lg:text-left">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-4 py-2 text-sm font-semibold text-indigo-200 shadow-lg shadow-indigo-500/10">
-            <Sparkles className="h-4 w-4" />
-            Welcome to Admin Panel
-          </div>
-
-          <h1 className="animate-[fadeUp_0.8s_ease-out] text-4xl font-black leading-tight tracking-tight text-white sm:text-5xl lg:text-7xl">
-            Control Your{" "}
-            <span className="bg-gradient-to-r from-indigo-300 via-purple-300 to-pink-300 bg-clip-text text-transparent">
-              Alumni Network
-            </span>
-          </h1>
-
-          <p className="mx-auto max-w-xl animate-[fadeUp_1s_ease-out] text-base leading-8 text-slate-300 sm:text-lg lg:mx-0">
-            Login to manage alumni users, posts, messages, notifications,
-            reports, and platform settings from one powerful admin dashboard.
-          </p>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            {[
-              ["Users", "Manage alumni"],
-              ["Posts", "Review content"],
-              ["Security", "Admin only"],
-            ].map(([title, desc]) => (
-              <div
-                key={title}
-                className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:bg-white/15"
-              >
-                <p className="font-bold">{title}</p>
-                <p className="mt-1 text-xs text-slate-400">{desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
-            <Link
-              href="/admin/login"
-              className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-pink-500 px-7 py-4 text-sm font-bold text-white shadow-xl shadow-indigo-500/25 transition duration-300 hover:-translate-y-1 hover:shadow-pink-500/30"
-            >
-              <Lock className="h-4 w-4" />
-              Login as Admin
-              <ArrowRight className="h-4 w-4 transition duration-300 group-hover:translate-x-1" />
-            </Link>
-
-            <Link
-              href="/"
-              className="inline-flex items-center justify-center rounded-2xl border border-white/10 bg-white/10 px-7 py-4 text-sm font-bold text-white backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:bg-white/15"
-            >
-              Back to Home
-            </Link>
-          </div>
-
-          {session?.user?.email && (
-            <div className="rounded-2xl border border-red-400/20 bg-red-500/10 p-4 text-sm text-red-200">
-              You are logged in, but this account does not have admin
-              permission.
+        <div className="order-1 lg:order-2">
+          <div className="rounded-[36px] border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-300/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 sm:p-8 lg:p-10">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-indigo-50 px-4 py-2 text-sm font-black text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300">
+              <BarChart3 className="h-4 w-4" />
+              Admin Control Center
             </div>
-          )}
+
+            <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-5xl xl:text-6xl">
+              Manage your{" "}
+              <span className="text-indigo-600 dark:text-indigo-300">
+                Alumni Network
+              </span>
+              .
+            </h1>
+
+            <p className="mt-5 max-w-xl text-base font-semibold leading-8 text-slate-500 dark:text-slate-400">
+              Login to manage users, posts, jobs, register data, analytics and
+              platform activities from one clean admin dashboard.
+            </p>
+
+            <div className="mt-7 grid gap-3 sm:grid-cols-3">
+              <Feature title="Fast" text="Clean dashboard" />
+              <Feature title="Secure" text="Admin only" />
+              <Feature title="Responsive" text="Mobile ready" />
+            </div>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/admin/login"
+                className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-950 px-6 py-4 text-sm font-black text-white shadow-lg shadow-slate-900/20 transition hover:-translate-y-1 hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
+              >
+                <Lock className="h-4 w-4" />
+                Login as Admin
+                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+              </Link>
+
+              <Link
+                href="/"
+                className="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-6 py-4 text-sm font-black text-slate-700 transition hover:-translate-y-1 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Back to Home
+              </Link>
+            </div>
+
+            {session?.user?.email && (
+              <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                You are logged in, but this account does not have admin
+                permission.
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </main>
+  );
+}
+
+function MiniCard({
+  icon,
+  title,
+  text,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+}) {
+  return (
+    <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300 [&_svg]:h-5 [&_svg]:w-5">
+        {icon}
+      </div>
+      <h3 className="font-black">{title}</h3>
+      <p className="mt-1 text-sm font-semibold text-slate-400">{text}</p>
+    </div>
+  );
+}
+
+function Feature({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-950">
+      <p className="font-black">{title}</p>
+      <p className="mt-1 text-xs font-bold text-slate-400">{text}</p>
+    </div>
   );
 }
