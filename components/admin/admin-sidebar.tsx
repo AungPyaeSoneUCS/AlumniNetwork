@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   BarChart3,
   Briefcase,
+  Contact,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
@@ -26,7 +27,8 @@ type ActivePage =
   | "manage-users"
   | "jobs"
   | "posts"
-  | "register-users";
+  | "register-users"
+  | "contact";
 
 export default function AdminSidebar({
   active,
@@ -47,6 +49,7 @@ export default function AdminSidebar({
       jobs: "Jobs",
       posts: "Posts",
       registerUsers: "Register Data",
+      contact: "Contact",
       logout: "Logout",
       english: "English",
       myanmar: "Myanmar",
@@ -61,6 +64,7 @@ export default function AdminSidebar({
       jobs: "အလုပ်အကိုင်များ",
       posts: "ပို့စ်များ",
       registerUsers: "မှတ်ပုံတင်ဒေတာ",
+      contact: "ဆက်သွယ်ရန်",
       logout: "ထွက်ရန်",
       english: "English",
       myanmar: "မြန်မာ",
@@ -79,6 +83,7 @@ export default function AdminSidebar({
     jobs: "/admin/jobs",
     posts: "/admin/posts",
     "register-users": "/admin/register-users",
+    contact: "/admin/contact",
   };
 
   const currentPath = basePaths[active];
@@ -119,6 +124,12 @@ export default function AdminSidebar({
       label: t.registerUsers,
       href: `/admin/register-users?lang=${lang}`,
       icon: FileSpreadsheet,
+    },
+    {
+      key: "contact",
+      label: t.contact,
+      href: `/admin/contact?lang=${lang}`,
+      icon: Contact,
     },
   ] as const;
 
@@ -211,7 +222,11 @@ export default function AdminSidebar({
           </nav>
 
           <div className="mt-5 rounded-[26px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900">
-            <div className={`grid gap-2 ${collapsed ? "grid-cols-1" : "grid-cols-2"}`}>
+            <div
+              className={`grid gap-2 ${
+                collapsed ? "grid-cols-1" : "grid-cols-2"
+              }`}
+            >
               <Link
                 href={`${currentPath}?lang=en`}
                 className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
