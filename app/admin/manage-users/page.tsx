@@ -723,20 +723,7 @@ export default async function AdminManageUsersPage({
                     text={t.exportWeb}
                   />
 
-                  <ExportItem
-  href={pdfHref}
-  fileName="managed-users.pdf"
-  icon={<FileText size={16} />}
-  text={t.exportPdf}
-/>
-
-
-<ExportItem
-  href={webHref}
-  fileName="managed-users.html"
-  icon={<FileText size={16} />}
-  text={t.exportWeb}
-/>
+                 
                 </div>
               </div>
             </div>
