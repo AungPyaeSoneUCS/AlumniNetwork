@@ -6,7 +6,6 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
-import { FcGoogle } from "react-icons/fc";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -31,7 +30,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState(error ? t("loginFailed") : "");
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
 
   const emailError = getEmailError(email, lang);
   const passwordError = getPasswordError(password, lang);
@@ -44,8 +42,7 @@ export default function LoginPage() {
     !passwordError &&
     email.trim().length > 0 &&
     password.length > 0 &&
-    !loading &&
-    !googleLoading;
+    !loading;
 
   useEffect(() => {
     if (error) setMessage(t("loginFailed"));
@@ -96,12 +93,6 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
-  }
-
-  async function googleLogin() {
-    setGoogleLoading(true);
-    await signIn("google", { callbackUrl });
-    setGoogleLoading(false);
   }
 
   return (
@@ -178,6 +169,7 @@ export default function LoginPage() {
           {message && <ErrorBox message={message} />}
 
           <button
+            type="submit"
             disabled={!canLogin}
             className="group relative flex h-14 w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B] text-sm font-black tracking-wide text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -194,27 +186,6 @@ export default function LoginPage() {
             </span>
           </button>
         </form>
-
-        <Divider text={lang === "mm" ? "သို့မဟုတ်" : "or"} />
-
-        <button
-          type="button"
-          onClick={googleLogin}
-          disabled={loading || googleLoading}
-          className="group flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-[#25C9C8]/30 bg-white/90 px-4 font-black text-slate-700 shadow-sm transition-all duration-300 hover:scale-[1.02] hover:bg-white hover:text-[#008B8B] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <FcGoogle size={24} />
-
-          <span>
-            {googleLoading
-              ? lang === "mm"
-                ? "ချိတ်ဆက်နေသည်..."
-                : "Connecting..."
-              : lang === "mm"
-                ? "Google ဖြင့် ဝင်မည်"
-                : "Continue with Google"}
-          </span>
-        </button>
 
         <p className="mt-8 text-center text-sm font-bold text-slate-500">
           {lang === "mm" ? "အကောင့်မရှိသေးပါသလား?" : "No account yet?"}{" "}
@@ -346,20 +317,6 @@ function ErrorBox({ message }: { message: string }) {
   return (
     <div className="rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm font-black text-red-700 shadow-sm">
       {message}
-    </div>
-  );
-}
-
-function Divider({ text }: { text: string }) {
-  return (
-    <div className="my-7 flex items-center gap-4">
-      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#25C9C8] to-transparent" />
-
-      <span className="text-xs font-black uppercase tracking-[0.25em] text-[#008B8B]">
-        {text}
-      </span>
-
-      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#25C9C8] to-transparent" />
     </div>
   );
 }
