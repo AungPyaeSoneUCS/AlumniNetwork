@@ -1,5 +1,4 @@
 // file: app/messages/[userId]/page.tsx
-
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -8,7 +7,6 @@ import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
-  MoreVertical,
   Send,
   Trash2,
   UserRound,
@@ -154,7 +152,7 @@ export default function ChatPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, sending]);
 
   async function sendMessage() {
     if (!text.trim() || sending) return;
@@ -196,12 +194,9 @@ export default function ChatPage() {
     setMessages((prev) => prev.filter((message) => message._id !== messageId));
 
     try {
-      const res = await fetch(
-        `/api/messages/${userId}?messageId=${messageId}`,
-        {
-          method: "DELETE",
-        }
-      );
+      const res = await fetch(`/api/messages/${userId}?messageId=${messageId}`, {
+        method: "DELETE",
+      });
 
       if (!res.ok) {
         setMessages(oldMessages);
@@ -215,14 +210,14 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="relative flex h-screen overflow-hidden bg-[#F1FFFF] text-slate-950">
-      <GradientBackground />
+    <main className="mm fixed inset-x-0 bottom-0 top-[88px] overflow-hidden bg-[var(--ucsh-bg)] px-3 py-4 text-[var(--ucsh-text)] sm:px-5">
+      <BackgroundDecor />
 
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col border-x border-white/50 bg-white/40 backdrop-blur-xl">
-        <header className="flex items-center gap-3 border-b border-white/70 bg-white/85 px-3 py-3 shadow-sm backdrop-blur-xl sm:px-5">
+      <div className="ucsh-card relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden p-0">
+        <header className="flex items-center gap-3 border-b border-[var(--ucsh-border)] bg-white/90 px-3 py-3 shadow-sm backdrop-blur-xl dark:bg-slate-950/90 sm:px-5">
           <Link
             href="/messages"
-            className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F8FFFF] text-[#008B8B] shadow-sm transition hover:bg-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white/70 text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-900"
           >
             <ArrowLeft size={20} />
           </Link>
@@ -230,15 +225,15 @@ export default function ChatPage() {
           <img
             src={receiver?.image || "/avatar.png"}
             alt={receiver?.name || "Alumni"}
-            className="h-12 w-12 rounded-2xl object-cover shadow-md"
+            className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white dark:ring-slate-900"
           />
 
           <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-1 font-black text-slate-950">
+            <h1 className="line-clamp-1 font-black text-[var(--ucsh-text)]">
               {receiver?.name || "Alumni"}
             </h1>
 
-            <p className="line-clamp-1 text-xs font-bold text-slate-500">
+            <p className="line-clamp-1 text-xs font-bold text-[var(--ucsh-muted)]">
               {receiver?.department || "Alumni"}
               {receiver?.graduatedYear ? ` • ${receiver.graduatedYear}` : ""}
             </p>
@@ -246,26 +241,26 @@ export default function ChatPage() {
 
           <Link
             href={`/profile/${userId}`}
-            className="hidden items-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 sm:flex"
+            className="ucsh-btn hidden px-4 py-2 text-sm sm:flex"
           >
             <UserRound size={17} />
             Profile
           </Link>
         </header>
 
-        <section className="flex-1 overflow-y-auto px-3 py-5 sm:px-5">
+        <section className="flex-1 overflow-y-auto bg-cyan-50/40 px-3 py-5 dark:bg-slate-950/40 sm:px-5">
           {messages.length === 0 ? (
             <div className="flex h-full items-center justify-center">
-              <div className="rounded-[2rem] border border-white/70 bg-white/80 p-8 text-center shadow-xl">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFFFFF] text-[#008B8B]">
+              <div className="ucsh-card p-8 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
                   <Send size={24} />
                 </div>
 
-                <h2 className="mt-4 text-lg font-black text-slate-950">
+                <h2 className="mt-4 text-lg font-black text-[var(--ucsh-text)]">
                   No messages yet
                 </h2>
 
-                <p className="mt-1 text-sm font-bold text-slate-500">
+                <p className="mt-1 text-sm font-bold text-[var(--ucsh-muted)]">
                   Start the conversation with {receiver?.name || "this alumni"}.
                 </p>
               </div>
@@ -279,7 +274,7 @@ export default function ChatPage() {
                   <div key={message._id}>
                     {showDate && (
                       <div className="sticky top-2 z-10 my-5 flex justify-center">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/90 px-4 py-2 text-xs font-black text-slate-500 shadow-md backdrop-blur-xl">
+                        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--ucsh-border)] bg-white/90 px-4 py-2 text-xs font-black text-[var(--ucsh-muted)] shadow-md backdrop-blur-xl dark:bg-slate-900/90">
                           <CalendarDays size={14} />
                           {formatDateLabel(message.createdAt)}
                         </div>
@@ -305,10 +300,10 @@ export default function ChatPage() {
                         )}
 
                         <div
-                          className={`relative rounded-[22px] px-4 py-3 shadow-sm ${
+                          className={`relative rounded-[22px] px-4 py-3 shadow-md ${
                             mine
-                              ? "rounded-br-md bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white"
-                              : "rounded-bl-md border border-white/70 bg-white text-slate-900"
+                              ? "rounded-br-md bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white"
+                              : "rounded-bl-md border border-[var(--ucsh-border)] bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
                           }`}
                         >
                           <p className="whitespace-pre-wrap break-words text-sm font-semibold leading-6">
@@ -317,7 +312,9 @@ export default function ChatPage() {
 
                           <div
                             className={`mt-1 text-right text-[10px] font-black ${
-                              mine ? "text-white/75" : "text-slate-400"
+                              mine
+                                ? "text-white/75"
+                                : "text-[var(--ucsh-muted)]"
                             }`}
                           >
                             {formatTime(message.createdAt)}
@@ -329,7 +326,7 @@ export default function ChatPage() {
                               onClick={() => deleteMessage(message._id)}
                               disabled={deletingId === message._id}
                               title="Delete message"
-                              className="absolute -left-10 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-xl bg-white text-red-500 shadow-md transition hover:bg-red-50 disabled:opacity-50 group-hover:flex"
+                              className="absolute -left-10 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-xl bg-white text-red-500 shadow-md transition hover:bg-red-50 disabled:opacity-50 group-hover:flex dark:bg-slate-900"
                             >
                               <Trash2 size={15} />
                             </button>
@@ -341,13 +338,25 @@ export default function ChatPage() {
                 );
               })}
 
+              {sending && (
+                <div className="flex justify-end">
+                  <div className="rounded-[22px] rounded-br-md bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] px-4 py-3 text-white shadow-md">
+                    <div className="flex items-center gap-1">
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-white/80" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:120ms]" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:240ms]" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <div ref={bottomRef} />
             </div>
           )}
         </section>
 
-        <footer className="border-t border-white/70 bg-white/85 px-3 py-3 shadow-[0_-10px_30px_rgba(15,23,42,0.06)] backdrop-blur-xl sm:px-5">
-          <div className="flex items-end gap-2 rounded-[1.7rem] border border-[#94EFEE]/60 bg-[#F8FFFF] p-2 shadow-inner">
+        <footer className="border-t border-[var(--ucsh-border)] bg-white/90 px-3 py-3 shadow-[0_-10px_30px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:bg-slate-950/90 sm:px-5">
+          <div className="flex items-end gap-2 rounded-[1.7rem] border border-[var(--ucsh-border)] bg-white/70 p-2 shadow-inner dark:bg-slate-900/70">
             <textarea
               value={text}
               onChange={(event) => setText(event.target.value)}
@@ -359,14 +368,14 @@ export default function ChatPage() {
               }}
               placeholder="Write a message..."
               rows={1}
-              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-4 py-3 text-sm font-bold text-slate-800 outline-none placeholder:text-slate-400"
+              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-4 py-3 text-sm font-bold text-[var(--ucsh-text)] outline-none placeholder:text-slate-400"
             />
 
             <button
               type="button"
               onClick={sendMessage}
               disabled={!text.trim() || sending}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {sending ? (
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -381,12 +390,12 @@ export default function ChatPage() {
   );
 }
 
-function GradientBackground() {
+function BackgroundDecor() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -left-24 top-16 h-72 w-72 rounded-full bg-[#94EFEE]/60 blur-3xl" />
-      <div className="absolute -right-24 bottom-16 h-80 w-80 rounded-full bg-[#00BFC4]/30 blur-3xl" />
-      <div className="absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 rounded-full bg-white/60 blur-3xl" />
+      <div className="absolute -left-24 top-16 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
+      <div className="absolute -right-24 bottom-16 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/30 blur-3xl" />
+      <div className="absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 rounded-full bg-white/50 blur-3xl" />
     </div>
   );
 }
