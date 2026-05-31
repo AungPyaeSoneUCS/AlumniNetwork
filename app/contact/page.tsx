@@ -14,7 +14,8 @@ const text = {
     location: "Location",
     website: "Website",
     facebook: "Facebook",
-    map: " Location",
+    map: "Location",
+    satelliteView: "Satellite View",
     openMap: "Open in Google Maps",
   },
   mm: {
@@ -23,6 +24,7 @@ const text = {
     website: "Website",
     facebook: "Facebook",
     map: "ကျောင်းတည်နေရာ",
+    satelliteView: "Satellite View",
     openMap: "Google Maps ဖြင့်ဖွင့်ရန်",
   },
 };
@@ -57,8 +59,17 @@ function phoneHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, "")}`;
 }
 
+function normalizeUrl(url: string) {
+  if (!url) return "";
+  return url.startsWith("http") ? url : `https://${url}`;
+}
+
 function websiteHref(website: string) {
-  return website.startsWith("http") ? website : `https://${website}`;
+  return normalizeUrl(website);
+}
+
+function facebookHref(url: string) {
+  return normalizeUrl(url);
 }
 
 function satelliteMapUrl(url: string) {
@@ -69,7 +80,7 @@ function satelliteMapUrl(url: string) {
   }
 
   try {
-    const map = new URL(url);
+    const map = new URL(normalizeUrl(url));
     map.searchParams.set("t", "k");
     map.searchParams.set("z", "17");
     map.searchParams.set("output", "embed");
@@ -116,8 +127,10 @@ export default function ContactPage() {
   const mapSrc = useMemo(() => satelliteMapUrl(contact.mapUrl), [contact.mapUrl]);
 
   return (
-    <main className="mm min-h-screen w-full bg-[var(--ucsh-bg)] px-3 py-4 text-[var(--ucsh-text)] dark:bg-slate-950 dark:text-white sm:px-5 lg:px-8">
-      <section className="mx-auto grid w-full max-w-6xl gap-5 lg:grid-cols-[1fr_430px]">
+    <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
+      <BackgroundDecor />
+
+      <section className="ucsh-container relative z-10 grid gap-5 lg:grid-cols-[1fr_430px]">
         <div className="ucsh-card ucsh-animate p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <InfoCard
@@ -138,7 +151,7 @@ export default function ContactPage() {
               icon={<FaFacebookF size={15} />}
               label={t.facebook}
               value={contact.facebookName}
-              href={contact.facebookUrl}
+              href={facebookHref(contact.facebookUrl)}
             />
 
             <InfoCard
@@ -148,11 +161,11 @@ export default function ContactPage() {
             />
           </div>
 
-          <div className="mt-4 rounded-[28px] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur dark:bg-slate-950/70">
-            <div className="mb-3 flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
+          <div className="mt-4 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur dark:bg-slate-950/70">
+            <div className="mb-3 flex items-center gap-3">
+              <IconBox size="sm">
                 <Phone size={16} />
-              </span>
+              </IconBox>
 
               <p className="text-sm font-black text-slate-700 dark:text-slate-200">
                 {t.phone}
@@ -177,17 +190,20 @@ export default function ContactPage() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.22em] text-[var(--ucsh-muted)]">
-                Satellite View
+                {t.satelliteView}
               </p>
-              <h2 className="mt-1 text-xl font-black">{t.map}</h2>
+
+              <h2 className="mt-1 text-xl font-black text-[var(--ucsh-text)]">
+                {t.map}
+              </h2>
             </div>
 
-            <span className="rounded-full bg-cyan-100 px-3 py-1 text-xs font-black text-[#008B8B] dark:bg-cyan-950/50 dark:text-cyan-200">
+            <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-black text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 dark:bg-cyan-950/40 dark:ring-cyan-900">
               Map
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-[28px] border border-[var(--ucsh-border)] bg-slate-100 shadow-sm dark:bg-slate-950">
+          <div className="overflow-hidden rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-slate-100 shadow-sm dark:bg-slate-950">
             <iframe
               src={mapSrc}
               width="100%"
@@ -203,7 +219,7 @@ export default function ContactPage() {
             href={directGoogleMapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 dark:bg-white dark:text-slate-950"
+            className="ucsh-btn mt-4 w-full px-5 py-3 text-sm"
           >
             {t.openMap}
             <ExternalLink size={16} />
@@ -214,9 +230,19 @@ export default function ContactPage() {
   );
 }
 
-function IconBox({ children }: { children: React.ReactNode }) {
+function IconBox({
+  children,
+  size = "md",
+}: {
+  children: React.ReactNode;
+  size?: "sm" | "md";
+}) {
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md ${
+        size === "sm" ? "h-9 w-9" : "h-11 w-11"
+      }`}
+    >
       {children}
     </span>
   );
@@ -234,7 +260,7 @@ function InfoCard({
   href?: string;
 }) {
   const card = (
-    <div className="group flex h-full items-start gap-3 rounded-[28px] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-lg dark:bg-slate-950/70 dark:hover:bg-slate-900">
+    <div className="group flex h-full items-start gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900">
       <IconBox>{icon}</IconBox>
 
       <div className="min-w-0">
@@ -255,5 +281,15 @@ function InfoCard({
     <a href={href} target="_blank" rel="noreferrer">
       {card}
     </a>
+  );
+}
+
+function BackgroundDecor() {
+  return (
+    <>
+      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
+    </>
   );
 }
