@@ -222,16 +222,23 @@ export default function FeedsPage() {
   const [editCategory, setEditCategory] = useState<Category>("General");
 
   useEffect(() => {
-    function handleSearchToggle() {
-      setShowFilters((value) => !value);
-    }
+  function handleSearchToggle() {
+    setShowFilters(true);
 
-    window.addEventListener("alumni-search-toggle", handleSearchToggle);
+    setTimeout(() => {
+      document.getElementById("page-search")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 80);
+  }
 
-    return () => {
-      window.removeEventListener("alumni-search-toggle", handleSearchToggle);
-    };
-  }, []);
+  window.addEventListener("alumni-search-toggle", handleSearchToggle);
+
+  return () => {
+    window.removeEventListener("alumni-search-toggle", handleSearchToggle);
+  };
+}, []);
 
   async function loadPosts() {
     setLoading(true);
