@@ -14,7 +14,7 @@ const text = {
     location: "Location",
     website: "Website",
     facebook: "Facebook",
-    map: "Campus Location",
+    map: " Location",
     openMap: "Open in Google Maps",
   },
   mm: {
@@ -38,6 +38,8 @@ type ContactData = {
   mapUrl: string;
 };
 
+const directGoogleMapUrl = "https://maps.app.goo.gl/KK2VuCrQR9TRs9Jq9";
+
 const defaultContact: ContactData = {
   phone1: "044 22725",
   phone2: "09783543901",
@@ -48,7 +50,7 @@ const defaultContact: ContactData = {
   facebookUrl: "https://www.facebook.com",
   facebookName: "University of Computer Studies, Hinthada",
   mapUrl:
-    "https://maps.google.com/maps?q=University%20of%20Computer%20Studies%20Hinthada&t=k&z=17&output=embed",
+    "https://maps.google.com/maps?q=17.655472,95.457962&t=k&z=17&output=embed",
 };
 
 function phoneHref(phone: string) {
@@ -62,6 +64,10 @@ function websiteHref(website: string) {
 function satelliteMapUrl(url: string) {
   if (!url) return defaultContact.mapUrl;
 
+  if (url.includes("maps.app.goo.gl")) {
+    return defaultContact.mapUrl;
+  }
+
   try {
     const map = new URL(url);
     map.searchParams.set("t", "k");
@@ -69,16 +75,8 @@ function satelliteMapUrl(url: string) {
     map.searchParams.set("output", "embed");
     return map.toString();
   } catch {
-    return `https://maps.google.com/maps?q=${encodeURIComponent(
-      url,
-    )}&t=k&z=17&output=embed`;
+    return defaultContact.mapUrl;
   }
-}
-
-function googleMapOpenUrl(address: string) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    address,
-  )}`;
 }
 
 export default function ContactPage() {
@@ -202,9 +200,9 @@ export default function ContactPage() {
           </div>
 
           <a
-            href={googleMapOpenUrl(contact.address)}
+            href={directGoogleMapUrl}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 dark:bg-white dark:text-slate-950"
           >
             {t.openMap}
