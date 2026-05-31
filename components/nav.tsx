@@ -111,6 +111,7 @@ export default function Nav() {
         if (!res.ok) return;
 
         const user = await res.json();
+
         if (!mounted) return;
 
         setMe({
@@ -140,8 +141,17 @@ export default function Nav() {
   }
 
   function togglePageSearch() {
-    window.dispatchEvent(new CustomEvent("alumni-search-toggle"));
+  const searchSection = document.getElementById("page-search");
+
+  if (searchSection) {
+    searchSection.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   }
+
+  window.dispatchEvent(new CustomEvent("alumni-search-toggle"));
+}
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -165,91 +175,91 @@ export default function Nav() {
   }
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/50 bg-[#94EFEE]/80 px-3 py-3 shadow-lg backdrop-blur-2xl sm:px-4">
-      <div className="mx-auto max-w-7xl">
-        <div className="flex items-center justify-between gap-3">
-          <Link
-            href={data?.user ? "/feeds" : "/"}
-            className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:px-4"
-          >
-            <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl bg-white shadow-md">
-              <Image
-                src="/logo/logo-250.png"
-                alt={t.brand}
-                fill
-                sizes="32px"
-                className="object-cover"
-                priority
-              />
-            </span>
-
-            <span className="hidden truncate text-base font-black text-[#008B8B] sm:inline md:text-lg">
-              {t.brand}
-            </span>
-          </Link>
-
-          {data?.user && (
-            <div className="hidden items-center gap-1 rounded-2xl border border-white/60 bg-white/70 p-1 shadow-sm backdrop-blur-xl lg:flex">
-              {links.map((link) => {
-                const Icon = link.icon;
-                const active =
-                  pathname === link.href ||
-                  pathname.startsWith(`${link.href}/`);
-
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-black transition xl:px-4 ${
-                      active
-                        ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
-                        : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
-                    }`}
-                  >
-                    <Icon size={16} />
-                    {link.label}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="flex shrink-0 items-center gap-2">
-            {data?.user && showPageSearch && (
-              <button
-                type="button"
-                onClick={togglePageSearch}
-                title={t.search}
-                aria-label={t.search}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md active:scale-95"
-              >
-                <Search size={19} />
-              </button>
-            )}
-
-            {data?.user && me?._id && <NotificationBell userId={me._id} />}
-
-            {data?.user && !me?._id && (
-              <button
-                type="button"
-                title={t.notifications}
-                aria-label={t.notifications}
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm"
-              >
-                <Bell size={19} />
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={toggleLang}
-              className="rounded-xl border border-[#25C9C8]/30 bg-white/80 px-3 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white"
+    <>
+      <nav className="fixed left-0 right-0 top-0 z-50 border-b border-white/50 bg-[#94EFEE]/90 px-3 py-3 shadow-lg backdrop-blur-2xl sm:px-4">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href={data?.user ? "/feeds" : "/"}
+              className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:px-4"
             >
-              {currentLang === "en" ? "မြန်မာ" : "EN"}
-            </button>
+              <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl bg-white shadow-md">
+                <Image
+                  src="/logo/logo-250.png"
+                  alt={t.brand}
+                  fill
+                  sizes="32px"
+                  className="object-cover"
+                  priority
+                />
+              </span>
+
+              <span className="hidden truncate text-base font-black text-[#008B8B] sm:inline md:text-lg">
+                {t.brand}
+              </span>
+            </Link>
 
             {data?.user && (
-              <>
+              <div className="hidden items-center gap-1 rounded-2xl border border-white/60 bg-white/70 p-1 shadow-sm backdrop-blur-xl lg:flex">
+                {links.map((link) => {
+                  const Icon = link.icon;
+                  const active =
+                    pathname === link.href ||
+                    pathname.startsWith(`${link.href}/`);
+
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-black transition xl:px-4 ${
+                        active
+                          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
+                          : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                      }`}
+                    >
+                      <Icon size={16} />
+                      {link.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex shrink-0 items-center gap-2">
+              {data?.user && showPageSearch && (
+                <button
+                  type="button"
+                  onClick={togglePageSearch}
+                  title={t.search}
+                  aria-label={t.search}
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md active:scale-95"
+                >
+                  <Search size={19} />
+                </button>
+              )}
+
+              {data?.user && me?._id && <NotificationBell userId={me._id} />}
+
+              {data?.user && !me?._id && (
+                <button
+                  type="button"
+                  title={t.notifications}
+                  aria-label={t.notifications}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm"
+                >
+                  <Bell size={19} />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="rounded-xl border border-[#25C9C8]/30 bg-white/80 px-3 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white"
+              >
+                {currentLang === "en" ? "မြန်မာ" : "EN"}
+              </button>
+
+              {data?.user && (
                 <Link
                   href={profileHref}
                   title={t.profile}
@@ -267,121 +277,121 @@ export default function Nav() {
                     <UserCircle size={26} />
                   )}
                 </Link>
+              )}
 
-                
-              </>
-            )}
+              {data?.user ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    disabled={loggingOut}
+                    className="hidden rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 md:inline-flex"
+                  >
+                    {loggingOut ? t.pleaseWait : t.logout}
+                  </button>
 
-            {data?.user ? (
-              <>
+                  <button
+                    type="button"
+                    onClick={() => setOpen((value) => !value)}
+                    className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm lg:hidden"
+                    aria-label="Open menu"
+                  >
+                    {open ? <X size={20} /> : <Menu size={20} />}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/register"
+                    className="hidden rounded-xl border border-[#25C9C8]/30 bg-white/80 px-4 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white sm:inline-flex"
+                  >
+                    {t.register}
+                  </Link>
+
+                  <Link
+                    href="/login"
+                    className="rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:scale-[1.02]"
+                  >
+                    {t.login}
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+
+          {open && data?.user && (
+            <div className="mt-4 rounded-[2rem] border border-white/60 bg-white/95 p-4 shadow-xl backdrop-blur-xl lg:hidden">
+              <div className="space-y-2">
+                {links.map((link) => {
+                  const Icon = link.icon;
+                  const active =
+                    pathname === link.href ||
+                    pathname.startsWith(`${link.href}/`);
+
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${
+                        active
+                          ? "bg-[#94EFEE]/70 text-[#008B8B]"
+                          : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                      }`}
+                    >
+                      <Icon size={20} />
+                      {link.label}
+                    </Link>
+                  );
+                })}
+
+                {showPageSearch && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      togglePageSearch();
+                      setOpen(false);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                  >
+                    <Search size={20} />
+                    {t.search}
+                  </button>
+                )}
+
+                <Link
+                  href={profileHref}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                >
+                  <UserCircle size={20} />
+                  {t.profile}
+                </Link>
+
+                <Link
+                  href="/settings"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                >
+                  <Settings size={20} />
+                  {t.settings}
+                </Link>
+
                 <button
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="hidden rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 md:inline-flex"
+                  className="mt-3 w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loggingOut ? t.pleaseWait : t.logout}
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => setOpen((value) => !value)}
-                  className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm lg:hidden"
-                  aria-label="Open menu"
-                >
-                  {open ? <X size={20} /> : <Menu size={20} />}
-                </button>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/register"
-                  className="hidden rounded-xl border border-[#25C9C8]/30 bg-white/80 px-4 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white sm:inline-flex"
-                >
-                  {t.register}
-                </Link>
-
-                <Link
-                  href="/login"
-                  className="rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:scale-[1.02]"
-                >
-                  {t.login}
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-
-        {open && data?.user && (
-          <div className="mt-4 rounded-[2rem] border border-white/60 bg-white/95 p-4 shadow-xl backdrop-blur-xl lg:hidden">
-            <div className="space-y-2">
-              {links.map((link) => {
-                const Icon = link.icon;
-                const active =
-                  pathname === link.href ||
-                  pathname.startsWith(`${link.href}/`);
-
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${
-                      active
-                        ? "bg-[#94EFEE]/70 text-[#008B8B]"
-                        : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
-                    }`}
-                  >
-                    <Icon size={20} />
-                    {link.label}
-                  </Link>
-                );
-              })}
-
-              {showPageSearch && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    togglePageSearch();
-                    setOpen(false);
-                  }}
-                  className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
-                >
-                  <Search size={20} />
-                  {t.search}
-                </button>
-              )}
-
-              <Link
-                href={profileHref}
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
-              >
-                <UserCircle size={20} />
-                {t.profile}
-              </Link>
-
-              <Link
-                href="/settings"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
-              >
-                <Settings size={20} />
-                {t.settings}
-              </Link>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="mt-3 w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loggingOut ? t.pleaseWait : t.logout}
-              </button>
+              </div>
             </div>
-          </div>
-        )}
-      </div>
-    </nav>
+          )}
+        </div>
+      </nav>
+
+      <div className="h-[74px] sm:h-[78px]" />
+    </>
   );
 }
