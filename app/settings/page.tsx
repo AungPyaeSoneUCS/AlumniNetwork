@@ -2,8 +2,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
 import {
   FaBriefcase,
   FaBuilding,
@@ -19,12 +18,12 @@ import {
   FaTelegram,
   FaTiktok,
   FaTrash,
-  FaUpload,
   FaWhatsapp,
   FaYoutube,
 } from "react-icons/fa6";
 import { SiLine, SiViber } from "react-icons/si";
 
+import ImageUploadEditor from "@/components/image-upload-editor";
 import { useI18n } from "@/components/providers";
 
 type Degree =
@@ -287,7 +286,6 @@ export default function SettingsPage() {
   const currentLang = lang === "mm" ? "mm" : "en";
   const t = text[currentLang];
 
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const salaryOptions = useMemo(() => buildSalaryOptions(), []);
   const currentYear = new Date().getFullYear();
 
@@ -301,7 +299,6 @@ export default function SettingsPage() {
   const [form, setForm] = useState<ProfileData>(emptyProfile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -402,34 +399,6 @@ export default function SettingsPage() {
 
       return { ...prev, experiences };
     });
-  }
-
-  async function uploadPhoto(file?: File) {
-    if (!file) return;
-
-    setUploading(true);
-    setMessage("");
-    setError("");
-
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload/profile-photo", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error("Upload failed");
-
-      const data = await res.json();
-      updateField("image", data.image || data.url || "");
-    } catch {
-      setError(t.photoUploadFailed);
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
   }
 
   function validateData(): boolean {
@@ -582,31 +551,14 @@ export default function SettingsPage() {
           <div className="px-4 pb-4">
             <div className="-mt-10 flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex items-end gap-3">
-                <div className="group relative shrink-0">
-                  <Image
-                    src={form.image || "/avatar.png"}
-                    alt={form.name || "Profile"}
-                    width={88}
-                    height={88}
-                    priority
-                    className="h-20 w-20 rounded-2xl border-4 border-white bg-slate-50 object-cover shadow-sm sm:h-24 sm:w-24"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    disabled={uploading}
-                    className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/45 text-white opacity-0 transition group-hover:opacity-100"
-                  >
-                    <FaUpload />
-                  </button>
-
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    hidden
-                    onChange={(event) => uploadPhoto(event.target.files?.[0])}
+                <div className="shrink-0">
+                  <ImageUploadEditor
+                    image={form.image || ""}
+                    title={form.name || t.title}
+                    description={form.email || t.subtitle}
+                    compact
+                    rounded="square"
+                    onChange={(url) => updateField("image", url)}
                   />
                 </div>
 
