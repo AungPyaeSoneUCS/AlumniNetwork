@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* =========================
-    PYIDAUNGSU FONT
+   PYIDAUNGSU FONT
 ========================= */
 @font-face {
   font-family: "Pyidaungsu";
@@ -11,15 +11,17 @@
   font-display: swap;
 }
 
+/* =========================
+   ROOT
+========================= */
 :root {
   color-scheme: light;
 
-  /* UCSH Color Palette */
-  --ucsh-bg: #94EFEE;
-  --ucsh-primary: #25C9C8;
-  --ucsh-secondary: #42D3E2;
-  --ucsh-text: #0f172a;
+  --ucsh-bg: #94efee;
+  --ucsh-primary: #25c9c8;
+  --ucsh-secondary: #42d3e2;
   --ucsh-card: #ffffff;
+  --ucsh-text: #0f172a;
 }
 
 .dark {
@@ -27,74 +29,144 @@
 }
 
 /* =========================
-    GLOBAL FONT
+   RESET
+========================= */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+/* =========================
+   GLOBAL FONT
 ========================= */
 html,
 body,
-* {
+button,
+input,
+textarea,
+select {
   font-family: "Pyidaungsu", sans-serif;
 }
 
 /* =========================
-    BODY BACKGROUND (CLEANED UP)
+   BODY
 ========================= */
 body {
+  @apply bg-slate-50 text-slate-900
+         dark:bg-slate-950 dark:text-slate-100;
+
   min-height: 100vh;
-
-  /* * Hardcoded gradients removed to fix background issues.
-   * Standard fallback utilizes light tailwind default or slate dark mode setup.
-   */
-
-  @apply text-slate-900 bg-slate-50 dark:bg-slate-950 dark:text-slate-100;
 }
 
 /* =========================
-    MYANMAR FONT CLASS
+   LINKS
+========================= */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* =========================
+   IMAGES
+========================= */
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* =========================
+   MYANMAR TEXT
 ========================= */
 .mm {
   font-family: "Pyidaungsu", sans-serif;
 }
 
 /* =========================
-    GLASS CARD
+   GLASS CARD
 ========================= */
 .glass-card {
-  background: rgba(255, 255, 255, 0.7);
-
-  @apply rounded-3xl border border-white/20 shadow-xl backdrop-blur-xl
-         dark:border-white/10 dark:bg-slate-900/70;
+  @apply rounded-3xl
+         border border-white/20
+         bg-white/70
+         backdrop-blur-xl
+         shadow-lg
+         dark:bg-slate-900/70
+         dark:border-white/10;
 }
 
 /* =========================
-    BUTTON
+   BUTTON
 ========================= */
 .gradient-btn {
   background: linear-gradient(
-    to right,
-    #25C9C8,
-    #42D3E2,
-    #5BE7F5
+    135deg,
+    #25c9c8,
+    #42d3e2,
+    #5be7f5
   );
 
-  @apply rounded-2xl px-5 py-2.5 font-semibold text-white
-         shadow-lg transition hover:scale-[1.02] hover:shadow-xl;
+  @apply rounded-2xl
+         px-5 py-3
+         font-semibold
+         text-white
+         transition
+         shadow-lg
+         hover:shadow-xl
+         hover:scale-[1.02];
 }
 
 /* =========================
-    INPUT
+   INPUT
 ========================= */
 .input {
-  @apply w-full rounded-2xl border border-cyan-200 bg-white
-         px-4 py-3 outline-none transition
-         focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10
-         dark:border-slate-700 dark:bg-slate-900;
+  @apply w-full
+         rounded-2xl
+         border
+         border-slate-200
+         bg-white
+         px-4 py-3
+         outline-none
+         transition
+         focus:ring-4
+         focus:ring-cyan-500/10
+         focus:border-cyan-500
+         dark:bg-slate-900
+         dark:border-slate-700;
 }
 
 /* =========================
-    OPTIONAL CONTAINER STYLE
+   PAGE WRAPPER
 ========================= */
 .page-wrapper {
-  background: rgba(255,255,255,0.75);
+  @apply w-full;
+}
 
-  @apply mx-auto max-w-7xl rounded-3xl shadow-2xl backdrop-blur-md;
+/* =========================
+   SCROLLBAR
+========================= */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.4);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6);
 }
