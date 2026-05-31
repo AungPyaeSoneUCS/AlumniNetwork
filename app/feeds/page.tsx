@@ -222,23 +222,29 @@ export default function FeedsPage() {
   const [editCategory, setEditCategory] = useState<Category>("General");
 
   useEffect(() => {
-  function handleSearchToggle() {
-    setShowFilters(true);
+    function handleSearchToggle() {
+      setShowFilters((value) => {
+        const nextValue = !value;
 
-    setTimeout(() => {
-      document.getElementById("page-search")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
+        if (nextValue) {
+          window.setTimeout(() => {
+            document.getElementById("page-search")?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }, 80);
+        }
+
+        return nextValue;
       });
-    }, 80);
-  }
+    }
 
-  window.addEventListener("alumni-search-toggle", handleSearchToggle);
+    window.addEventListener("alumni-search-toggle", handleSearchToggle);
 
-  return () => {
-    window.removeEventListener("alumni-search-toggle", handleSearchToggle);
-  };
-}, []);
+    return () => {
+      window.removeEventListener("alumni-search-toggle", handleSearchToggle);
+    };
+  }, []);
 
   async function loadPosts() {
     setLoading(true);
@@ -488,7 +494,10 @@ export default function FeedsPage() {
 
       <div className="relative z-10 mx-auto w-full max-w-3xl space-y-5">
         {showFilters && (
-          <div className="filter-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
+          <div
+            id="page-search"
+            className="filter-animate scroll-mt-28 rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5"
+          >
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
@@ -501,13 +510,23 @@ export default function FeedsPage() {
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
-              >
-                {t.clear}
-              </button>
+              <div className="grid grid-cols-2 gap-2 sm:flex">
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
+                >
+                  {t.clear}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowFilters(false)}
+                  className="rounded-2xl border border-red-100 bg-red-50 px-5 py-3 text-sm font-black text-red-500 shadow-sm transition hover:-translate-y-0.5 hover:bg-red-100 hover:shadow-lg"
+                >
+                  {currentLang === "mm" ? "ဖျောက်မည်" : "Hide"}
+                </button>
+              </div>
             </div>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
