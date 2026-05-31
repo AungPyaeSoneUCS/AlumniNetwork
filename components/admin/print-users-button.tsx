@@ -4,11 +4,7 @@
 
 import { Printer } from "lucide-react";
 
-export default function PrintUsersButton({
-  html,
-}: {
-  html: string;
-}) {
+export default function PrintUsersButton({ html }: { html: string }) {
   function printPdf() {
     const printWindow = window.open("", "_blank", "width=1000,height=700");
 
