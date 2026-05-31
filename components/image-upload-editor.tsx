@@ -13,6 +13,7 @@ import {
   Minus,
   Move,
   Plus,
+  RefreshCcw,
   RotateCcw,
   RotateCw,
   Trash2,
@@ -30,61 +31,73 @@ type ImageUploadEditorProps = {
   compact?: boolean;
 };
 
-type Point = { x: number; y: number };
+type Point = {
+  x: number;
+  y: number;
+};
 
 export default function ImageUploadEditor({
   image,
   onChange,
   uploadUrl = "/api/upload/profile-photo",
   title = "Profile photo",
-  description = "Upload, move, crop, rotate and preview your profile image before saving.",
+  description = "Upload your photo, move it into position, crop, rotate, and save.",
   rounded = "full",
   compact = false,
 }: ImageUploadEditorProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const cropRef = useRef<HTMLDivElement | null>(null);
   const dragStartRef = useRef<Point | null>(null);
-  const positionStartRef = useRef<Point>({ x: 0, y: 0 });
+  const startPositionRef = useRef<Point>({ x: 0, y: 0 });
 
-  const [open, setOpen] = useState(false);
-  const [preview, setPreview] = useState("");
-  const [fileName, setFileName] = useState("profile-image.jpg");
-  const [zoom, setZoom] = useState(1);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [fileName, setFileName] = useState("profile-photo.jpg");
+
+  const [zoom, setZoom] = useState(1.15);
   const [rotate, setRotate] = useState(0);
   const [flip, setFlip] = useState(false);
   const [position, setPosition] = useState<Point>({ x: 0, y: 0 });
+
   const [dragging, setDragging] = useState(false);
+  const [finalPreview, setFinalPreview] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [croppedPreview, setCroppedPreview] = useState("");
 
   useEffect(() => {
     return () => {
-      if (preview) URL.revokeObjectURL(preview);
-      if (croppedPreview) URL.revokeObjectURL(croppedPreview);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      if (finalPreview) URL.revokeObjectURL(finalPreview);
     };
-  }, [preview, croppedPreview]);
+  }, [previewUrl, finalPreview]);
 
-  function selectImage(file?: File) {
+  function openFilePicker() {
+    inputRef.current?.click();
+  }
+
+  function handleSelect(file?: File) {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setError("Please select a valid image file.");
+      setError("Please choose a valid image file.");
       return;
     }
 
-    if (preview) URL.revokeObjectURL(preview);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    if (finalPreview) URL.revokeObjectURL(finalPreview);
 
-    setError("");
-    setFileName(file.name || "profile-image.jpg");
-    setPreview(URL.createObjectURL(file));
-    setZoom(1);
+    const url = URL.createObjectURL(file);
+
+    setPreviewUrl(url);
+    setFileName(file.name || "profile-photo.jpg");
+    setZoom(1.15);
     setRotate(0);
     setFlip(false);
     setPosition({ x: 0, y: 0 });
-    setCroppedPreview("");
-    setOpen(true);
+    setFinalPreview("");
+    setError("");
+    setModalOpen(true);
 
     if (inputRef.current) inputRef.current.value = "";
   }
@@ -92,8 +105,13 @@ export default function ImageUploadEditor({
   function startDrag(event: React.PointerEvent<HTMLDivElement>) {
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragStartRef.current = { x: event.clientX, y: event.clientY };
-    positionStartRef.current = position;
+
+    dragStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+    };
+
+    startPositionRef.current = position;
     setDragging(true);
   }
 
@@ -104,69 +122,102 @@ export default function ImageUploadEditor({
     const dy = event.clientY - dragStartRef.current.y;
 
     setPosition({
-      x: positionStartRef.current.x + dx,
-      y: positionStartRef.current.y + dy,
+      x: startPositionRef.current.x + dx,
+      y: startPositionRef.current.y + dy,
     });
   }
 
   function stopDrag(event: React.PointerEvent<HTMLDivElement>) {
     dragStartRef.current = null;
     setDragging(false);
+
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
     } catch {
-      // Pointer capture may already be released on some browsers.
+      // ignored
     }
   }
 
   function resetEditor() {
-    setZoom(1);
+    setZoom(1.15);
     setRotate(0);
     setFlip(false);
     setPosition({ x: 0, y: 0 });
-    setCroppedPreview("");
+    setFinalPreview("");
+    setError("");
   }
 
-  async function createEditedImage(): Promise<File> {
-    const img = imageRef.current;
+  async function createCroppedFile(): Promise<File> {
+    const img = imgRef.current;
     const cropBox = cropRef.current;
-    if (!img || !cropBox) throw new Error("Image not ready");
 
-    const displaySize = cropBox.getBoundingClientRect().width;
+    if (!img || !cropBox) {
+      throw new Error("Image is not ready.");
+    }
+
+    const cropSize = cropBox.getBoundingClientRect().width;
     const outputSize = 900;
-    const scaleToCanvas = outputSize / displaySize;
 
     const canvas = document.createElement("canvas");
     canvas.width = outputSize;
     canvas.height = outputSize;
 
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas not supported");
+    if (!ctx) throw new Error("Canvas is not supported.");
 
-    const imgRatio = img.naturalWidth / img.naturalHeight;
-    const baseWidth = imgRatio > 1 ? displaySize * imgRatio : displaySize;
-    const baseHeight = imgRatio > 1 ? displaySize : displaySize / imgRatio;
+    const naturalW = img.naturalWidth;
+    const naturalH = img.naturalHeight;
 
-    ctx.clearRect(0, 0, outputSize, outputSize);
+    const imageRatio = naturalW / naturalH;
+    const cropRatio = 1;
+
+    let baseW = cropSize;
+    let baseH = cropSize;
+
+    if (imageRatio > cropRatio) {
+      baseH = cropSize;
+      baseW = cropSize * imageRatio;
+    } else {
+      baseW = cropSize;
+      baseH = cropSize / imageRatio;
+    }
+
+    const scale = outputSize / cropSize;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, outputSize, outputSize);
+
     ctx.save();
-    ctx.translate(outputSize / 2 + position.x * scaleToCanvas, outputSize / 2 + position.y * scaleToCanvas);
+
+    ctx.translate(
+      outputSize / 2 + position.x * scale,
+      outputSize / 2 + position.y * scale,
+    );
+
     ctx.rotate((rotate * Math.PI) / 180);
     ctx.scale(flip ? -zoom : zoom, zoom);
+
     ctx.drawImage(
       img,
-      (-baseWidth * scaleToCanvas) / 2,
-      (-baseHeight * scaleToCanvas) / 2,
-      baseWidth * scaleToCanvas,
-      baseHeight * scaleToCanvas,
+      (-baseW * scale) / 2,
+      (-baseH * scale) / 2,
+      baseW * scale,
+      baseH * scale,
     );
+
     ctx.restore();
 
     return new Promise((resolve, reject) => {
       canvas.toBlob(
         (blob) => {
-          if (!blob) return reject(new Error("Failed to create image"));
+          if (!blob) {
+            reject(new Error("Could not create cropped image."));
+            return;
+          }
+
+          const cleanName = fileName.replace(/\.[^/.]+$/, "");
           resolve(
-            new File([blob], fileName.replace(/\.[^/.]+$/, "") + "-cropped.jpg", {
+            new File([blob], `${cleanName}-cropped.jpg`, {
               type: "image/jpeg",
             }),
           );
@@ -177,13 +228,16 @@ export default function ImageUploadEditor({
     });
   }
 
-  async function updateCroppedPreview() {
+  async function generateFinalPreview() {
     try {
-      const file = await createEditedImage();
-      if (croppedPreview) URL.revokeObjectURL(croppedPreview);
-      setCroppedPreview(URL.createObjectURL(file));
+      setError("");
+
+      const file = await createCroppedFile();
+
+      if (finalPreview) URL.revokeObjectURL(finalPreview);
+      setFinalPreview(URL.createObjectURL(file));
     } catch {
-      setError("Preview failed. Please try again.");
+      setError("Preview failed. Please adjust the image and try again.");
     }
   }
 
@@ -192,23 +246,30 @@ export default function ImageUploadEditor({
       setSaving(true);
       setError("");
 
-      const editedFile = await createEditedImage();
+      const file = await createCroppedFile();
+
       const formData = new FormData();
-      formData.append("file", editedFile);
+      formData.append("file", file);
 
       const res = await fetch(uploadUrl, {
         method: "POST",
         body: formData,
       });
 
-      if (!res.ok) throw new Error("Upload failed");
+      if (!res.ok) {
+        throw new Error("Upload failed.");
+      }
 
       const data = await res.json();
       const uploadedUrl = data.image || data.url || data.secure_url || "";
-      if (!uploadedUrl) throw new Error("Upload URL missing");
+
+      if (!uploadedUrl) {
+        throw new Error("Upload URL missing.");
+      }
 
       onChange(uploadedUrl);
-      setOpen(false);
+      setModalOpen(false);
+      setFinalPreview("");
     } catch {
       setError("Image upload failed. Please try again.");
     } finally {
@@ -219,212 +280,272 @@ export default function ImageUploadEditor({
   return (
     <>
       {compact ? (
-        <div className="group relative h-20 w-20 overflow-hidden rounded-2xl border-4 border-white bg-slate-50 shadow-sm sm:h-24 sm:w-24">
+        <div className="group relative h-24 w-24 overflow-hidden rounded-3xl border-4 border-white bg-slate-100 shadow-xl dark:border-slate-950 dark:bg-slate-900">
           {image ? (
             <Image src={image} alt={title} fill priority className="object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-slate-400">
-              <ImagePlus size={28} />
+              <ImagePlus size={30} />
             </div>
           )}
 
           <button
             type="button"
-            onClick={() => inputRef.current?.click()}
-            className="absolute inset-0 flex items-center justify-center bg-black/45 text-white opacity-0 transition group-hover:opacity-100"
-            aria-label="Upload profile photo"
+            onClick={openFilePicker}
+            className="absolute inset-0 flex items-center justify-center bg-slate-950/55 text-white opacity-0 backdrop-blur-sm transition group-hover:opacity-100"
           >
-            <Camera size={20} />
+            <Camera size={22} />
           </button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
-          <div className="h-20 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B]" />
+        <section className="overflow-hidden rounded-[32px] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+          <div className="relative h-28 bg-gradient-to-br from-teal-500 via-cyan-500 to-indigo-500">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.45),transparent_30%)]" />
+          </div>
 
-          <div className="-mt-12 flex flex-col items-center gap-4 px-5 pb-5 sm:flex-row sm:items-end">
-            <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-full border-4 border-white bg-slate-100 shadow-xl dark:border-slate-950 dark:bg-slate-900">
-              {image ? (
-                <Image src={image} alt={title} fill className="object-cover" />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-slate-400">
-                  <ImagePlus size={34} />
-                </div>
-              )}
+          <div className="-mt-14 px-5 pb-6">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
+              <div className="relative h-32 w-32 shrink-0 overflow-hidden rounded-[36px] border-4 border-white bg-slate-100 shadow-2xl dark:border-slate-950 dark:bg-slate-900">
+                {image ? (
+                  <Image src={image} alt={title} fill priority className="object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-slate-400">
+                    <ImagePlus size={40} />
+                  </div>
+                )}
 
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="absolute bottom-1 right-1 flex h-9 w-9 items-center justify-center rounded-full bg-[#008B8B] text-white shadow-lg transition hover:scale-105"
-                aria-label="Upload image"
-              >
-                <Camera size={17} />
-              </button>
-            </div>
-
-            <div className="flex-1 text-center sm:text-left">
-              <h3 className="text-lg font-black text-slate-950 dark:text-white">{title}</h3>
-              <p className="mt-1 text-sm font-semibold leading-6 text-slate-500 dark:text-slate-400">
-                {description}
-              </p>
-
-              {error && <p className="mt-2 text-sm font-bold text-red-600">{error}</p>}
-
-              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
-                  onClick={() => inputRef.current?.click()}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-[#007777]"
+                  onClick={openFilePicker}
+                  className="absolute bottom-2 right-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-lg transition hover:scale-105 hover:bg-teal-700"
                 >
-                  <Upload size={17} />
-                  Upload Image
+                  <Camera size={18} />
                 </button>
+              </div>
 
-                {image && (
+              <div className="flex-1">
+                <h3 className="text-xl font-black text-slate-950 dark:text-white">
+                  {title}
+                </h3>
+                <p className="mt-1 max-w-xl text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">
+                  {description}
+                </p>
+
+                {error && (
+                  <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600 dark:bg-red-950/30 dark:text-red-300">
+                    {error}
+                  </p>
+                )}
+
+                <div className="mt-4 flex flex-wrap gap-3">
                   <button
                     type="button"
-                    onClick={() => onChange("")}
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-red-50 px-5 py-3 text-sm font-black text-red-600 transition hover:bg-red-100 dark:bg-red-950/30 dark:text-red-300"
+                    onClick={openFilePicker}
+                    className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 dark:bg-white dark:text-slate-950"
                   >
-                    <Trash2 size={17} />
-                    Remove
+                    <Upload size={17} />
+                    Upload New Photo
                   </button>
-                )}
+
+                  {image && (
+                    <button
+                      type="button"
+                      onClick={() => onChange("")}
+                      className="inline-flex items-center gap-2 rounded-2xl bg-red-50 px-5 py-3 text-sm font-black text-red-600 transition hover:bg-red-100 dark:bg-red-950/30 dark:text-red-300"
+                    >
+                      <Trash2 size={17} />
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
       )}
 
       <input
         ref={inputRef}
+        hidden
         type="file"
         accept="image/*"
-        hidden
-        onChange={(event) => selectImage(event.target.files?.[0])}
+        onChange={(event) => handleSelect(event.target.files?.[0])}
       />
 
-      {open && (
-        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:items-center">
-          <div className="w-full max-w-5xl overflow-hidden rounded-[32px] bg-white shadow-2xl dark:bg-slate-950">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+      {modalOpen && previewUrl && (
+        <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/75 p-3 backdrop-blur-md sm:items-center">
+          <div className="max-h-[95vh] w-full max-w-6xl overflow-y-auto rounded-[34px] border border-white/10 bg-white shadow-2xl dark:bg-slate-950">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/90 px-5 py-4 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/90">
               <div>
-                <h2 className="text-xl font-black text-slate-950 dark:text-white">Edit profile photo</h2>
+                <h2 className="text-lg font-black text-slate-950 dark:text-white">
+                  Edit profile photo
+                </h2>
                 <p className="text-xs font-bold text-slate-400">
-                  Drag the image to move the needed part into the crop box.
+                  Move the photo until the needed part is inside the crop area.
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setOpen(false)}
-                className="rounded-2xl bg-slate-100 p-3 text-slate-600 dark:bg-slate-900 dark:text-slate-300"
+                onClick={() => setModalOpen(false)}
+                className="rounded-2xl bg-slate-100 p-3 text-slate-600 transition hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-300"
               >
                 <X size={18} />
               </button>
             </div>
 
-            {error && <p className="mx-5 mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p>}
-
-            <div className="grid gap-5 p-5 lg:grid-cols-[1fr_300px]">
-              <div className="space-y-4">
-                <div className="grid gap-4 md:grid-cols-2">
-                  <PreviewPanel title="Original photo">
+            <div className="grid gap-5 p-5 lg:grid-cols-[1fr_340px]">
+              <div className="space-y-5">
+                <div className="grid gap-5 md:grid-cols-2">
+                  <EditorCard title="Original photo">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={preview} alt="Original preview" className="h-full w-full object-contain" />
-                  </PreviewPanel>
+                    <img
+                      src={previewUrl}
+                      alt="Original photo"
+                      className="max-h-[360px] w-full object-contain"
+                    />
+                  </EditorCard>
 
-                  <PreviewPanel title="Crop area">
+                  <EditorCard title="Move and crop">
                     <div
                       ref={cropRef}
                       onPointerDown={startDrag}
                       onPointerMove={moveDrag}
                       onPointerUp={stopDrag}
                       onPointerCancel={stopDrag}
-                      className={`relative aspect-square w-full max-w-[420px] touch-none overflow-hidden bg-slate-200 ring-4 ring-white dark:bg-slate-800 dark:ring-slate-950 ${
-                        rounded === "full" ? "rounded-full" : "rounded-[28px]"
+                      className={`relative aspect-square w-full max-w-[420px] touch-none overflow-hidden bg-slate-200 shadow-inner dark:bg-slate-800 ${
+                        rounded === "full" ? "rounded-full" : "rounded-[32px]"
                       } ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        ref={imageRef}
-                        src={preview}
-                        alt="Crop preview"
+                        ref={imgRef}
+                        src={previewUrl}
+                        alt="Crop area"
                         draggable={false}
                         className="pointer-events-none h-full w-full select-none object-cover"
                         style={{
-                          transform: `translate(${position.x}px, ${position.y}px) scale(${zoom}) rotate(${rotate}deg) scaleX(${flip ? -1 : 1})`,
+                          transform: `translate(${position.x}px, ${position.y}px) rotate(${rotate}deg) scaleX(${
+                            flip ? -1 : 1
+                          }) scale(${zoom})`,
+                          transformOrigin: "center",
                         }}
                       />
 
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0">
-                        <div className="flex items-center gap-1 rounded-full bg-black/45 px-3 py-1.5 text-[11px] font-black text-white opacity-90">
-                          <Move size={13} /> Drag to move
-                        </div>
+                      <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/60" />
+
+                      <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-slate-950/60 px-3 py-1.5 text-xs font-black text-white backdrop-blur">
+                        <span className="inline-flex items-center gap-1">
+                          <Move size={13} />
+                          Drag photo
+                        </span>
                       </div>
                     </div>
-                  </PreviewPanel>
+                  </EditorCard>
                 </div>
 
-                {croppedPreview && (
-                  <PreviewPanel title="Final cropped preview">
+                {finalPreview && (
+                  <EditorCard title="Final preview">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={croppedPreview} alt="Final cropped preview" className="h-full w-full object-cover" />
-                  </PreviewPanel>
+                    <img
+                      src={finalPreview}
+                      alt="Final cropped preview"
+                      className={`h-44 w-44 object-cover shadow-xl ${
+                        rounded === "full" ? "rounded-full" : "rounded-[32px]"
+                      }`}
+                    />
+                  </EditorCard>
                 )}
               </div>
 
-              <div className="space-y-4">
-                <ControlBox title="Zoom">
-                  <button
-                    type="button"
-                    onClick={() => setZoom((v) => Math.max(1, Number((v - 0.1).toFixed(2))))}
-                    className="rounded-xl bg-slate-100 p-3 dark:bg-slate-900"
-                  >
-                    <Minus size={16} />
-                  </button>
-                  <input
-                    type="range"
-                    min="1"
-                    max="3"
-                    step="0.05"
-                    value={zoom}
-                    onChange={(e) => setZoom(Number(e.target.value))}
-                    className="w-full accent-[#008B8B]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setZoom((v) => Math.min(3, Number((v + 0.1).toFixed(2))))}
-                    className="rounded-xl bg-slate-100 p-3 dark:bg-slate-900"
-                  >
-                    <Plus size={16} />
-                  </button>
-                </ControlBox>
+              <aside className="space-y-4">
+                {error && (
+                  <div className="rounded-3xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600 dark:bg-red-950/30 dark:text-red-300">
+                    {error}
+                  </div>
+                )}
 
-                <ControlBox title="Move crop position">
-                  <div className="grid w-full grid-cols-3 gap-2">
+                <Panel title="Zoom">
+                  <div className="flex items-center gap-3">
+                    <IconButton
+                      onClick={() =>
+                        setZoom((value) => Math.max(1, Number((value - 0.1).toFixed(2))))
+                      }
+                    >
+                      <Minus size={16} />
+                    </IconButton>
+
+                    <input
+                      type="range"
+                      min="1"
+                      max="3"
+                      step="0.05"
+                      value={zoom}
+                      onChange={(event) => setZoom(Number(event.target.value))}
+                      className="w-full accent-teal-600"
+                    />
+
+                    <IconButton
+                      onClick={() =>
+                        setZoom((value) => Math.min(3, Number((value + 0.1).toFixed(2))))
+                      }
+                    >
+                      <Plus size={16} />
+                    </IconButton>
+                  </div>
+                </Panel>
+
+                <Panel title="Position">
+                  <div className="grid grid-cols-3 gap-2">
                     <span />
-                    <MoveButton label="↑" onClick={() => setPosition((p) => ({ ...p, y: p.y - 12 }))} />
+                    <SmallButton onClick={() => setPosition((p) => ({ ...p, y: p.y - 16 }))}>
+                      ↑
+                    </SmallButton>
                     <span />
-                    <MoveButton label="←" onClick={() => setPosition((p) => ({ ...p, x: p.x - 12 }))} />
-                    <MoveButton label="Center" onClick={() => setPosition({ x: 0, y: 0 })} />
-                    <MoveButton label="→" onClick={() => setPosition((p) => ({ ...p, x: p.x + 12 }))} />
+
+                    <SmallButton onClick={() => setPosition((p) => ({ ...p, x: p.x - 16 }))}>
+                      ←
+                    </SmallButton>
+                    <SmallButton onClick={() => setPosition({ x: 0, y: 0 })}>
+                      Center
+                    </SmallButton>
+                    <SmallButton onClick={() => setPosition((p) => ({ ...p, x: p.x + 16 }))}>
+                      →
+                    </SmallButton>
+
                     <span />
-                    <MoveButton label="↓" onClick={() => setPosition((p) => ({ ...p, y: p.y + 12 }))} />
+                    <SmallButton onClick={() => setPosition((p) => ({ ...p, y: p.y + 16 }))}>
+                      ↓
+                    </SmallButton>
                     <span />
                   </div>
-                </ControlBox>
+                </Panel>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <ToolButton onClick={() => setRotate((v) => v - 90)} icon={<RotateCcw size={16} />} label="Left" />
-                  <ToolButton onClick={() => setRotate((v) => v + 90)} icon={<RotateCw size={16} />} label="Right" />
-                  <ToolButton onClick={() => setFlip((v) => !v)} label="Flip" />
-                  <ToolButton onClick={resetEditor} label="Reset" />
+                  <ActionButton onClick={() => setRotate((value) => value - 90)}>
+                    <RotateCcw size={16} />
+                    Left
+                  </ActionButton>
+
+                  <ActionButton onClick={() => setRotate((value) => value + 90)}>
+                    <RotateCw size={16} />
+                    Right
+                  </ActionButton>
+
+                  <ActionButton onClick={() => setFlip((value) => !value)}>
+                    Flip
+                  </ActionButton>
+
+                  <ActionButton onClick={resetEditor}>
+                    <RefreshCcw size={16} />
+                    Reset
+                  </ActionButton>
                 </div>
 
                 <button
                   type="button"
-                  onClick={updateCroppedPreview}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-100 px-5 py-4 text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-200"
+                  onClick={generateFinalPreview}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-100 px-5 py-4 text-sm font-black text-slate-800 transition hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
                 >
                   Preview Crop
                 </button>
@@ -433,12 +554,12 @@ export default function ImageUploadEditor({
                   type="button"
                   onClick={saveImage}
                   disabled={saving}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#008B8B] px-5 py-4 text-sm font-black text-white shadow-lg transition hover:bg-[#007777] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-teal-600 px-5 py-4 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
-                  {saving ? "Uploading..." : "Save Cropped Image"}
+                  {saving ? "Uploading..." : "Save Profile Photo"}
                 </button>
-              </div>
+              </aside>
             </div>
           </div>
         </div>
@@ -447,47 +568,92 @@ export default function ImageUploadEditor({
   );
 }
 
-function PreviewPanel({ title, children }: { title: string; children: React.ReactNode }) {
+function EditorCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="rounded-[28px] bg-slate-100 p-4 dark:bg-slate-900">
-      <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">{title}</p>
-      <div className="flex min-h-[260px] items-center justify-center overflow-hidden rounded-[24px] bg-white dark:bg-slate-950">
+    <div className="rounded-[30px] border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+      <p className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-slate-400">
+        {title}
+      </p>
+      <div className="flex min-h-[320px] items-center justify-center overflow-hidden rounded-[26px] bg-white p-3 dark:bg-slate-950">
         {children}
       </div>
     </div>
   );
 }
 
-function ControlBox({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900">
-      <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">{title}</p>
-      <div className="flex items-center gap-3">{children}</div>
+    <div className="rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/60">
+      <p className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-slate-400">
+        {title}
+      </p>
+      {children}
     </div>
   );
 }
 
-function ToolButton({ onClick, icon, label }: { onClick: () => void; icon?: React.ReactNode; label: string }) {
+function IconButton({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
     >
-      {icon}
-      {label}
+      {children}
     </button>
   );
 }
 
-function MoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+function ActionButton({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="rounded-xl bg-white px-2 py-2 text-xs font-black text-slate-700 shadow-sm transition hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
+      className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
     >
-      {label}
+      {children}
+    </button>
+  );
+}
+
+function SmallButton({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-2xl bg-slate-100 px-3 py-3 text-xs font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
+    >
+      {children}
     </button>
   );
 }
