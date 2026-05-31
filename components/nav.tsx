@@ -193,7 +193,8 @@ export default function Nav() {
               {links.map((link) => {
                 const Icon = link.icon;
                 const active =
-                  pathname === link.href || pathname.startsWith(`${link.href}/`);
+                  pathname === link.href ||
+                  pathname.startsWith(`${link.href}/`);
 
                 return (
                   <Link
@@ -323,7 +324,8 @@ export default function Nav() {
               {links.map((link) => {
                 const Icon = link.icon;
                 const active =
-                  pathname === link.href || pathname.startsWith(`${link.href}/`);
+                  pathname === link.href ||
+                  pathname.startsWith(`${link.href}/`);
 
                 return (
                   <Link
