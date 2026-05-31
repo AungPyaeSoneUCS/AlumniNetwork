@@ -270,7 +270,7 @@ export default function JobsPage() {
             description={t.noJobsText}
           />
         ) : (
-          <div className="grid gap-5 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredJobs.map((job, index) => (
               <JobCard
                 key={`${job.userId}-${index}`}
@@ -326,65 +326,61 @@ function JobCard({
   return (
     <article
       className="ucsh-card ucsh-animate group overflow-hidden p-0"
-      style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
+      style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
     >
-      <div className="h-16 bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)]" />
-
-      <div className="px-4 pb-5">
-        <div className="-mt-10 flex justify-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-[26px] border-4 border-white bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-primary-dark)] text-white shadow-[var(--ucsh-shadow-md)] transition duration-300 group-hover:scale-105 dark:border-slate-900">
-            <Briefcase size={30} />
-          </div>
+      <div className="flex items-center gap-3 border-b border-[var(--ucsh-border)] p-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md transition duration-300 group-hover:scale-105">
+          <Briefcase size={22} />
         </div>
 
-        <div className="mt-4 text-center">
-          <h2 className="line-clamp-1 break-words text-xl font-black text-[var(--ucsh-text)]">
+        <div className="min-w-0">
+          <h2 className="truncate text-lg font-black text-[var(--ucsh-text)]">
             {job.position || t.positionNotProvided}
           </h2>
 
-          <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-[var(--ucsh-muted)]">
-            <User size={13} />
-            <span className="line-clamp-1">
-              {t.postedBy} {job.userName}
-            </span>
+          <p className="mt-1 flex items-center gap-1 text-xs font-bold text-[var(--ucsh-muted)]">
+            <User size={12} />
+            <span className="truncate">{job.userName}</span>
           </p>
         </div>
+      </div>
 
-        <div className="mt-5 space-y-2">
+      <div className="p-4">
+        <div className="space-y-2">
           <JobInfo
-            icon={<Building size={17} />}
+            icon={<Building size={16} />}
             label={t.company}
             value={job.company || t.notProvided}
           />
 
           <JobInfo
-            icon={<MapPin size={17} />}
+            icon={<MapPin size={16} />}
             label={t.location}
             value={job.location || t.notProvided}
           />
 
           <JobInfo
-            icon={<Briefcase size={17} />}
+            icon={<Briefcase size={16} />}
             label={t.type}
             value={job.employmentType || t.notProvided}
           />
 
           <JobInfo
-            icon={<DollarSign size={17} />}
+            icon={<DollarSign size={16} />}
             label={t.salary}
             value={job.salary || t.notProvided}
           />
         </div>
 
         {job.description && (
-          <p className="mt-4 line-clamp-2 rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-white/60 p-3 text-sm font-bold leading-6 text-slate-600 dark:bg-slate-950/70 dark:text-slate-300">
+          <p className="mt-3 line-clamp-2 rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-white/60 p-3 text-sm font-bold leading-6 text-slate-600 dark:bg-slate-950/70 dark:text-slate-300">
             {job.description}
           </p>
         )}
 
         <Link
           href={`/profile/${job.userId}`}
-          className="ucsh-btn mt-5 w-full px-4 py-3 text-sm"
+          className="ucsh-btn mt-4 w-full px-4 py-3 text-sm"
         >
           {t.view}
           <ArrowRight size={18} />
