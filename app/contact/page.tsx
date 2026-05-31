@@ -1,5 +1,4 @@
 // file: app/contact/page.tsx
-
 "use client";
 
 import type React from "react";
@@ -15,7 +14,6 @@ const text = {
     location: "Location",
     website: "Website",
     facebook: "Facebook",
-    contact: "Contact Information",
     map: "Campus Location",
     openMap: "Open in Google Maps",
   },
@@ -24,7 +22,6 @@ const text = {
     location: "တည်နေရာ",
     website: "Website",
     facebook: "Facebook",
-    contact: "ဆက်သွယ်ရန်အချက်အလက်",
     map: "ကျောင်းတည်နေရာ",
     openMap: "Google Maps ဖြင့်ဖွင့်ရန်",
   },
@@ -121,36 +118,56 @@ export default function ContactPage() {
   const mapSrc = useMemo(() => satelliteMapUrl(contact.mapUrl), [contact.mapUrl]);
 
   return (
-    <main className="mm min-h-screen w-full bg-slate-50 px-2 py-3 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-4 lg:px-6">
-      <section className="mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-[1fr_420px]">
-        <div className="rounded-[30px] border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
-          <div className="mb-4 rounded-[26px] bg-gradient-to-r from-[#00BFC4] to-[#008B8B] p-5 text-white">
-            <p className="text-xs font-black uppercase tracking-[0.2em] text-white/70">
-              UCSH
-            </p>
-            <h1 className="mt-2 text-2xl font-black">{t.contact}</h1>
-          </div>
-
+    <main className="mm min-h-screen w-full bg-[var(--ucsh-bg)] px-3 py-4 text-[var(--ucsh-text)] dark:bg-slate-950 dark:text-white sm:px-5 lg:px-8">
+      <section className="mx-auto grid w-full max-w-6xl gap-5 lg:grid-cols-[1fr_430px]">
+        <div className="ucsh-card ucsh-animate p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2">
-            <InfoCard icon={<Mail size={18} />} label="Email" value={contact.email} href={`mailto:${contact.email}`} />
-            <InfoCard icon={<Globe size={18} />} label={t.website} value={contact.website} href={websiteHref(contact.website)} />
-            <InfoCard icon={<FaFacebookF size={16} />} label={t.facebook} value={contact.facebookName} href={contact.facebookUrl} />
-            <InfoCard icon={<MapPin size={18} />} label={t.location} value={contact.address} />
+            <InfoCard
+              icon={<Mail size={18} />}
+              label="Email"
+              value={contact.email}
+              href={`mailto:${contact.email}`}
+            />
+
+            <InfoCard
+              icon={<Globe size={18} />}
+              label={t.website}
+              value={contact.website}
+              href={websiteHref(contact.website)}
+            />
+
+            <InfoCard
+              icon={<FaFacebookF size={15} />}
+              label={t.facebook}
+              value={contact.facebookName}
+              href={contact.facebookUrl}
+            />
+
+            <InfoCard
+              icon={<MapPin size={18} />}
+              label={t.location}
+              value={contact.address}
+            />
           </div>
 
-          <div className="mt-3 rounded-[26px] border border-cyan-100 bg-cyan-50/60 p-4 dark:border-slate-800 dark:bg-slate-950">
-            <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">
-              {t.phone}
-            </p>
+          <div className="mt-4 rounded-[28px] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur dark:bg-slate-950/70">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
+                <Phone size={16} />
+              </span>
+
+              <p className="text-sm font-black text-slate-700 dark:text-slate-200">
+                {t.phone}
+              </p>
+            </div>
 
             <div className="flex flex-wrap gap-2">
               {phones.map((phone) => (
                 <a
                   key={phone}
                   href={phoneHref(phone)}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-[#008B8B] px-4 py-2.5 text-sm font-black text-white shadow-sm transition hover:bg-[#007777]"
+                  className="ucsh-btn px-4 py-2.5 text-sm"
                 >
-                  <Phone size={15} />
                   {phone}
                 </a>
               ))}
@@ -158,21 +175,21 @@ export default function ContactPage() {
           </div>
         </div>
 
-        <aside className="rounded-[30px] border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+        <aside className="ucsh-card ucsh-animate p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+              <p className="text-xs font-black uppercase tracking-[0.22em] text-[var(--ucsh-muted)]">
                 Satellite View
               </p>
-              <h2 className="text-lg font-black">{t.map}</h2>
+              <h2 className="mt-1 text-xl font-black">{t.map}</h2>
             </div>
 
-            <span className="rounded-full bg-cyan-100 px-3 py-1 text-xs font-black text-[#008B8B] dark:bg-cyan-950/40">
+            <span className="rounded-full bg-cyan-100 px-3 py-1 text-xs font-black text-[#008B8B] dark:bg-cyan-950/50 dark:text-cyan-200">
               Map
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-[26px] border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-950">
+          <div className="overflow-hidden rounded-[28px] border border-[var(--ucsh-border)] bg-slate-100 shadow-sm dark:bg-slate-950">
             <iframe
               src={mapSrc}
               width="100%"
@@ -188,7 +205,7 @@ export default function ContactPage() {
             href={googleMapOpenUrl(contact.address)}
             target="_blank"
             rel="noreferrer"
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:bg-slate-800 dark:bg-white dark:text-slate-950"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 dark:bg-white dark:text-slate-950"
           >
             {t.openMap}
             <ExternalLink size={16} />
@@ -201,7 +218,7 @@ export default function ContactPage() {
 
 function IconBox({ children }: { children: React.ReactNode }) {
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white">
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
       {children}
     </span>
   );
@@ -219,13 +236,14 @@ function InfoCard({
   href?: string;
 }) {
   const card = (
-    <div className="flex h-full items-start gap-3 rounded-[26px] border border-cyan-100 bg-cyan-50/60 p-4 transition hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-950 dark:hover:bg-slate-900">
+    <div className="group flex h-full items-start gap-3 rounded-[28px] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-lg dark:bg-slate-950/70 dark:hover:bg-slate-900">
       <IconBox>{icon}</IconBox>
 
       <div className="min-w-0">
-        <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+        <p className="text-[11px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
           {label}
         </p>
+
         <p className="mt-1.5 break-words text-sm font-black leading-6 text-slate-700 dark:text-slate-200">
           {value}
         </p>
