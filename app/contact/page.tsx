@@ -3,7 +3,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Globe, Mail, MapPin, Phone } from "lucide-react";
 import { FaFacebookF } from "react-icons/fa6";
 
@@ -15,12 +15,16 @@ const text = {
     location: "Location",
     website: "Website",
     facebook: "Facebook",
+    contact: "Contact Information",
+    map: "Satellite Location",
   },
   mm: {
     phone: "ဖုန်း",
     location: "တည်နေရာ",
     website: "Website",
     facebook: "Facebook",
+    contact: "ဆက်သွယ်ရန်အချက်အလက်",
+    map: "Satellite တည်နေရာမြေပုံ",
   },
 };
 
@@ -45,7 +49,7 @@ const defaultContact: ContactData = {
   facebookUrl: "https://www.facebook.com",
   facebookName: "University of Computer Studies, Hinthada",
   mapUrl:
-    "https://www.google.com/maps?q=University%20of%20Computer%20Studies%20Hinthada&output=embed",
+    "https://maps.google.com/maps?q=University%20of%20Computer%20Studies%20Hinthada&t=k&z=18&output=embed",
 };
 
 function phoneHref(phone: string) {
@@ -55,6 +59,24 @@ function phoneHref(phone: string) {
 function websiteHref(website: string) {
   if (!website) return "";
   return website.startsWith("http") ? website : `https://${website}`;
+}
+
+function satelliteMapUrl(url: string) {
+  if (!url) return defaultContact.mapUrl;
+
+  try {
+    const map = new URL(url);
+
+    map.searchParams.set("t", "k");
+    map.searchParams.set("z", map.searchParams.get("z") || "18");
+    map.searchParams.set("output", "embed");
+
+    return map.toString();
+  } catch {
+    return `https://maps.google.com/maps?q=${encodeURIComponent(
+      url,
+    )}&t=k&z=18&output=embed`;
+  }
 }
 
 export default function ContactPage() {
@@ -91,85 +113,106 @@ export default function ContactPage() {
   }, []);
 
   const phones = [contact.phone1, contact.phone2].filter(Boolean);
+  const mapSrc = useMemo(() => satelliteMapUrl(contact.mapUrl), [contact.mapUrl]);
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#F1FFFF] px-3 py-4 text-slate-950 sm:px-4 sm:py-6 lg:py-8">
-      <GradientBackground />
+    <main className="mm min-h-screen w-full overflow-hidden bg-[#94EFEE] text-slate-950">
+      <section className="w-full px-1 py-1 sm:px-2 sm:py-2 lg:px-3 lg:py-3">
+        <div className="grid min-h-[calc(100vh-8px)] w-full gap-2 lg:grid-cols-[380px_1fr] xl:grid-cols-[430px_1fr]">
+          <aside className="rounded-3xl border border-white/70 bg-white/90 p-3 shadow-lg backdrop-blur-xl sm:p-4">
+            <div className="mb-3 rounded-3xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] p-4 text-white shadow-lg">
+              <p className="text-xs font-black uppercase tracking-[0.2em] text-white/75">
+                UCSH
+              </p>
+              <h1 className="mt-1 text-xl font-black">{t.contact}</h1>
+            </div>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch">
-        <div className="rounded-[1.25rem] border border-white/70 bg-white/90 p-3 shadow-xl backdrop-blur-xl sm:rounded-[1.75rem] sm:p-4 lg:p-5">
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 shadow-sm sm:p-4">
-              <div className="flex items-start gap-3">
-                <IconBox>
-                  <Phone size={18} />
-                </IconBox>
+            <div className="space-y-2.5">
+              <div className="rounded-3xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 shadow-sm">
+                <div className="flex items-start gap-3">
+                  <IconBox>
+                    <Phone size={18} />
+                  </IconBox>
 
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                    {t.phone}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+                      {t.phone}
+                    </p>
 
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {phones.map((phone) => (
-                      <a
-                        key={phone}
-                        href={phoneHref(phone)}
-                        className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-2.5 text-xs font-black text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg sm:text-sm"
-                      >
-                        <Phone size={15} />
-                        {phone}
-                      </a>
-                    ))}
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                      {phones.map((phone) => (
+                        <a
+                          key={phone}
+                          href={phoneHref(phone)}
+                          className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-2.5 text-xs font-black text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+                        >
+                          <Phone size={15} />
+                          {phone}
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
+
+              <InfoCard
+                icon={<Mail size={18} />}
+                label="Email"
+                value={contact.email}
+                href={`mailto:${contact.email}`}
+              />
+
+              <InfoCard
+                icon={<MapPin size={18} />}
+                label={t.location}
+                value={contact.address}
+              />
+
+              <InfoCard
+                icon={<Globe size={18} />}
+                label={t.website}
+                value={contact.website}
+                href={websiteHref(contact.website)}
+              />
+
+              <InfoCard
+                icon={<FaFacebookF size={16} />}
+                label={t.facebook}
+                value={contact.facebookName}
+                href={contact.facebookUrl}
+              />
+            </div>
+          </aside>
+
+          <section className="min-h-[520px] overflow-hidden rounded-3xl border border-white/70 bg-white/90 shadow-lg backdrop-blur-xl lg:min-h-0">
+            <div className="flex items-center justify-between border-b border-slate-200/70 px-4 py-3">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+                  Google Maps
+                </p>
+                <h2 className="text-base font-black text-slate-900">{t.map}</h2>
+              </div>
+
+              <span className="rounded-full bg-[#25C9C8]/15 px-3 py-1 text-xs font-black text-[#008B8B]">
+                Satellite
+              </span>
             </div>
 
-            <InfoCard
-              icon={<Mail size={18} />}
-              label="Email"
-              value={contact.email}
-              href={`mailto:${contact.email}`}
-            />
-
-            <InfoCard
-              icon={<MapPin size={18} />}
-              label={t.location}
-              value={contact.address}
-            />
-
-            <InfoCard
-              icon={<Globe size={18} />}
-              label={t.website}
-              value={contact.website}
-              href={websiteHref(contact.website)}
-            />
-
-            <InfoCard
-              icon={<FaFacebookF size={16} />}
-              label={t.facebook}
-              value={contact.facebookName}
-              href={contact.facebookUrl}
-            />
-          </div>
+            <div className="h-[calc(100vh-90px)] min-h-[480px] w-full lg:h-[calc(100vh-32px)]">
+              <iframe
+                src={mapSrc}
+                width="100%"
+                height="100%"
+                loading="lazy"
+                allowFullScreen
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-full w-full border-0"
+              />
+            </div>
+          </section>
         </div>
-
-        <div className="overflow-hidden rounded-[1.25rem] border border-white/70 bg-white/90 shadow-xl backdrop-blur-xl sm:rounded-[1.75rem]">
-          <div className="h-[360px] w-full sm:h-[430px] md:h-[500px] lg:h-full lg:min-h-[560px]">
-            <iframe
-              src={contact.mapUrl}
-              width="100%"
-              height="100%"
-              loading="lazy"
-              allowFullScreen
-              referrerPolicy="no-referrer-when-downgrade"
-              className="border-0"
-            />
-          </div>
-        </div>
-      </div>
-    </section>
+      </section>
+    </main>
   );
 }
 
@@ -193,7 +236,7 @@ function InfoCard({
   href?: string;
 }) {
   const content = (
-    <div className="flex items-start gap-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg sm:p-4">
+    <div className="flex items-start gap-3 rounded-3xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md">
       <IconBox>{icon}</IconBox>
 
       <div className="min-w-0">
@@ -214,17 +257,5 @@ function InfoCard({
     <a href={href} target="_blank" rel="noreferrer">
       {content}
     </a>
-  );
-}
-
-function GradientBackground() {
-  return (
-    <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl" />
-      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8]" />
-    </>
   );
 }
