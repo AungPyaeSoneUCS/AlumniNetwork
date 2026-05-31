@@ -268,13 +268,7 @@ export default function Nav() {
                   )}
                 </Link>
 
-                <Link
-                  href="/settings"
-                  title={t.settings}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md active:scale-95"
-                >
-                  <Settings size={19} />
-                </Link>
+                
               </>
             )}
 

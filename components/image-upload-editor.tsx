@@ -88,13 +88,17 @@ export default function ImageUploadEditor({
         (blob) => {
           if (!blob) return reject(new Error("Failed to create image"));
           resolve(
-            new File([blob], fileName.replace(/\.[^/.]+$/, "") + "-edited.jpg", {
-              type: "image/jpeg",
-            })
+            new File(
+              [blob],
+              fileName.replace(/\.[^/.]+$/, "") + "-edited.jpg",
+              {
+                type: "image/jpeg",
+              },
+            ),
           );
         },
         "image/jpeg",
-        0.92
+        0.92,
       );
     });
   }
@@ -151,12 +155,16 @@ export default function ImageUploadEditor({
           </div>
 
           <div className="flex-1 text-center sm:text-left">
-            <h3 className="text-lg font-black text-slate-950 dark:text-white">{title}</h3>
+            <h3 className="text-lg font-black text-slate-950 dark:text-white">
+              {title}
+            </h3>
             <p className="mt-1 text-sm font-semibold leading-6 text-slate-500 dark:text-slate-400">
               {description}
             </p>
 
-            {error && <p className="mt-2 text-sm font-bold text-red-600">{error}</p>}
+            {error && (
+              <p className="mt-2 text-sm font-bold text-red-600">{error}</p>
+            )}
 
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
               <button
@@ -196,8 +204,12 @@ export default function ImageUploadEditor({
           <div className="w-full max-w-4xl overflow-hidden rounded-[32px] bg-white shadow-2xl dark:bg-slate-950">
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
               <div>
-                <h2 className="text-xl font-black text-slate-950 dark:text-white">Edit image</h2>
-                <p className="text-xs font-bold text-slate-400">Crop, zoom, rotate and preview before upload.</p>
+                <h2 className="text-xl font-black text-slate-950 dark:text-white">
+                  Edit image
+                </h2>
+                <p className="text-xs font-bold text-slate-400">
+                  Crop, zoom, rotate and preview before upload.
+                </p>
               </div>
 
               <button
@@ -222,27 +234,60 @@ export default function ImageUploadEditor({
                     src={preview}
                     alt="Preview"
                     className="h-full w-full object-cover"
-                    style={{ transform: `scale(${zoom}) rotate(${rotate}deg) scaleX(${flip ? -1 : 1})` }}
+                    style={{
+                      transform: `scale(${zoom}) rotate(${rotate}deg) scaleX(${flip ? -1 : 1})`,
+                    }}
                   />
                 </div>
               </div>
 
               <div className="space-y-4">
                 <ControlBox title="Zoom">
-                  <button type="button" onClick={() => setZoom((v) => Math.max(1, v - 0.1))} className="rounded-xl bg-slate-100 p-3 dark:bg-slate-900">
+                  <button
+                    type="button"
+                    onClick={() => setZoom((v) => Math.max(1, v - 0.1))}
+                    className="rounded-xl bg-slate-100 p-3 dark:bg-slate-900"
+                  >
                     <Minus size={16} />
                   </button>
-                  <input type="range" min="1" max="3" step="0.05" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="w-full accent-[#008B8B]" />
-                  <button type="button" onClick={() => setZoom((v) => Math.min(3, v + 0.1))} className="rounded-xl bg-slate-100 p-3 dark:bg-slate-900">
+                  <input
+                    type="range"
+                    min="1"
+                    max="3"
+                    step="0.05"
+                    value={zoom}
+                    onChange={(e) => setZoom(Number(e.target.value))}
+                    className="w-full accent-[#008B8B]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setZoom((v) => Math.min(3, v + 0.1))}
+                    className="rounded-xl bg-slate-100 p-3 dark:bg-slate-900"
+                  >
                     <Plus size={16} />
                   </button>
                 </ControlBox>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <ToolButton onClick={() => setRotate((v) => v - 90)} icon={<RotateCcw size={16} />} label="Left" />
-                  <ToolButton onClick={() => setRotate((v) => v + 90)} icon={<RotateCw size={16} />} label="Right" />
+                  <ToolButton
+                    onClick={() => setRotate((v) => v - 90)}
+                    icon={<RotateCcw size={16} />}
+                    label="Left"
+                  />
+                  <ToolButton
+                    onClick={() => setRotate((v) => v + 90)}
+                    icon={<RotateCw size={16} />}
+                    label="Right"
+                  />
                   <ToolButton onClick={() => setFlip((v) => !v)} label="Flip" />
-                  <ToolButton onClick={() => { setZoom(1); setRotate(0); setFlip(false); }} label="Reset" />
+                  <ToolButton
+                    onClick={() => {
+                      setZoom(1);
+                      setRotate(0);
+                      setFlip(false);
+                    }}
+                    label="Reset"
+                  />
                 </div>
 
                 <button
@@ -251,7 +296,11 @@ export default function ImageUploadEditor({
                   disabled={saving}
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#008B8B] px-5 py-4 text-sm font-black text-white shadow-lg transition hover:bg-[#007777] disabled:opacity-60"
                 >
-                  {saving ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />}
+                  {saving ? (
+                    <Loader2 size={18} className="animate-spin" />
+                  ) : (
+                    <Check size={18} />
+                  )}
                   {saving ? "Uploading..." : "Save Edited Image"}
                 </button>
               </div>
@@ -263,18 +312,38 @@ export default function ImageUploadEditor({
   );
 }
 
-function ControlBox({ title, children }: { title: string; children: React.ReactNode }) {
+function ControlBox({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="rounded-2xl bg-slate-50 p-4 dark:bg-slate-900">
-      <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">{title}</p>
+      <p className="mb-3 text-xs font-black uppercase tracking-widest text-slate-400">
+        {title}
+      </p>
       <div className="flex items-center gap-3">{children}</div>
     </div>
   );
 }
 
-function ToolButton({ onClick, icon, label }: { onClick: () => void; icon?: React.ReactNode; label: string }) {
+function ToolButton({
+  onClick,
+  icon,
+  label,
+}: {
+  onClick: () => void;
+  icon?: React.ReactNode;
+  label: string;
+}) {
   return (
-    <button type="button" onClick={onClick} className="flex items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+    >
       {icon}
       {label}
     </button>
