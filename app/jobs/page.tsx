@@ -1,5 +1,4 @@
 // file: app/jobs/page.tsx
-
 "use client";
 
 import type React from "react";
@@ -67,9 +66,7 @@ const text = {
     salary: "Salary",
     notProvided: "Not provided",
     view: "View",
-    alumniProfile: "Alumni Profile",
   },
-
   mm: {
     searchPlaceholder: "ကုမ္ပဏီ၊ ရာထူး၊ အမျိုးအစား၊ တည်နေရာဖြင့် ရှာမည်...",
     allTypes: "အမျိုးအစား အားလုံး",
@@ -88,7 +85,6 @@ const text = {
     salary: "လစာ",
     notProvided: "မထည့်ရသေးပါ",
     view: "ကြည့်မည်",
-    alumniProfile: "ကျောင်းသားဟောင်း ပရိုဖိုင်",
   },
 };
 
@@ -145,7 +141,7 @@ export default function JobsPage() {
                     experience.employmentType ||
                     experience.location ||
                     experience.salary ||
-                    experience.description
+                    experience.description,
                 )
                 .map((experience) => ({
                   ...experience,
@@ -153,7 +149,7 @@ export default function JobsPage() {
                   userName: user.name || t.unknownAlumni,
                   userEmail: user.email,
                 }))
-            : []
+            : [],
         );
 
         setJobs(jobItems);
@@ -215,90 +211,49 @@ export default function JobsPage() {
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#F1FFFF] px-3 py-5 text-slate-950 sm:px-4 sm:py-8">
-      <GradientBackground />
+    <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
+      <BackgroundDecor />
 
-      <style>{`
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(18px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes filterDrop {
-          from { opacity: 0; transform: translateY(-14px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .job-animate {
-          animation: fadeUp 0.42s ease-out both;
-        }
-
-        .filter-animate {
-          animation: filterDrop 0.28s ease-out both;
-        }
-      `}</style>
-
-      <div className="relative z-10 mx-auto w-full max-w-7xl">
+      <section className="ucsh-container relative z-10">
         {showFilters && (
-          <div className="filter-animate mb-6 rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:gap-4">
+          <div className="ucsh-card ucsh-animate mb-5 p-4 sm:mb-7 sm:p-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
               <div className="relative sm:col-span-2 lg:col-span-1">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--ucsh-primary-dark)]" />
 
                 <input
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+                  className="ucsh-input pl-12 text-sm font-bold sm:text-base"
                 />
               </div>
 
-              <select
+              <FilterSelect
                 value={employmentType}
-                onChange={(event) => setEmploymentType(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-              >
-                <option value="">{t.allTypes}</option>
+                onChange={setEmploymentType}
+                options={employmentTypes}
+                placeholder={t.allTypes}
+              />
 
-                {employmentTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
-
-              <select
+              <FilterSelect
                 value={location}
-                onChange={(event) => setLocation(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-              >
-                <option value="">{t.allLocations}</option>
+                onChange={setLocation}
+                options={locations}
+                placeholder={t.allLocations}
+              />
 
-                {locations.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-
-              <select
+              <FilterSelect
                 value={salary}
-                onChange={(event) => setSalary(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-              >
-                <option value="">{t.allSalaries}</option>
-
-                {salaries.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+                onChange={setSalary}
+                options={salaries}
+                placeholder={t.allSalaries}
+              />
 
               <button
                 type="button"
                 onClick={clearFilters}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg sm:text-base lg:w-auto"
+                className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black transition hover:-translate-y-0.5 sm:text-base"
               >
                 {t.clear}
               </button>
@@ -307,23 +262,13 @@ export default function JobsPage() {
         )}
 
         {loading ? (
-          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
-            <p className="text-lg font-black text-[#008B8B] sm:text-xl">
-              {t.loading}
-            </p>
-          </div>
+          <EmptyState title={t.loading} />
         ) : filteredJobs.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
-            <Filter className="mx-auto text-[#008B8B]" size={36} />
-
-            <h2 className="mt-4 text-xl font-black text-slate-950 sm:text-2xl">
-              {t.noJobs}
-            </h2>
-
-            <p className="mt-2 text-sm font-bold text-slate-500 sm:text-base">
-              {t.noJobsText}
-            </p>
-          </div>
+          <EmptyState
+            icon={<Filter size={38} />}
+            title={t.noJobs}
+            description={t.noJobsText}
+          />
         ) : (
           <div className="grid gap-5 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredJobs.map((job, index) => (
@@ -336,8 +281,36 @@ export default function JobsPage() {
             ))}
           </div>
         )}
-      </div>
-    </section>
+      </section>
+    </main>
+  );
+}
+
+function FilterSelect({
+  value,
+  onChange,
+  options,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  placeholder: string;
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="ucsh-input text-sm font-bold sm:text-base"
+    >
+      <option value="">{placeholder}</option>
+
+      {options.map((item) => (
+        <option key={item} value={item}>
+          {item}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -352,25 +325,28 @@ function JobCard({
 }) {
   return (
     <article
-      className="job-animate group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
+      className="ucsh-card ucsh-animate group overflow-hidden p-0"
       style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
     >
-      <div className="h-16 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+      <div className="h-16 bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)]" />
 
       <div className="px-4 pb-5">
         <div className="-mt-10 flex justify-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-2xl">
+          <div className="flex h-20 w-20 items-center justify-center rounded-[26px] border-4 border-white bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-primary-dark)] text-white shadow-[var(--ucsh-shadow-md)] transition duration-300 group-hover:scale-105 dark:border-slate-900">
             <Briefcase size={30} />
           </div>
         </div>
 
         <div className="mt-4 text-center">
-          <h2 className="line-clamp-1 break-words text-xl font-black text-slate-950">
+          <h2 className="line-clamp-1 break-words text-xl font-black text-[var(--ucsh-text)]">
             {job.position || t.positionNotProvided}
           </h2>
 
-          <p className="mt-1 line-clamp-1 break-words text-xs font-bold text-slate-500">
-            {t.postedBy} {job.userName}
+          <p className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-[var(--ucsh-muted)]">
+            <User size={13} />
+            <span className="line-clamp-1">
+              {t.postedBy} {job.userName}
+            </span>
           </p>
         </div>
 
@@ -401,14 +377,14 @@ function JobCard({
         </div>
 
         {job.description && (
-          <p className="mt-4 line-clamp-2 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 text-sm font-bold leading-6 text-slate-600">
+          <p className="mt-4 line-clamp-2 rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-white/60 p-3 text-sm font-bold leading-6 text-slate-600 dark:bg-slate-950/70 dark:text-slate-300">
             {job.description}
           </p>
         )}
 
         <Link
           href={`/profile/${job.userId}`}
-          className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+          className="ucsh-btn mt-5 w-full px-4 py-3 text-sm"
         >
           {t.view}
           <ArrowRight size={18} />
@@ -416,16 +392,6 @@ function JobCard({
       </div>
     </article>
   );
-}
-
-function getUniqueValues(values: Array<string | undefined>) {
-  return [
-    ...new Set(
-      values
-        .map((value) => value?.trim())
-        .filter((value): value is string => Boolean(value))
-    ),
-  ].sort((a, b) => a.localeCompare(b));
 }
 
 function JobInfo({
@@ -438,15 +404,17 @@ function JobInfo({
   value: string;
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3 shadow-sm">
-      <span className="mt-0.5 shrink-0 text-[#008B8B]">{icon}</span>
+    <div className="flex items-start gap-3 rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-white/60 p-3 shadow-sm transition duration-300 group-hover:bg-white dark:bg-slate-950/60 dark:group-hover:bg-slate-900">
+      <span className="mt-0.5 shrink-0 text-[var(--ucsh-primary-dark)]">
+        {icon}
+      </span>
 
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+        <p className="text-[10px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
           {label}
         </p>
 
-        <p className="mt-1 line-clamp-1 break-words text-sm font-black text-slate-700">
+        <p className="mt-1 line-clamp-1 break-words text-sm font-black text-slate-700 dark:text-slate-200">
           {value}
         </p>
       </div>
@@ -454,14 +422,52 @@ function JobInfo({
   );
 }
 
-function GradientBackground() {
+function EmptyState({
+  icon,
+  title,
+  description,
+}: {
+  icon?: React.ReactNode;
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="ucsh-card ucsh-animate p-8 text-center sm:p-10">
+      {icon && (
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[var(--ucsh-radius-lg)] bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-[var(--ucsh-shadow-md)]">
+          {icon}
+        </div>
+      )}
+
+      <h2 className="mt-4 text-xl font-black text-[var(--ucsh-text)] sm:text-2xl">
+        {title}
+      </h2>
+
+      {description && (
+        <p className="mt-2 text-sm font-bold text-[var(--ucsh-muted)] sm:text-base">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function getUniqueValues(values: Array<string | undefined>) {
+  return [
+    ...new Set(
+      values
+        .map((value) => value?.trim())
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+}
+
+function BackgroundDecor() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
-      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8] sm:h-4" />
+      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
     </>
   );
 }
