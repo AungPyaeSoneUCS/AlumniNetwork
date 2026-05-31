@@ -4,7 +4,7 @@
 
 import Image from "next/image";
 import type React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
   Check,
@@ -31,6 +31,7 @@ type Props = {
 
 type Point = { x: number; y: number };
 type Crop = { x: number; y: number; size: number };
+type ImageSize = { naturalW: number; naturalH: number; displayW: number; displayH: number };
 
 export default function ImageUploadEditor({
   image,
@@ -46,7 +47,7 @@ export default function ImageUploadEditor({
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const dragRef = useRef<{
-    type: "move-image" | "resize-crop" | "move-crop";
+    type: "move-image" | "move-crop" | "resize-crop";
     corner?: "tl" | "tr" | "bl" | "br";
     startMouse: Point;
     startImage: Point;
@@ -60,10 +61,19 @@ export default function ImageUploadEditor({
   const [zoom, setZoom] = useState(1);
   const [rotate, setRotate] = useState(0);
   const [imagePos, setImagePos] = useState<Point>({ x: 0, y: 0 });
-  const [crop, setCrop] = useState<Crop>({ x: 90, y: 55, size: 260 });
+  const [crop, setCrop] = useState<Crop>({ x: 90, y: 60, size: 280 });
+  const [imageSize, setImageSize] = useState<ImageSize | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  const cropShape = rounded === "full" ? "rounded-full" : "rounded-3xl";
+
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
   function selectImage(file?: File) {
     if (!file) return;
@@ -75,17 +85,50 @@ export default function ImageUploadEditor({
 
     if (preview) URL.revokeObjectURL(preview);
 
-    const url = URL.createObjectURL(file);
-    setPreview(url);
+    setPreview(URL.createObjectURL(file));
     setFileName(file.name || "profile-photo.jpg");
     setZoom(1);
     setRotate(0);
     setImagePos({ x: 0, y: 0 });
-    setCrop({ x: 90, y: 55, size: 260 });
+    setCrop({ x: 90, y: 60, size: 280 });
+    setImageSize(null);
     setError("");
     setOpen(true);
 
     if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function setupImageSize() {
+    const img = imgRef.current;
+    const stage = stageRef.current;
+    if (!img || !stage) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const naturalW = img.naturalWidth;
+    const naturalH = img.naturalHeight;
+
+    const stageRatio = stageRect.width / stageRect.height;
+    const imageRatio = naturalW / naturalH;
+
+    let displayW: number;
+    let displayH: number;
+
+    if (imageRatio > stageRatio) {
+      displayW = stageRect.width;
+      displayH = stageRect.width / imageRatio;
+    } else {
+      displayH = stageRect.height;
+      displayW = stageRect.height * imageRatio;
+    }
+
+    setImageSize({ naturalW, naturalH, displayW, displayH });
+
+    const size = Math.min(stageRect.width, stageRect.height) * 0.68;
+    setCrop({
+      x: (stageRect.width - size) / 2,
+      y: (stageRect.height - size) / 2,
+      size,
+    });
   }
 
   function clampCrop(next: Crop) {
@@ -105,10 +148,12 @@ export default function ImageUploadEditor({
 
   function onPointerDown(
     e: React.PointerEvent<HTMLDivElement>,
-    type: "move-image" | "resize-crop" | "move-crop",
+    type: "move-image" | "move-crop" | "resize-crop",
     corner?: "tl" | "tr" | "bl" | "br",
   ) {
     e.preventDefault();
+    e.stopPropagation();
+
     e.currentTarget.setPointerCapture(e.pointerId);
 
     dragRef.current = {
@@ -147,12 +192,9 @@ export default function ImageUploadEditor({
 
     const start = dragRef.current.startCrop;
     const corner = dragRef.current.corner;
-
     let next = { ...start };
 
-    if (corner === "br") {
-      next.size = start.size + Math.max(dx, dy);
-    }
+    if (corner === "br") next.size = start.size + Math.max(dx, dy);
 
     if (corner === "tl") {
       const change = Math.max(-dx, -dy);
@@ -178,6 +220,7 @@ export default function ImageUploadEditor({
 
   function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
     dragRef.current = null;
+
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
@@ -186,10 +229,14 @@ export default function ImageUploadEditor({
   async function createCroppedFile(): Promise<File> {
     const img = imgRef.current;
     const stage = stageRef.current;
-    if (!img || !stage) throw new Error("Image not ready.");
+
+    if (!img || !stage || !imageSize) {
+      throw new Error("Image not ready.");
+    }
 
     const stageRect = stage.getBoundingClientRect();
     const outputSize = 900;
+    const scale = outputSize / crop.size;
 
     const canvas = document.createElement("canvas");
     canvas.width = outputSize;
@@ -197,20 +244,6 @@ export default function ImageUploadEditor({
 
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas not supported.");
-
-    const scale = outputSize / crop.size;
-
-    const imageRatio = img.naturalWidth / img.naturalHeight;
-    let drawW = stageRect.width;
-    let drawH = stageRect.height;
-
-    if (imageRatio > stageRect.width / stageRect.height) {
-      drawH = stageRect.height;
-      drawW = drawH * imageRatio;
-    } else {
-      drawW = stageRect.width;
-      drawH = drawW / imageRatio;
-    }
 
     const imageCenterX = stageRect.width / 2 + imagePos.x;
     const imageCenterY = stageRect.height / 2 + imagePos.y;
@@ -230,10 +263,10 @@ export default function ImageUploadEditor({
 
     ctx.drawImage(
       img,
-      (-drawW * scale) / 2,
-      (-drawH * scale) / 2,
-      drawW * scale,
-      drawH * scale,
+      (-imageSize.displayW * scale) / 2,
+      (-imageSize.displayH * scale) / 2,
+      imageSize.displayW * scale,
+      imageSize.displayH * scale,
     );
 
     ctx.restore();
@@ -244,11 +277,7 @@ export default function ImageUploadEditor({
           if (!blob) return reject(new Error("Crop failed."));
 
           const cleanName = fileName.replace(/\.[^/.]+$/, "");
-          resolve(
-            new File([blob], `${cleanName}-cropped.jpg`, {
-              type: "image/jpeg",
-            }),
-          );
+          resolve(new File([blob], `${cleanName}-cropped.jpg`, { type: "image/jpeg" }));
         },
         "image/jpeg",
         0.92,
@@ -409,7 +438,7 @@ export default function ImageUploadEditor({
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
-                className="relative mx-auto h-[420px] max-h-[65vh] w-full overflow-hidden rounded-[28px] bg-slate-950"
+                className="relative mx-auto h-[430px] max-h-[65vh] w-full overflow-hidden rounded-[28px] bg-slate-950"
               >
                 <div
                   onPointerDown={(e) => onPointerDown(e, "move-image")}
@@ -421,9 +450,13 @@ export default function ImageUploadEditor({
                     src={preview}
                     alt="Crop photo"
                     draggable={false}
-                    className="pointer-events-none h-full w-full select-none object-contain"
+                    onLoad={setupImageSize}
+                    className="pointer-events-none absolute left-1/2 top-1/2 select-none"
                     style={{
-                      transform: `translate(${imagePos.x}px, ${imagePos.y}px) rotate(${rotate}deg) scale(${zoom})`,
+                      width: imageSize?.displayW || "auto",
+                      height: imageSize?.displayH || "auto",
+                      transform: `translate(-50%, -50%) translate(${imagePos.x}px, ${imagePos.y}px) rotate(${rotate}deg) scale(${zoom})`,
+                      transformOrigin: "center",
                     }}
                   />
                 </div>
@@ -431,9 +464,7 @@ export default function ImageUploadEditor({
                 <div className="pointer-events-none absolute inset-0 bg-black/45" />
 
                 <div
-                  className={`absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] ${
-                    rounded === "full" ? "rounded-full" : "rounded-3xl"
-                  }`}
+                  className={`absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] ${cropShape}`}
                   style={{
                     left: crop.x,
                     top: crop.y,
@@ -468,7 +499,7 @@ export default function ImageUploadEditor({
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setZoom((v) => Math.max(0.5, v - 0.1))}
+                    onClick={() => setZoom((v) => Math.max(0.3, Number((v - 0.1).toFixed(2))))}
                     className="rounded-2xl bg-slate-100 p-3 dark:bg-slate-900"
                   >
                     <Minus size={16} />
@@ -476,8 +507,8 @@ export default function ImageUploadEditor({
 
                   <input
                     type="range"
-                    min="0.5"
-                    max="3"
+                    min="0.3"
+                    max="4"
                     step="0.05"
                     value={zoom}
                     onChange={(e) => setZoom(Number(e.target.value))}
@@ -486,7 +517,7 @@ export default function ImageUploadEditor({
 
                   <button
                     type="button"
-                    onClick={() => setZoom((v) => Math.min(3, v + 0.1))}
+                    onClick={() => setZoom((v) => Math.min(4, Number((v + 0.1).toFixed(2))))}
                     className="rounded-2xl bg-slate-100 p-3 dark:bg-slate-900"
                   >
                     <Plus size={16} />
@@ -518,7 +549,7 @@ export default function ImageUploadEditor({
                       setZoom(1);
                       setRotate(0);
                       setImagePos({ x: 0, y: 0 });
-                      setCrop({ x: 90, y: 55, size: 260 });
+                      setupImageSize();
                     }}
                     className="rounded-2xl bg-slate-100 px-4 py-3 text-sm font-black dark:bg-slate-900"
                   >
