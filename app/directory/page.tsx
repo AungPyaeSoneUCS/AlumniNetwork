@@ -399,12 +399,8 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
       label: "TikTok",
       type: "tiktok",
     },
-    {
-      href: links?.youtube,
-      icon: <FaYoutube />,
-      label: "YouTube",
-      type: "youtube",
-    },
+    
+    
     {
       href: links?.github,
       icon: <FaGithub />,
