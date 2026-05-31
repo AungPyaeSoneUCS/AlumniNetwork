@@ -1,5 +1,4 @@
 // file: app/feeds/page.tsx
-
 "use client";
 
 import type React from "react";
@@ -12,11 +11,11 @@ import {
   ChevronRight,
   Edit,
   Filter,
-  ThumbsUp,
   MessageCircle,
   MoreVertical,
   Search,
   Send,
+  ThumbsUp,
   Trash2,
   UserRound,
   X,
@@ -25,6 +24,7 @@ import {
 import { useI18n } from "@/components/providers";
 
 type Category = "General" | "Job" | "Event" | "Announcement" | "Question";
+type Lang = "en" | "mm";
 
 type Comment = {
   _id: string;
@@ -72,14 +72,12 @@ const categories: Category[] = [
   "Question",
 ];
 
-type Lang = "en" | "mm";
-
 const text = {
   en: {
     searchPosts: "Search posts...",
     clear: "Clear",
+    hide: "Hide",
     allAuthors: "All Authors",
-    all: "All",
     showing: "Showing",
     postSingular: "post",
     postPlural: "posts",
@@ -110,7 +108,6 @@ const text = {
     liked: "Liked",
     comment: "Comment",
     comments: "Comments",
-    reactions: "Reactions",
     writeComment: "Write a comment...",
     noComments: "No comments yet.",
     viewProfile: "View profile",
@@ -119,8 +116,8 @@ const text = {
   mm: {
     searchPosts: "Post များ ရှာမည်...",
     clear: "ရှင်းမည်",
+    hide: "ဖျောက်မည်",
     allAuthors: "ရေးသားသူအားလုံး",
-    all: "အားလုံး",
     showing: "ပြနေသည်",
     postSingular: "post",
     postPlural: "posts",
@@ -151,7 +148,6 @@ const text = {
     liked: "ကြိုက်ပြီး",
     comment: "မှတ်ချက်",
     comments: "မှတ်ချက်များ",
-    reactions: "တုံ့ပြန်မှုများ",
     writeComment: "Comment ရေးပါ...",
     noComments: "Comment မရှိသေးပါ။",
     viewProfile: "Profile ကြည့်မည်",
@@ -182,12 +178,10 @@ function getAlumniDegree(user?: { degree?: string; department?: string }) {
   return user?.degree || user?.department || "";
 }
 
-
 function toDateKey(value?: string | Date) {
   if (!value) return "";
 
   const date = new Date(value);
-
   if (Number.isNaN(date.getTime())) return "";
 
   const year = date.getFullYear();
@@ -246,37 +240,37 @@ export default function FeedsPage() {
     };
   }, []);
 
-  async function loadPosts() {
-    setLoading(true);
-
-    try {
-      const params = new URLSearchParams();
-
-      if (search.trim()) params.set("q", search.trim());
-      if (filterCategory) params.set("category", filterCategory);
-
-      const res = await fetch(`/api/posts?${params.toString()}`, {
-        cache: "no-store",
-      });
-
-      if (res.status === 401) {
-        window.location.href = "/login";
-        return;
-      }
-
-      const data = await res.json();
-      setPosts(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error("Load posts failed:", error);
-      setPosts([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    const timer = setTimeout(loadPosts, 300);
-    return () => clearTimeout(timer);
+    async function loadPosts() {
+      setLoading(true);
+
+      try {
+        const params = new URLSearchParams();
+
+        if (search.trim()) params.set("q", search.trim());
+        if (filterCategory) params.set("category", filterCategory);
+
+        const res = await fetch(`/api/posts?${params.toString()}`, {
+          cache: "no-store",
+        });
+
+        if (res.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+
+        const data = await res.json();
+        setPosts(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error("Load posts failed:", error);
+        setPosts([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    const timer = window.setTimeout(loadPosts, 300);
+    return () => window.clearTimeout(timer);
   }, [search, filterCategory]);
 
   const authors = useMemo(() => {
@@ -284,20 +278,20 @@ export default function FeedsPage() {
 
     posts.forEach((post) => {
       if (post.author?._id) {
-        map.set(post.author._id, post.author.name || "Unknown Alumni");
+        map.set(post.author._id, post.author.name || t.unknownAlumni);
       }
     });
 
     return Array.from(map.entries())
       .map(([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [posts]);
+  }, [posts, t.unknownAlumni]);
 
   const postedDateKeys = useMemo(() => {
     return new Set(
       posts
         .map((post) => toDateKey(post.createdAt))
-        .filter((dateKey) => dateKey)
+        .filter((dateKey): dateKey is string => Boolean(dateKey)),
     );
   }, [posts]);
 
@@ -385,7 +379,7 @@ export default function FeedsPage() {
       const updatedPost = await res.json();
 
       setPosts((prev) =>
-        prev.map((post) => (post._id === updatedPost._id ? updatedPost : post))
+        prev.map((post) => (post._id === updatedPost._id ? updatedPost : post)),
       );
 
       setEditingPost(null);
@@ -438,8 +432,8 @@ export default function FeedsPage() {
                 likes: data.likes || [],
                 likedByMe: Boolean(data.liked),
               }
-            : post
-        )
+            : post,
+        ),
       );
     } catch (error) {
       console.error("Like failed:", error);
@@ -455,8 +449,8 @@ export default function FeedsPage() {
               comments,
               commentsCount: comments.length,
             }
-          : post
-      )
+          : post,
+      ),
     );
   }
 
@@ -469,52 +463,30 @@ export default function FeedsPage() {
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#F1FFFF] px-3 py-5 text-slate-950 sm:px-4 sm:py-8">
-      <GradientBackground />
+    <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
+      <BackgroundDecor />
 
-      <style>{`
-        @keyframes feedFadeUp {
-          from { opacity: 0; transform: translateY(18px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes filterDrop {
-          from { opacity: 0; transform: translateY(-14px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .feed-animate {
-          animation: feedFadeUp 0.42s ease-out both;
-        }
-
-        .filter-animate {
-          animation: filterDrop 0.28s ease-out both;
-        }
-      `}</style>
-
-      <div className="relative z-10 mx-auto w-full max-w-3xl space-y-5">
+      <section className="ucsh-container relative z-10 max-w-3xl space-y-5">
         {showFilters && (
           <div
             id="page-search"
-            className="filter-animate scroll-mt-28 rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5"
+            className="ucsh-card ucsh-animate scroll-mt-28 p-4 sm:p-5"
           >
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
-
+              
                 <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder={t.searchPosts}
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
-                />
-              </div>
+  value={search}
+  onChange={(event) => setSearch(event.target.value)}
+  placeholder={t.searchPosts}
+  className="ucsh-input h-12 px-4 text-sm font-bold"
+/>
+              
 
               <div className="grid grid-cols-2 gap-2 sm:flex">
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg"
+                  className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black"
                 >
                   {t.clear}
                 </button>
@@ -522,31 +494,30 @@ export default function FeedsPage() {
                 <button
                   type="button"
                   onClick={() => setShowFilters(false)}
-                  className="rounded-2xl border border-red-100 bg-red-50 px-5 py-3 text-sm font-black text-red-500 shadow-sm transition hover:-translate-y-0.5 hover:bg-red-100 hover:shadow-lg"
+                  className="rounded-[var(--ucsh-radius-md)] border border-red-100 bg-red-50 px-5 py-3 text-sm font-black text-red-500 shadow-sm transition hover:-translate-y-0.5 hover:bg-red-100 hover:shadow-md"
                 >
-                  {currentLang === "mm" ? "ဖျောက်မည်" : "Hide"}
+                  {t.hide}
                 </button>
               </div>
             </div>
 
             <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
               <div className="space-y-4">
-                <div className="relative">
-                  <UserRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
-
+                
                   <select
                     value={filterAuthor}
                     onChange={(event) => setFilterAuthor(event.target.value)}
-                    className="w-full appearance-none rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                    className="ucsh-input h-12 appearance-none pl-14 pr-10 text-sm font-bold"
                   >
                     <option value="">{t.allAuthors}</option>
+
                     {authors.map((author) => (
                       <option key={author.id} value={author.id}>
                         {author.name}
                       </option>
                     ))}
                   </select>
-                </div>
+               
 
                 <div className="flex flex-wrap gap-2">
                   <CategoryButton
@@ -566,8 +537,9 @@ export default function FeedsPage() {
                 </div>
 
                 {(filterAuthor || selectedDate || search || filterCategory) && (
-                  <div className="rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] px-4 py-3 text-xs font-black text-[#008B8B]">
-                    {t.showing} {filteredPosts.length} {filteredPosts.length === 1 ? t.postSingular : t.postPlural}
+                  <div className="rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-white/65 px-4 py-3 text-xs font-black text-[var(--ucsh-primary-dark)] dark:bg-slate-950/70">
+                    {t.showing} {filteredPosts.length}{" "}
+                    {filteredPosts.length === 1 ? t.postSingular : t.postPlural}
                     {selectedDate ? ` ${t.on} ${selectedDate}` : ""}
                   </div>
                 )}
@@ -586,7 +558,7 @@ export default function FeedsPage() {
           </div>
         )}
 
-        <div className="feed-animate rounded-[1.5rem] border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-5">
+        <div className="ucsh-card ucsh-animate p-4 sm:p-5">
           <textarea
             value={content}
             onFocus={() => setComposerActive(true)}
@@ -596,17 +568,17 @@ export default function FeedsPage() {
             }}
             rows={composerActive || content ? 5 : 1}
             placeholder={t.shareUpdate}
-            className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition-all duration-300 placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+            className="ucsh-input resize-none text-sm font-bold leading-7"
           />
 
           {(composerActive || content) && (
-            <div className="filter-animate mt-4 flex flex-col gap-3 sm:flex-row">
+            <div className="ucsh-animate mt-4 flex flex-col gap-3 sm:flex-row">
               <select
                 value={postCategory}
                 onChange={(event) =>
                   setPostCategory(event.target.value as Category)
                 }
-                className="rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:w-48"
+                className="ucsh-input text-sm font-bold sm:w-48"
               >
                 {categories.map((item) => (
                   <option key={item} value={item}>
@@ -619,7 +591,7 @@ export default function FeedsPage() {
                 type="button"
                 onClick={createPost}
                 disabled={!content.trim() || saving}
-                className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                className="ucsh-btn flex-1 text-sm disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send size={18} />
                 {saving ? t.posting : t.post}
@@ -629,7 +601,7 @@ export default function FeedsPage() {
                 <button
                   type="button"
                   onClick={() => setComposerActive(false)}
-                  className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-500 transition hover:bg-slate-50"
+                  className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black"
                 >
                   {t.cancel}
                 </button>
@@ -641,10 +613,7 @@ export default function FeedsPage() {
         {loading ? (
           <EmptyState text={t.loadingPosts} />
         ) : filteredPosts.length === 0 ? (
-          <EmptyState
-            text={t.noPosts}
-            subText={t.noPostsText}
-          />
+          <EmptyState text={t.noPosts} subText={t.noPostsText} />
         ) : (
           filteredPosts.map((post, index) => (
             <PostCard
@@ -660,20 +629,20 @@ export default function FeedsPage() {
             />
           ))
         )}
-      </div>
+      </section>
 
       {editingPost && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-[2rem] border border-white/70 bg-white p-5 shadow-2xl">
+          <div className="ucsh-card w-full max-w-2xl p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-2xl font-black text-slate-950">
+              <h2 className="text-2xl font-black text-[var(--ucsh-text)]">
                 {t.editPost}
               </h2>
 
               <button
                 type="button"
                 onClick={() => setEditingPost(null)}
-                className="rounded-xl bg-slate-100 p-2 text-slate-500 transition hover:bg-slate-200"
+                className="rounded-xl bg-slate-100 p-2 text-slate-500 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
               >
                 <X size={20} />
               </button>
@@ -684,7 +653,7 @@ export default function FeedsPage() {
                 value={editContent}
                 onChange={(event) => setEditContent(event.target.value)}
                 rows={6}
-                className="w-full resize-none rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 text-sm font-bold leading-7 text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                className="ucsh-input resize-none text-sm font-bold leading-7"
               />
 
               <select
@@ -692,7 +661,7 @@ export default function FeedsPage() {
                 onChange={(event) =>
                   setEditCategory(event.target.value as Category)
                 }
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                className="ucsh-input text-sm font-bold"
               >
                 {categories.map((item) => (
                   <option key={item} value={item}>
@@ -705,7 +674,7 @@ export default function FeedsPage() {
                 type="button"
                 onClick={updatePost}
                 disabled={!editContent.trim() || saving}
-                className="w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                className="ucsh-btn w-full text-sm disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving ? t.saving : t.saveChanges}
               </button>
@@ -713,7 +682,25 @@ export default function FeedsPage() {
           </div>
         </div>
       )}
-    </section>
+    </main>
+  );
+}
+
+function InputWithIcon({
+  icon,
+  children,
+}: {
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-4 top-1/2 z-10 flex h-5 w-5 -translate-y-1/2 items-center justify-center text-[var(--ucsh-primary-dark)]">
+        {icon}
+      </span>
+
+      {children}
+    </div>
   );
 }
 
@@ -752,15 +739,19 @@ function PostCalendar({
   }
 
   return (
-    <div className="rounded-[1.5rem] border border-[#25C9C8]/20 bg-[#F8FFFF] p-4 shadow-sm">
+    <div className="rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm dark:bg-slate-950/70">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <CalendarDays size={18} className="text-[#008B8B]" />
-          <h3 className="text-sm font-black text-slate-900">
-            {month.toLocaleDateString(currentLang === "mm" ? "my-MM" : "en-US", {
-              month: "long",
-              year: "numeric",
-            })}
+          <CalendarDays size={18} className="text-[var(--ucsh-primary-dark)]" />
+
+          <h3 className="text-sm font-black text-[var(--ucsh-text)]">
+            {month.toLocaleDateString(
+              currentLang === "mm" ? "my-MM" : "en-US",
+              {
+                month: "long",
+                year: "numeric",
+              },
+            )}
           </h3>
         </div>
 
@@ -768,7 +759,7 @@ function PostCalendar({
           <button
             type="button"
             onClick={() => moveMonth(-1)}
-            className="rounded-xl bg-white p-2 text-[#008B8B] shadow-sm transition hover:bg-[#94EFEE]/50"
+            className="rounded-xl bg-white p-2 text-[var(--ucsh-primary-dark)] shadow-sm transition hover:bg-cyan-50 dark:bg-slate-900"
           >
             <ChevronLeft size={16} />
           </button>
@@ -776,14 +767,14 @@ function PostCalendar({
           <button
             type="button"
             onClick={() => moveMonth(1)}
-            className="rounded-xl bg-white p-2 text-[#008B8B] shadow-sm transition hover:bg-[#94EFEE]/50"
+            className="rounded-xl bg-white p-2 text-[var(--ucsh-primary-dark)] shadow-sm transition hover:bg-cyan-50 dark:bg-slate-900"
           >
             <ChevronRight size={16} />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-400">
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-[var(--ucsh-muted)]">
         {["S", "M", "T", "W", "T", "F", "S"].map((day, index) => (
           <div key={`${day}-${index}`} className="py-1">
             {day}
@@ -808,10 +799,10 @@ function PostCalendar({
               onClick={() => onSelectDate(active ? "" : dateKey)}
               className={`relative flex h-9 items-center justify-center rounded-xl text-xs font-black transition ${
                 active
-                  ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
+                  ? "bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md"
                   : hasPost
-                    ? "bg-white text-slate-900 hover:bg-[#94EFEE]/50"
-                    : "text-slate-400 hover:bg-white"
+                    ? "bg-white text-slate-900 hover:bg-cyan-50 dark:bg-slate-900 dark:text-slate-100"
+                    : "text-slate-400 hover:bg-white dark:hover:bg-slate-900"
               }`}
             >
               {day}
@@ -832,7 +823,7 @@ function PostCalendar({
         <button
           type="button"
           onClick={() => onSelectDate("")}
-          className="mt-3 w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-2 text-xs font-black text-[#008B8B] transition hover:bg-[#94EFEE]/40"
+          className="ucsh-btn-outline mt-3 w-full rounded-[var(--ucsh-radius-md)] px-4 py-2 text-xs font-black"
         >
           {t.clearSelectedDate}
         </button>
@@ -867,7 +858,7 @@ function PostCard({
   const [commenting, setCommenting] = useState(false);
 
   const [localComments, setLocalComments] = useState<Comment[]>(
-    post.comments || []
+    post.comments || [],
   );
 
   useEffect(() => {
@@ -917,10 +908,10 @@ function PostCard({
 
   return (
     <article
-      className="feed-animate overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/90 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
-      style={{ animationDelay: `${Math.min(index, 12) * 55}ms` }}
+      className="ucsh-card ucsh-animate overflow-hidden p-0"
+      style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
     >
-      <div className="h-2 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+      <div className="h-1.5 bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)]" />
 
       <div className="p-4 sm:p-5">
         <div className="flex items-start gap-3">
@@ -934,7 +925,7 @@ function PostCard({
               alt={post.author?.name || t.alumni}
               width={52}
               height={52}
-              className="h-[52px] w-[52px] rounded-2xl object-cover"
+              className="h-[52px] w-[52px] rounded-2xl object-cover shadow-sm"
             />
           </Link>
 
@@ -942,27 +933,27 @@ function PostCard({
             <Link
               href={`/profile/${post.author?._id}`}
               title={t.viewProfile}
-              className="inline-flex max-w-full items-center gap-2 hover:text-[#008B8B]"
+              className="inline-flex max-w-full items-center gap-2"
             >
-              <h2 className="break-words text-base font-black text-slate-950 transition hover:text-[#008B8B]">
+              <h2 className="break-words text-base font-black text-[var(--ucsh-text)] transition hover:text-[var(--ucsh-primary-dark)]">
                 {post.author?.name || t.unknownAlumni}
               </h2>
             </Link>
 
-            <p className="mt-0.5 line-clamp-1 text-xs font-bold text-slate-500">
+            <p className="mt-0.5 line-clamp-1 text-xs font-bold text-[var(--ucsh-muted)]">
               {getAlumniDegree(post.author) || t.alumni}
               {post.author?.graduatedYear
                 ? ` • ${post.author.graduatedYear}`
                 : ""}
             </p>
 
-            <p className="mt-0.5 text-xs font-bold text-slate-400">
+            <p className="mt-0.5 text-xs font-bold text-[var(--ucsh-muted)]">
               {formatDate(post.createdAt, currentLang)}
               {post.isEdited ? ` • ${t.edited}` : ""}
             </p>
           </div>
 
-          <span className="rounded-full bg-[#F8FFFF] px-3 py-1 text-xs font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+          <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-black text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 dark:bg-cyan-950/40 dark:ring-cyan-900">
             {categoryText[currentLang][post.category]}
           </span>
 
@@ -971,20 +962,20 @@ function PostCard({
               <button
                 type="button"
                 onClick={() => setMenuOpen((value) => !value)}
-                className="rounded-xl p-2 text-slate-500 transition hover:bg-[#F8FFFF] hover:text-[#008B8B]"
+                className="rounded-xl p-2 text-[var(--ucsh-muted)] transition hover:bg-cyan-50 hover:text-[var(--ucsh-primary-dark)] dark:hover:bg-slate-800"
               >
                 <MoreVertical size={18} />
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 top-10 z-20 w-36 overflow-hidden rounded-2xl border border-[#25C9C8]/20 bg-white shadow-xl">
+                <div className="absolute right-0 top-10 z-20 w-36 overflow-hidden rounded-2xl border border-[var(--ucsh-border)] bg-white shadow-xl dark:bg-slate-900">
                   <button
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
                       onEdit(post);
                     }}
-                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-slate-700 hover:bg-[#F8FFFF]"
+                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-slate-700 hover:bg-cyan-50 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <Edit size={15} />
                     {t.edit}
@@ -996,7 +987,7 @@ function PostCard({
                       setMenuOpen(false);
                       onDelete(post._id);
                     }}
-                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-red-500 hover:bg-red-50"
+                    className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-black text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
                   >
                     <Trash2 size={15} />
                     {t.delete}
@@ -1008,7 +999,7 @@ function PostCard({
         </div>
 
         <p
-          className={`mt-5 whitespace-pre-line break-words text-sm font-bold leading-7 text-slate-700 sm:text-base ${
+          className={`mt-5 whitespace-pre-line break-words text-sm font-bold leading-7 text-slate-700 dark:text-slate-200 sm:text-base ${
             expanded ? "" : "line-clamp-5"
           }`}
         >
@@ -1019,13 +1010,13 @@ function PostCard({
           <button
             type="button"
             onClick={() => setExpanded((value) => !value)}
-            className="mt-2 text-sm font-black text-[#008B8B] hover:underline"
+            className="mt-2 text-sm font-black text-[var(--ucsh-primary-dark)] hover:underline"
           >
             {expanded ? t.showLess : t.readMore}
           </button>
         )}
 
-        <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[#25C9C8]/20 pt-4">
+        <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[var(--ucsh-border)] pt-4">
           <ActionButton
             active={liked}
             icon={
@@ -1041,13 +1032,15 @@ function PostCard({
           <ActionButton
             active={showComments}
             icon={<MessageCircle size={18} />}
-            label={`${commentsCount} ${commentsCount === 1 ? t.comment : t.comments}`}
+            label={`${commentsCount} ${
+              commentsCount === 1 ? t.comment : t.comments
+            }`}
             onClick={() => setShowComments((value) => !value)}
           />
         </div>
 
         {showComments && (
-          <div className="mt-4 space-y-3 rounded-2xl border border-[#25C9C8]/20 bg-[#F8FFFF] p-3">
+          <div className="mt-4 space-y-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 dark:bg-slate-950/70">
             <div className="flex gap-2">
               <input
                 value={commentText}
@@ -1056,21 +1049,21 @@ function PostCard({
                   if (event.key === "Enter") submitComment();
                 }}
                 placeholder={t.writeComment}
-                className="min-w-0 flex-1 rounded-2xl border border-[#25C9C8]/30 bg-white px-4 py-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10"
+                className="ucsh-input min-w-0 flex-1 text-sm font-bold"
               />
 
               <button
                 type="button"
                 onClick={submitComment}
                 disabled={!commentText.trim() || commenting}
-                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] font-black text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] font-black text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Send size={17} />
               </button>
             </div>
 
             {localComments.length === 0 ? (
-              <p className="px-2 text-sm font-bold text-slate-500">
+              <p className="px-2 text-sm font-bold text-[var(--ucsh-muted)]">
                 {t.noComments}
               </p>
             ) : (
@@ -1082,21 +1075,21 @@ function PostCard({
                       alt={comment.author.name || t.alumni}
                       width={36}
                       height={36}
-                      className="h-9 w-9 rounded-xl object-cover"
+                      className="h-9 w-9 rounded-xl object-cover shadow-sm"
                     />
 
-                    <div className="min-w-0 flex-1 rounded-2xl bg-white px-4 py-3 shadow-sm">
+                    <div className="min-w-0 flex-1 rounded-2xl bg-white px-4 py-3 shadow-sm dark:bg-slate-900">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-black text-slate-900">
+                        <p className="text-sm font-black text-[var(--ucsh-text)]">
                           {comment.author.name || t.unknownAlumni}
                         </p>
 
-                        <span className="text-xs font-bold text-slate-400">
+                        <span className="text-xs font-bold text-[var(--ucsh-muted)]">
                           {formatDate(comment.createdAt, currentLang)}
                         </span>
                       </div>
 
-                      <p className="mt-1 whitespace-pre-line break-words text-sm font-bold leading-6 text-slate-600">
+                      <p className="mt-1 whitespace-pre-line break-words text-sm font-bold leading-6 text-slate-600 dark:text-slate-300">
                         {comment.content}
                       </p>
                     </div>
@@ -1126,8 +1119,8 @@ function CategoryButton({
       onClick={onClick}
       className={`rounded-full px-4 py-2 text-xs font-black transition ${
         active
-          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
-          : "bg-[#F8FFFF] text-[#008B8B] ring-1 ring-[#25C9C8]/30 hover:bg-white"
+          ? "bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md"
+          : "bg-white/70 text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 hover:bg-white dark:bg-slate-950/70 dark:ring-slate-700"
       }`}
     >
       {label}
@@ -1150,10 +1143,10 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-black transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md ${
+      className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-3 text-sm font-black transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:hover:bg-slate-900 ${
         active
-          ? "bg-[#94EFEE]/70 text-[#008B8B]"
-          : "bg-[#F8FFFF] text-slate-600 hover:text-[#008B8B]"
+          ? "bg-cyan-100 text-[var(--ucsh-primary-dark)] dark:bg-cyan-950/40"
+          : "bg-white/65 text-slate-600 hover:text-[var(--ucsh-primary-dark)] dark:bg-slate-950/70 dark:text-slate-300"
       }`}
     >
       {icon}
@@ -1164,13 +1157,17 @@ function ActionButton({
 
 function EmptyState({ text, subText }: { text: string; subText?: string }) {
   return (
-    <div className="rounded-[1.5rem] border border-white/70 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem]">
-      <Filter className="mx-auto text-[#008B8B]" size={34} />
+    <div className="ucsh-card ucsh-animate p-8 text-center">
+      <Filter className="mx-auto text-[var(--ucsh-primary-dark)]" size={34} />
 
-      <h2 className="mt-4 text-xl font-black text-slate-950">{text}</h2>
+      <h2 className="mt-4 text-xl font-black text-[var(--ucsh-text)]">
+        {text}
+      </h2>
 
       {subText && (
-        <p className="mt-2 text-sm font-bold text-slate-500">{subText}</p>
+        <p className="mt-2 text-sm font-bold text-[var(--ucsh-muted)]">
+          {subText}
+        </p>
       )}
     </div>
   );
@@ -1186,14 +1183,12 @@ function formatDate(value?: string, lang: Lang = "en") {
   });
 }
 
-function GradientBackground() {
+function BackgroundDecor() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
-      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
-      <div className="absolute left-1/2 top-1/3 -z-10 h-80 w-80 -translate-x-1/2 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8]" />
+      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
     </>
   );
 }

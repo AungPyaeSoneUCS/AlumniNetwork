@@ -1,5 +1,4 @@
 // file: app/directory/page.tsx
-
 "use client";
 
 import type React from "react";
@@ -11,7 +10,6 @@ import {
   FaFacebook,
   FaGithub,
   FaLinkedin,
-  FaMagnifyingGlass,
   FaPhone,
   FaTiktok,
   FaYoutube,
@@ -180,8 +178,8 @@ export default function DirectoryPage() {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(loadUsers, 300);
-    return () => clearTimeout(timer);
+    const timer = window.setTimeout(loadUsers, 300);
+    return () => window.clearTimeout(timer);
   }, [search, degree, year]);
 
   function clearFilters() {
@@ -191,49 +189,25 @@ export default function DirectoryPage() {
   }
 
   return (
-    <section className="mm relative min-h-screen overflow-hidden bg-[#F1FFFF] px-3 py-6 text-slate-950 sm:px-4 sm:py-10">
-      <GradientBackground />
+    <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
+      <BackgroundDecor />
 
-      <style>{`
-        @keyframes searchBarDown {
-          from { opacity: 0; transform: translateY(-18px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        @keyframes cardFall {
-          from { opacity: 0; transform: translateY(-22px) scale(0.97); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .search-bar-show {
-          animation: searchBarDown 0.28s ease-out both;
-        }
-
-        .directory-card-fall {
-          animation: cardFall 0.42s ease-out both;
-        }
-      `}</style>
-
-      <div className="relative z-10 mx-auto w-full max-w-7xl">
+      <section className="ucsh-container relative z-10">
         {showSearchBar && (
-          <div className="search-bar-show mb-6 rounded-[1.5rem] border border-white/60 bg-white/90 p-4 shadow-xl backdrop-blur-xl sm:mb-8 sm:rounded-[2rem] sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto] lg:gap-4">
-              <div className="relative sm:col-span-2 lg:col-span-1">
-                <FaMagnifyingGlass className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#008B8B]" />
-
-                <input
-                  type="text"
-                  placeholder={t.search}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
-                />
-              </div>
+          <div className="ucsh-card ucsh-animate mb-5 p-4 sm:mb-7 sm:p-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
+              <input
+                type="text"
+                placeholder={t.search}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="ucsh-input h-12 px-4 text-sm font-bold sm:col-span-2 sm:text-base lg:col-span-1"
+              />
 
               <select
                 value={degree}
                 onChange={(event) => setDegree(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+                className="ucsh-input h-12 px-4 text-sm font-bold sm:text-base"
               >
                 <option value="">{t.allDegrees}</option>
 
@@ -247,7 +221,7 @@ export default function DirectoryPage() {
               <select
                 value={year}
                 onChange={(event) => setYear(event.target.value)}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] px-4 py-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 sm:text-base"
+                className="ucsh-input h-12 px-4 text-sm font-bold sm:text-base"
               >
                 <option value="">{t.allYears}</option>
 
@@ -261,7 +235,7 @@ export default function DirectoryPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="w-full rounded-2xl border border-[#25C9C8]/30 bg-white px-5 py-3 text-sm font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#F8FFFF] hover:shadow-lg sm:text-base lg:w-auto"
+                className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black transition hover:-translate-y-0.5 sm:text-base"
               >
                 {t.clear}
               </button>
@@ -270,23 +244,11 @@ export default function DirectoryPage() {
         )}
 
         {loading ? (
-          <div className="rounded-[1.5rem] border border-white/60 bg-white/85 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
-            <p className="text-lg font-black text-[#008B8B] sm:text-xl">
-              {t.loading}
-            </p>
-          </div>
+          <EmptyState title={t.loading} />
         ) : users.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-white/60 bg-white/85 p-8 text-center shadow-xl backdrop-blur-xl sm:rounded-[2rem] sm:p-10">
-            <h2 className="text-xl font-black text-slate-950 sm:text-2xl">
-              {t.empty}
-            </h2>
-
-            <p className="mt-3 text-sm font-bold text-slate-500 sm:text-base">
-              {t.emptyText}
-            </p>
-          </div>
+          <EmptyState title={t.empty} description={t.emptyText} />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-4 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {users.map((user, index) => {
               const email = user.contactInfo?.email || user.email || "";
               const phone = user.contactInfo?.phone || "";
@@ -296,43 +258,41 @@ export default function DirectoryPage() {
               return (
                 <article
                   key={user._id}
-                  className="directory-card-fall group overflow-hidden rounded-[1.5rem] border border-white/60 bg-white/90 shadow-xl backdrop-blur-xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl sm:rounded-[2rem]"
-                  style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
+                  className="ucsh-card ucsh-animate group overflow-hidden p-0"
+                  style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
                 >
-                  <div className="h-16 bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+                  <div className="flex items-center gap-3 border-b border-[var(--ucsh-border)] p-4">
+                    <Image
+                      src={image}
+                      alt={user.name || "Alumni"}
+                      width={56}
+                      height={56}
+                      className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white dark:ring-slate-900"
+                    />
 
-                  <div className="px-4 pb-5">
-                    <div className="-mt-10 flex justify-center">
-                      <Image
-                        src={image}
-                        alt={user.name || "Alumni"}
-                        width={92}
-                        height={92}
-                        className="h-20 w-20 rounded-3xl border-4 border-white object-cover shadow-2xl"
-                      />
-                    </div>
-
-                    <div className="mt-4 text-center">
-                      <h2 className="line-clamp-1 break-words text-xl font-black text-slate-950">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate text-lg font-black text-[var(--ucsh-text)]">
                         {user.name || "Alumni"}
                       </h2>
 
-                      <p className="mt-1 line-clamp-1 break-all text-xs font-bold text-slate-500">
+                      <p className="mt-1 truncate text-xs font-bold text-[var(--ucsh-muted)]">
                         {user.email}
                       </p>
-
-                      <div className="mt-4 flex flex-wrap justify-center gap-2">
-                        {userDegree && <Tag>{userDegree}</Tag>}
-
-                        {user.graduatedYear && (
-                          <Tag>
-                            {t.classOf} {user.graduatedYear}
-                          </Tag>
-                        )}
-                      </div>
-
-                      <SocialIcons links={user.socialLinks} />
                     </div>
+                  </div>
+
+                  <div className="p-4">
+                    <div className="flex flex-wrap gap-2">
+                      {userDegree && <Tag>{userDegree}</Tag>}
+
+                      {user.graduatedYear && (
+                        <Tag>
+                          {t.classOf} {user.graduatedYear}
+                        </Tag>
+                      )}
+                    </div>
+
+                    <SocialIcons links={user.socialLinks} />
 
                     <div className="mt-5 grid grid-cols-[44px_44px_1fr] gap-2">
                       <IconAction
@@ -349,7 +309,7 @@ export default function DirectoryPage() {
 
                       <Link
                         href={`/profile/${user._id}`}
-                        className="flex items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
+                        className="ucsh-btn px-4 py-3 text-sm"
                       >
                         {t.viewProfile}
                       </Link>
@@ -360,8 +320,8 @@ export default function DirectoryPage() {
             })}
           </div>
         )}
-      </div>
-    </section>
+      </section>
+    </main>
   );
 }
 
@@ -377,7 +337,7 @@ function getUserImage(user: User) {
 
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="max-w-full rounded-full bg-[#F8FFFF] px-3 py-1 text-[11px] font-black text-[#008B8B] ring-1 ring-[#25C9C8]/30">
+    <span className="max-w-full rounded-full bg-cyan-50 px-3 py-1 text-[11px] font-black text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 dark:bg-cyan-950/40 dark:ring-cyan-900">
       <span className="break-words">{children}</span>
     </span>
   );
@@ -396,7 +356,7 @@ function IconAction({
     return (
       <div
         aria-label={label}
-        className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400"
+        className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800"
       >
         {icon}
       </div>
@@ -407,7 +367,7 @@ function IconAction({
     <a
       href={href}
       aria-label={label}
-      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#25C9C8]/30 bg-[#F8FFFF] text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white/70 text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
     >
       {icon}
     </a>
@@ -454,7 +414,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
   ];
 
   return (
-    <div className="mt-4 flex justify-center gap-2">
+    <div className="mt-4 flex flex-wrap gap-2">
       {items.map((item) => {
         const active = Boolean(item.href);
 
@@ -464,7 +424,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
               key={item.label}
               aria-label={item.label}
               title={item.label}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-300"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-300 dark:border-slate-800 dark:bg-slate-900"
             >
               {item.icon}
             </span>
@@ -479,12 +439,34 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
             rel="noreferrer"
             aria-label={item.label}
             title={item.label}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#25C9C8]/20 bg-[#F8FFFF] text-sm text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/70 text-sm text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
           >
             {item.icon}
           </a>
         );
       })}
+    </div>
+  );
+}
+
+function EmptyState({
+  title,
+  description,
+}: {
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="ucsh-card ucsh-animate p-8 text-center sm:p-10">
+      <h2 className="text-xl font-black text-[var(--ucsh-text)] sm:text-2xl">
+        {title}
+      </h2>
+
+      {description && (
+        <p className="mt-2 text-sm font-bold text-[var(--ucsh-muted)] sm:text-base">
+          {description}
+        </p>
+      )}
     </div>
   );
 }
@@ -511,14 +493,12 @@ function socialUrl(type: SocialType, value: string) {
   return `https://${socialPrefixes[type]}${username}`;
 }
 
-function GradientBackground() {
+function BackgroundDecor() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute left-0 top-0 -z-10 h-64 w-64 rounded-full bg-white/45 blur-3xl sm:h-80 sm:w-80" />
-      <div className="absolute bottom-0 right-0 -z-10 h-72 w-72 rounded-full bg-[#25C9C8]/40 blur-3xl sm:h-96 sm:w-96" />
-      <div className="absolute left-1/3 top-1/3 -z-10 h-80 w-80 rounded-full bg-white/25 blur-3xl sm:h-[500px] sm:w-[500px]" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-3 bg-[#25C9C8] sm:h-4" />
+      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
     </>
   );
 }

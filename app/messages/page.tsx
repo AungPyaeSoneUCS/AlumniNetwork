@@ -1,5 +1,4 @@
 // file: app/messages/page.tsx
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +7,6 @@ import Link from "next/link";
 import {
   ArrowLeft,
   MessageCircle,
-  Search,
   Send,
   UserRound,
 } from "lucide-react";
@@ -137,80 +135,88 @@ export default function MessagesPage() {
       [user.name, user.email, user.department]
         .join(" ")
         .toLowerCase()
-        .includes(search.toLowerCase())
+        .includes(search.toLowerCase()),
     );
 
   return (
-    <main className="mm fixed inset-x-0 bottom-0 top-[88px] overflow-hidden bg-[#94EFEE] px-3 py-4 text-slate-950 sm:px-5">
-      <GradientBackground />
+    <main className="mm fixed inset-x-0 bottom-0 top-[88px] overflow-hidden bg-[var(--ucsh-bg)] px-3 py-4 text-[var(--ucsh-text)] sm:px-5">
+      <BackgroundDecor />
 
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl overflow-hidden rounded-[2rem] border border-white/70 bg-white/75 shadow-2xl backdrop-blur-xl">
+      <div className="ucsh-card relative z-10 mx-auto flex h-full w-full max-w-7xl overflow-hidden p-0">
         <aside
-          className={`h-full w-full shrink-0 bg-white/90 md:block md:w-[370px] md:border-r md:border-[#25C9C8]/20 ${
+          className={`h-full w-full shrink-0 bg-white/80 backdrop-blur-xl dark:bg-slate-950/80 md:block md:w-[370px] md:border-r md:border-[var(--ucsh-border)] ${
             selectedUser ? "hidden" : "block"
           }`}
         >
-          <div className="border-b border-[#25C9C8]/20 p-4">
+          <div className="border-b border-[var(--ucsh-border)] p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
                 <MessageCircle size={23} />
               </div>
 
               <div>
-                <h1 className="text-2xl font-black leading-tight">Messages</h1>
-                <p className="text-xs font-bold text-slate-500">
+                <h1 className="text-2xl font-black leading-tight text-[var(--ucsh-text)]">
+                  Messages
+                </h1>
+                <p className="text-xs font-bold text-[var(--ucsh-muted)]">
                   Realtime alumni chats
                 </p>
               </div>
             </div>
 
-            <div className="relative mt-4">
-              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#008B8B]" />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search alumni..."
-                className="w-full rounded-2xl border border-[#25C9C8]/25 bg-[#F8FFFF] px-4 py-3 pl-12 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10"
-              />
-            </div>
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search alumni..."
+              className="ucsh-input mt-4 h-12 px-4 text-sm font-bold"
+            />
           </div>
 
           <div className="h-[calc(100%-133px)] overflow-y-auto p-3">
-            {filteredUsers.map((user) => {
-              const active = selectedUser?._id === user._id;
+            {filteredUsers.length === 0 ? (
+              <div className="rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/60 p-5 text-center text-sm font-bold text-[var(--ucsh-muted)] dark:bg-slate-900/70">
+                No alumni found
+              </div>
+            ) : (
+              filteredUsers.map((user) => {
+                const active = selectedUser?._id === user._id;
 
-              return (
-                <button
-                  key={user._id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedUser(user);
-                    setMessages([]);
-                  }}
-                  className={`mb-2 flex w-full items-center gap-3 rounded-2xl p-3 text-left transition hover:bg-[#94EFEE]/30 hover:shadow-md ${
-                    active ? "bg-[#94EFEE]/60 shadow-md" : "bg-transparent"
-                  }`}
-                >
-                  <Image
-                    src={user.image || "/avatar.png"}
-                    alt={user.name || "Alumni"}
-                    width={54}
-                    height={54}
-                    className="h-[54px] w-[54px] rounded-2xl object-cover shadow-sm"
-                  />
+                return (
+                  <button
+                    key={user._id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedUser(user);
+                      setMessages([]);
+                    }}
+                    className={`mb-2 flex w-full items-center gap-3 rounded-[var(--ucsh-radius-lg)] p-3 text-left transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:hover:bg-slate-900 ${
+                      active
+                        ? "bg-cyan-50 shadow-md dark:bg-cyan-950/30"
+                        : "bg-transparent"
+                    }`}
+                  >
+                    <Image
+                      src={user.image || "/avatar.png"}
+                      alt={user.name || "Alumni"}
+                      width={54}
+                      height={54}
+                      className="h-[54px] w-[54px] rounded-2xl object-cover shadow-sm"
+                    />
 
-                  <div className="min-w-0 flex-1">
-                    <h2 className="line-clamp-1 text-sm font-black text-slate-950">
-                      {user.name || "Unknown Alumni"}
-                    </h2>
-                    <p className="line-clamp-1 text-xs font-bold text-slate-500">
-                      {user.department || "Alumni"}
-                      {user.graduatedYear ? ` • ${user.graduatedYear}` : ""}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
+                    <div className="min-w-0 flex-1">
+                      <h2 className="line-clamp-1 text-sm font-black text-[var(--ucsh-text)]">
+                        {user.name || "Unknown Alumni"}
+                      </h2>
+
+                      <p className="line-clamp-1 text-xs font-bold text-[var(--ucsh-muted)]">
+                        {user.department || "Alumni"}
+                        {user.graduatedYear ? ` • ${user.graduatedYear}` : ""}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })
+            )}
           </div>
         </aside>
 
@@ -221,11 +227,11 @@ export default function MessagesPage() {
         >
           {selectedUser ? (
             <>
-              <header className="flex h-[76px] shrink-0 items-center gap-3 border-b border-[#25C9C8]/20 bg-white/95 px-3 shadow-sm sm:px-5">
+              <header className="flex h-[76px] shrink-0 items-center gap-3 border-b border-[var(--ucsh-border)] bg-white/90 px-3 shadow-sm backdrop-blur-xl dark:bg-slate-950/90 sm:px-5">
                 <button
                   type="button"
                   onClick={() => setSelectedUser(null)}
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F8FFFF] text-[#008B8B] shadow-sm md:hidden"
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-900 md:hidden"
                 >
                   <ArrowLeft size={20} />
                 </button>
@@ -239,10 +245,11 @@ export default function MessagesPage() {
                 />
 
                 <div className="min-w-0 flex-1">
-                  <h2 className="line-clamp-1 text-base font-black text-slate-950">
+                  <h2 className="line-clamp-1 text-base font-black text-[var(--ucsh-text)]">
                     {selectedUser.name || "Alumni"}
                   </h2>
-                  <p className="line-clamp-1 text-xs font-bold text-slate-500">
+
+                  <p className="line-clamp-1 text-xs font-bold text-[var(--ucsh-muted)]">
                     {selectedUser.department || "Alumni"}
                     {selectedUser.graduatedYear
                       ? ` • ${selectedUser.graduatedYear}`
@@ -252,15 +259,30 @@ export default function MessagesPage() {
 
                 <Link
                   href={`/profile/${selectedUser._id}`}
-                  className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5"
+                  className="ucsh-btn px-4 py-2 text-sm"
                 >
                   <UserRound size={17} />
                   <span className="hidden sm:inline">Profile</span>
                 </Link>
               </header>
 
-              <div className="flex-1 overflow-y-auto bg-[#D9FFFF]/70 px-3 py-5 sm:px-5">
+              <div className="flex-1 overflow-y-auto bg-cyan-50/45 px-3 py-5 dark:bg-slate-950/40 sm:px-5">
                 <div className="min-h-full space-y-4">
+                  {messages.length === 0 && (
+                    <div className="grid min-h-[45vh] place-items-center text-center">
+                      <div>
+                        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[var(--ucsh-radius-lg)] bg-white text-[var(--ucsh-primary-dark)] shadow-md dark:bg-slate-900">
+                          <MessageCircle size={30} />
+                        </div>
+
+                        <p className="mt-4 text-sm font-bold text-[var(--ucsh-muted)]">
+                          Start your conversation with{" "}
+                          {selectedUser.name || "Alumni"}.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {messages.map((message) => {
                     const isMine =
                       String(message.sender?._id) === String(me?._id);
@@ -278,23 +300,24 @@ export default function MessagesPage() {
                             alt={message.sender?.name || "Alumni"}
                             width={34}
                             height={34}
-                            className="h-[34px] w-[34px] rounded-full object-cover"
+                            className="h-[34px] w-[34px] rounded-full object-cover shadow-sm"
                           />
                         )}
 
                         <div
                           className={`max-w-[76%] rounded-[1.4rem] px-4 py-3 text-sm font-bold leading-6 shadow-md sm:max-w-[58%] ${
                             isMine
-                              ? "rounded-br-md bg-[#00A8A8] text-white"
-                              : "rounded-bl-md bg-white text-slate-700"
+                              ? "rounded-br-md bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white"
+                              : "rounded-bl-md bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-200"
                           }`}
                         >
                           <p className="whitespace-pre-line break-words">
                             {message.text}
                           </p>
+
                           <p
                             className={`mt-2 text-[10px] font-black ${
-                              isMine ? "text-white/75" : "text-slate-400"
+                              isMine ? "text-white/75" : "text-[var(--ucsh-muted)]"
                             }`}
                           >
                             {formatTime(message.createdAt)}
@@ -307,7 +330,7 @@ export default function MessagesPage() {
                             alt={me?.name || "Me"}
                             width={34}
                             height={34}
-                            className="h-[34px] w-[34px] rounded-full object-cover"
+                            className="h-[34px] w-[34px] rounded-full object-cover shadow-sm"
                           />
                         )}
                       </div>
@@ -316,7 +339,7 @@ export default function MessagesPage() {
 
                   {sending && (
                     <div className="flex justify-end">
-                      <div className="rounded-[1.4rem] rounded-br-md bg-[#00A8A8] px-4 py-3 text-white shadow-md">
+                      <div className="rounded-[1.4rem] rounded-br-md bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] px-4 py-3 text-white shadow-md">
                         <div className="flex items-center gap-1">
                           <span className="h-2 w-2 animate-bounce rounded-full bg-white/80" />
                           <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:120ms]" />
@@ -330,8 +353,8 @@ export default function MessagesPage() {
                 </div>
               </div>
 
-              <footer className="shrink-0 border-t border-[#25C9C8]/20 bg-white/95 p-3 sm:p-4">
-                <div className="flex items-end gap-2 rounded-[1.7rem] border border-[#25C9C8]/30 bg-[#F8FFFF] p-2 shadow-sm">
+              <footer className="shrink-0 border-t border-[var(--ucsh-border)] bg-white/90 p-3 backdrop-blur-xl dark:bg-slate-950/90 sm:p-4">
+                <div className="flex items-end gap-2 rounded-[1.7rem] border border-[var(--ucsh-border)] bg-white/70 p-2 shadow-sm dark:bg-slate-900/70">
                   <textarea
                     value={text}
                     onChange={(event) => setText(event.target.value)}
@@ -343,14 +366,14 @@ export default function MessagesPage() {
                         sendMessage();
                       }
                     }}
-                    className="max-h-24 min-h-[44px] flex-1 resize-none bg-transparent px-3 py-3 text-sm font-bold outline-none placeholder:text-slate-400"
+                    className="max-h-24 min-h-[44px] flex-1 resize-none bg-transparent px-3 py-3 text-sm font-bold text-[var(--ucsh-text)] outline-none placeholder:text-slate-400"
                   />
 
                   <button
                     type="button"
                     onClick={sendMessage}
                     disabled={!text.trim() || sending}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md transition hover:scale-105 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Send size={20} />
                   </button>
@@ -360,13 +383,15 @@ export default function MessagesPage() {
           ) : (
             <div className="grid h-full place-items-center p-6 text-center">
               <div>
-                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[1.75rem] bg-white/90 text-[#008B8B] shadow-xl">
+                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[var(--ucsh-radius-xl)] bg-white/90 text-[var(--ucsh-primary-dark)] shadow-xl dark:bg-slate-900">
                   <MessageCircle size={38} />
                 </div>
-                <h2 className="mt-5 text-2xl font-black">
+
+                <h2 className="mt-5 text-2xl font-black text-[var(--ucsh-text)]">
                   Select a conversation
                 </h2>
-                <p className="mt-2 text-sm font-bold text-slate-500">
+
+                <p className="mt-2 text-sm font-bold text-[var(--ucsh-muted)]">
                   Choose an alumni to start chatting.
                 </p>
               </div>
@@ -387,12 +412,12 @@ function formatTime(value?: string) {
   });
 }
 
-function GradientBackground() {
+function BackgroundDecor() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-[#F1FFFF]" />
-      <div className="absolute left-0 top-0 -z-10 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
-      <div className="absolute bottom-0 right-0 -z-10 h-96 w-96 rounded-full bg-[#25C9C8]/40 blur-3xl" />
+      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-[var(--ucsh-primary)]/30 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
     </>
   );
 }
