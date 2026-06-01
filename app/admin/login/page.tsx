@@ -3,32 +3,72 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn, signOut } from "next-auth/react";
+import { signIn, signOut, useSession } from "next-auth/react";
 import {
   ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
+  Loader2,
   LockKeyhole,
   Mail,
-  Sparkles,
 } from "lucide-react";
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { status } = useSession();
 
+  const [checkingAdmin, setCheckingAdmin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  useEffect(() => {
+    let active = true;
+
+    async function checkAlreadyLoggedIn() {
+      if (status === "loading") return;
+
+      if (status === "unauthenticated") {
+        if (active) setCheckingAdmin(false);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/admin/me", { cache: "no-store" });
+
+        if (!active) return;
+
+        if (res.ok) {
+          router.replace("/admin/dashboard");
+          router.refresh();
+          return;
+        }
+
+        await signOut({ redirect: false });
+        setCheckingAdmin(false);
+      } catch {
+        if (active) setCheckingAdmin(false);
+      }
+    }
+
+    checkAlreadyLoggedIn();
+
+    return () => {
+      active = false;
+    };
+  }, [status, router]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
     if (loading) return;
 
     setLoading(true);
@@ -54,23 +94,35 @@ export default function AdminLoginPage() {
         return;
       }
 
-      router.push("/admin/dashboard");
+      router.replace("/admin/dashboard");
       router.refresh();
-    } catch {
+    } catch (error) {
+      console.error("Admin login failed:", error);
       setError("Something went wrong.");
     } finally {
       setLoading(false);
     }
   }
 
+  if (status === "loading" || checkingAdmin) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
+        <div className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white px-6 py-5 text-sm font-black shadow-xl dark:border-slate-800 dark:bg-slate-900">
+          <Loader2 className="h-5 w-5 animate-spin text-[#008B8B]" />
+          Checking admin session...
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#eef2f7] px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 lg:px-8">
-      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-indigo-400/30 blur-3xl dark:bg-indigo-500/20" />
-      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-sky-400/30 blur-3xl dark:bg-sky-500/20" />
+      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-[#25C9C8]/30 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-[#42D3E2]/30 blur-3xl" />
 
       <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_440px]">
         <div className="hidden space-y-6 lg:block">
-          <div className="inline-flex items-center gap-3 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-lg shadow-slate-300/50 dark:border-indigo-500/20 dark:bg-slate-900 dark:text-indigo-300 dark:shadow-black/20">
+          <div className="inline-flex items-center gap-3 rounded-full border border-cyan-200 bg-white px-4 py-2 text-sm font-black text-[#008B8B] shadow-lg shadow-slate-300/50 dark:border-cyan-500/20 dark:bg-slate-900 dark:text-cyan-300 dark:shadow-black/20">
             <Image
               src="/logo/logo-250.png"
               alt="Alumni Network"
@@ -84,7 +136,7 @@ export default function AdminLoginPage() {
 
           <h1 className="max-w-3xl text-6xl font-black leading-tight tracking-tight">
             Welcome back to{" "}
-            <span className="text-indigo-600 dark:text-indigo-300">
+            <span className="text-[#008B8B] dark:text-cyan-300">
               Alumni Network
             </span>
             .
@@ -158,7 +210,7 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={loading || !email.trim() || !password}
-                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 text-sm font-black text-white shadow-xl shadow-slate-900/20 transition hover:-translate-y-0.5 hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
+                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-xl shadow-cyan-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? "Checking admin..." : "Login as Admin"}
                 {!loading && (
@@ -199,7 +251,7 @@ function InputField({
       </label>
 
       <div className="group relative">
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-600">
+        <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]">
           {icon}
         </div>
 
@@ -207,9 +259,9 @@ function InputField({
           type={type}
           required
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
         />
       </div>
     </div>
@@ -234,21 +286,21 @@ function PasswordField({
       </label>
 
       <div className="group relative">
-        <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-indigo-600" />
+        <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]" />
 
         <input
           type={show ? "text" : "password"}
           required
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           placeholder="Enter admin password"
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
         />
 
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#008B8B] dark:hover:bg-slate-800"
         >
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
