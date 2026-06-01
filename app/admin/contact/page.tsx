@@ -17,6 +17,8 @@ import { FaFacebookF } from "react-icons/fa6";
 import AdminSidebar from "@/components/admin/admin-sidebar";
 import { useI18n } from "@/components/providers";
 
+type Lang = "en" | "mm";
+
 type ContactForm = {
   phone1: string;
   phone2: string;
@@ -42,7 +44,7 @@ const emptyForm: ContactForm = {
 const text = {
   en: {
     editTitle: "Edit Contact Data",
-    editSubtitle: "All fields are dynamic from database.",
+    editSubtitle: "Update public contact information from database.",
     phone1: "Phone 1",
     phone2: "Phone 2",
     email: "Email",
@@ -57,7 +59,7 @@ const text = {
     updateFailed: "Failed to update contact information.",
     updated: "Contact information updated successfully.",
     previewTitle: "Live Preview",
-    previewSubtitle: "Preview of contact information.",
+    previewSubtitle: "Preview of saved contact data.",
     phones: "Phones",
     facebook: "Facebook",
     mapPreview: "Map Preview",
@@ -66,7 +68,7 @@ const text = {
   },
   mm: {
     editTitle: "ဆက်သွယ်ရန် အချက်အလက် ပြင်ရန်",
-    editSubtitle: "အချက်အလက်များသည် Database မှ အသုံးပြုထားပါသည်။",
+    editSubtitle: "Public contact page တွင် ပြမည့် အချက်အလက်များကို ပြင်နိုင်ပါသည်။",
     phone1: "ဖုန်းနံပါတ် ၁",
     phone2: "ဖုန်းနံပါတ် ၂",
     email: "အီးမေးလ်",
@@ -80,8 +82,8 @@ const text = {
     loadFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မဖတ်နိုင်ပါ။",
     updateFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မပြင်နိုင်ပါ။",
     updated: "ဆက်သွယ်ရန် အချက်အလက်များ ပြင်ပြီးပါပြီ။",
-    previewTitle: "Preview",
-    previewSubtitle: "ဆက်သွယ်ရန် အချက်အလက် Preview",
+    previewTitle: "Live Preview",
+    previewSubtitle: "သိမ်းထားသော ဆက်သွယ်ရန် အချက်အလက် Preview",
     phones: "ဖုန်းနံပါတ်များ",
     facebook: "Facebook",
     mapPreview: "မြေပုံ Preview",
@@ -92,8 +94,8 @@ const text = {
 
 export default function AdminContactPage() {
   const { lang } = useI18n();
-  const currentLang = lang === "mm" ? "mm" : "en";
-  const c = text[currentLang];
+  const currentLang: Lang = lang === "mm" ? "mm" : "en";
+  const t = text[currentLang];
 
   const [form, setForm] = useState<ContactForm>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -113,7 +115,7 @@ export default function AdminContactPage() {
 
         if (!res.ok) {
           setIsError(true);
-          setMessage(c.loadFailed);
+          setMessage(t.loadFailed);
           return;
         }
 
@@ -132,14 +134,14 @@ export default function AdminContactPage() {
       } catch (error) {
         console.error("Load contact failed:", error);
         setIsError(true);
-        setMessage(c.loadFailed);
+        setMessage(t.loadFailed);
       } finally {
         setLoading(false);
       }
     }
 
     loadContact();
-  }, [c.loadFailed]);
+  }, [t.loadFailed]);
 
   function updateField(name: keyof ContactForm, value: string) {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -168,7 +170,7 @@ export default function AdminContactPage() {
 
       if (!res.ok) {
         setIsError(true);
-        setMessage(c.updateFailed);
+        setMessage(t.updateFailed);
         return;
       }
 
@@ -187,11 +189,11 @@ export default function AdminContactPage() {
         });
       }
 
-      setMessage(c.updated);
+      setMessage(t.updated);
     } catch (error) {
       console.error("Update contact failed:", error);
       setIsError(true);
-      setMessage(c.updateFailed);
+      setMessage(t.updateFailed);
     } finally {
       setSaving(false);
     }
@@ -205,26 +207,28 @@ export default function AdminContactPage() {
         <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
           <div className="mx-auto max-w-7xl space-y-5">
             {loading ? (
-              <div className="flex min-h-[420px] items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+              <div className="flex min-h-[420px] items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
                 <Loader2 className="h-9 w-9 animate-spin text-[#008B8B]" />
               </div>
             ) : (
               <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
                 <form
                   onSubmit={submit}
-                  className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6"
+                  className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
                 >
                   <div className="mb-6">
-                    <h2 className="text-2xl font-black">{c.editTitle}</h2>
+                    <h1 className="text-2xl font-black sm:text-3xl">
+                      {t.editTitle}
+                    </h1>
                     <p className="mt-1 text-sm font-semibold text-slate-400">
-                      {c.editSubtitle}
+                      {t.editSubtitle}
                     </p>
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <InputCard
                       icon={<Phone size={18} />}
-                      label={c.phone1}
+                      label={t.phone1}
                       value={form.phone1}
                       onChange={(value) => updateField("phone1", value)}
                       placeholder="044 22725"
@@ -232,7 +236,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<Phone size={18} />}
-                      label={c.phone2}
+                      label={t.phone2}
                       value={form.phone2}
                       onChange={(value) => updateField("phone2", value)}
                       placeholder="09783543901"
@@ -240,7 +244,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<Mail size={18} />}
-                      label={c.email}
+                      label={t.email}
                       value={form.email}
                       onChange={(value) => updateField("email", value)}
                       placeholder="example@gmail.com"
@@ -248,7 +252,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<Globe size={18} />}
-                      label={c.website}
+                      label={t.website}
                       value={form.website}
                       onChange={(value) => updateField("website", value)}
                       placeholder="ucsh.edu.mm"
@@ -256,7 +260,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<FaFacebookF size={18} />}
-                      label={c.facebookName}
+                      label={t.facebookName}
                       value={form.facebookName}
                       onChange={(value) => updateField("facebookName", value)}
                       placeholder="University of Computer Studies, Hinthada"
@@ -264,7 +268,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<FaFacebookF size={18} />}
-                      label={c.facebookUrl}
+                      label={t.facebookUrl}
                       value={form.facebookUrl}
                       onChange={(value) => updateField("facebookUrl", value)}
                       placeholder="https://www.facebook.com/..."
@@ -273,17 +277,17 @@ export default function AdminContactPage() {
                     <div className="md:col-span-2">
                       <TextareaCard
                         icon={<MapPin size={18} />}
-                        label={c.address}
+                        label={t.address}
                         value={form.address}
                         onChange={(value) => updateField("address", value)}
-                        placeholder={c.address}
+                        placeholder={t.address}
                       />
                     </div>
 
                     <div className="md:col-span-2">
                       <TextareaCard
                         icon={<MapPin size={18} />}
-                        label={c.mapUrl}
+                        label={t.mapUrl}
                         value={form.mapUrl}
                         onChange={(value) => updateField("mapUrl", value)}
                         placeholder="https://www.google.com/maps?q=...&output=embed"
@@ -307,68 +311,68 @@ export default function AdminContactPage() {
                     <button
                       type="submit"
                       disabled={saving}
-                      className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-6 py-3 text-sm font-black text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-6 py-3 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {saving ? (
                         <Loader2 size={18} className="animate-spin" />
                       ) : (
                         <Save size={18} />
                       )}
-                      {saving ? c.saving : c.save}
+                      {saving ? t.saving : t.save}
                     </button>
                   </div>
                 </form>
 
                 <aside className="space-y-5">
-                  <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
-                    <h2 className="text-2xl font-black">{c.previewTitle}</h2>
+                  <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+                    <h2 className="text-2xl font-black">{t.previewTitle}</h2>
                     <p className="mt-1 text-sm font-semibold text-slate-400">
-                      {c.previewSubtitle}
+                      {t.previewSubtitle}
                     </p>
 
                     <div className="mt-5 space-y-3">
                       <PreviewItem
                         icon={<Phone size={17} />}
-                        label={c.phones}
+                        label={t.phones}
                         value={[form.phone1, form.phone2]
                           .filter(Boolean)
                           .join(" / ")}
-                        emptyText={c.notSet}
+                        emptyText={t.notSet}
                       />
 
                       <PreviewItem
                         icon={<Mail size={17} />}
-                        label={c.email}
+                        label={t.email}
                         value={form.email}
-                        emptyText={c.notSet}
+                        emptyText={t.notSet}
                       />
 
                       <PreviewItem
                         icon={<Globe size={17} />}
-                        label={c.website}
+                        label={t.website}
                         value={form.website}
-                        emptyText={c.notSet}
+                        emptyText={t.notSet}
                       />
 
                       <PreviewItem
                         icon={<FaFacebookF size={16} />}
-                        label={c.facebook}
+                        label={t.facebook}
                         value={form.facebookName || form.facebookUrl}
-                        emptyText={c.notSet}
+                        emptyText={t.notSet}
                       />
 
                       <PreviewItem
                         icon={<MapPin size={17} />}
-                        label={c.address}
+                        label={t.address}
                         value={form.address}
-                        emptyText={c.notSet}
+                        emptyText={t.notSet}
                       />
                     </div>
                   </div>
 
-                  <div className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+                  <div className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
                     <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-                      <h3 className="font-black">{c.mapPreview}</h3>
+                      <h3 className="font-black">{t.mapPreview}</h3>
                     </div>
 
                     <div className="h-[320px] bg-slate-100 dark:bg-slate-950">
@@ -384,7 +388,7 @@ export default function AdminContactPage() {
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center p-6 text-center text-sm font-bold text-slate-400">
-                          {c.mapEmpty}
+                          {t.mapEmpty}
                         </div>
                       )}
                     </div>
@@ -401,7 +405,7 @@ export default function AdminContactPage() {
 
 function IconBox({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/20">
       {children}
     </div>
   );
