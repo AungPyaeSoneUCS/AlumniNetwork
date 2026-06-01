@@ -4,6 +4,8 @@
 
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -25,6 +27,15 @@ export default function RegisterPage() {
   const [step, setStep] = useState<"approval" | "info" | "otp" | "success">(
     "approval",
   );
+
+  const router = useRouter();
+const { status } = useSession();
+
+useEffect(() => {
+  if (status === "authenticated") {
+    router.replace("/feeds");
+  }
+}, [status, router]);
 
   const [name, setName] = useState("");
   const [number, setNumber] = useState("");
