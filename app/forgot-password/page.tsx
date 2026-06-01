@@ -6,12 +6,15 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
 
 import { useI18n } from "@/components/providers";
 
 const OTP_LENGTH = 6;
 
 export default function ForgotPasswordPage() {
+  const router = useRouter();
   const { lang } = useI18n();
 
   const [step, setStep] = useState<"email" | "otp" | "password" | "success">(
@@ -213,7 +216,19 @@ export default function ForgotPasswordPage() {
         return;
       }
 
-      setStep("success");
+      const loginResult = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password: newPassword,
+        redirect: false,
+      });
+
+      if (loginResult?.error) {
+        setStep("success");
+        return;
+      }
+
+      router.push("/feeds");
+      router.refresh();
     } catch (error) {
       console.error("Reset password failed:", error);
       setMessage(
@@ -391,8 +406,8 @@ export default function ForgotPasswordPage() {
                 <PrimaryButton disabled={!canReset}>
                   {loading
                     ? lang === "mm"
-                      ? "သိမ်းနေသည်..."
-                      : "Saving..."
+                      ? "ဝင်ရောက်နေသည်..."
+                      : "Logging in..."
                     : lang === "mm"
                       ? "စကားဝှက် ပြန်သတ်မှတ်မည်"
                       : "Reset Password"}
@@ -412,8 +427,8 @@ export default function ForgotPasswordPage() {
 
                 <p className="mt-3 text-sm font-bold leading-relaxed text-[var(--ucsh-muted)]">
                   {lang === "mm"
-                    ? "ယခု ပြန်လည်ဝင်ရောက်နိုင်ပါပြီ။"
-                    : "You can login now."}
+                    ? "Auto login မအောင်မြင်ပါ။ ပြန်ဝင်ရောက်ပါ။"
+                    : "Auto login failed. Please login again."}
                 </p>
 
                 <Link
