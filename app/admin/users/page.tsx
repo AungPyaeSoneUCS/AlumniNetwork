@@ -41,7 +41,7 @@ type EmploymentItem = {
 type Lang = "en" | "mm";
 
 const COLORS = {
-  yearBar: "bg-[#0b67a3]",
+  yearBar: "bg-[#af00f5]",
   salaryMin: "bg-[#f4762d]",
   salaryMax: "bg-[#35ea25]",
   totalGraduate: "bg-[#0b67a3]",
@@ -153,8 +153,8 @@ function hasJob(user: any) {
         exp?.title ||
         exp?.employmentType ||
         exp?.company ||
-        exp?.organization
-    )
+        exp?.organization,
+    ),
   );
 }
 
@@ -172,7 +172,10 @@ function isYearInRange(year: string, startYear: string, endYear: string) {
   return true;
 }
 
-function parseSalaryRange(value: any): { minSalary: number; maxSalary: number } {
+function parseSalaryRange(value: any): {
+  minSalary: number;
+  maxSalary: number;
+} {
   if (typeof value === "number") {
     return { minSalary: value, maxSalary: value };
   }
@@ -213,7 +216,7 @@ function csvCell(value: any) {
 function csvDataUrl(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
   title: string,
-  t: typeof text.en
+  t: typeof text.en,
 ) {
   let rows: string[][] = [["Title", title], []];
 
@@ -264,7 +267,7 @@ function csvDataUrl(
 function exportTableHtml(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
   title: string,
-  t: typeof text.en
+  t: typeof text.en,
 ) {
   let head = "";
   let rows = "";
@@ -275,38 +278,38 @@ function exportTableHtml(
       .map(
         (item) =>
           `<tr><td>${escapeHtml(item.position)}</td><td>${escapeHtml(
-            item.minSalary
-          )}</td><td>${escapeHtml(item.maxSalary)}</td></tr>`
+            item.minSalary,
+          )}</td><td>${escapeHtml(item.maxSalary)}</td></tr>`,
       )
       .join("");
   } else if (items.length > 0 && "employedPercent" in items[0]) {
     head = `<tr><th>${escapeHtml(t.graduatedYear)}</th><th>${escapeHtml(
-      t.totalGraduate
+      t.totalGraduate,
     )}</th><th>${escapeHtml(t.employed)}</th><th>${escapeHtml(
-      t.unemployed
+      t.unemployed,
     )}</th><th>Total Count</th><th>Employed Count</th><th>Unemployed Count</th></tr>`;
     rows = (items as EmploymentItem[])
       .map(
         (item) =>
           `<tr><td>${escapeHtml(item.year)}</td><td>${escapeHtml(
-            `${item.totalPercent}%`
+            `${item.totalPercent}%`,
           )}</td><td>${escapeHtml(`${item.employedPercent}%`)}</td><td>${escapeHtml(
-            `${item.unemployedPercent}%`
+            `${item.unemployedPercent}%`,
           )}</td><td>${escapeHtml(item.totalCount)}</td><td>${escapeHtml(
-            item.employedCount
-          )}</td><td>${escapeHtml(item.unemployedCount)}</td></tr>`
+            item.employedCount,
+          )}</td><td>${escapeHtml(item.unemployedCount)}</td></tr>`,
       )
       .join("");
   } else {
     head = `<tr><th>${escapeHtml(t.graduatedYear)}</th><th>${escapeHtml(
-      t.count
+      t.count,
     )}</th></tr>`;
     rows = (items as GraphItem[])
       .map(
         (item) =>
           `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(
-            item.value
-          )}</td></tr>`
+            item.value,
+          )}</td></tr>`,
       )
       .join("");
   }
@@ -338,26 +341,26 @@ function exportTableHtml(
 function wordDataUrl(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
   title: string,
-  t: typeof text.en
+  t: typeof text.en,
 ) {
   return `data:application/msword;charset=utf-8,${encodeURIComponent(
-    exportTableHtml(items, title, t)
+    exportTableHtml(items, title, t),
   )}`;
 }
 
 function webDataUrl(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
   title: string,
-  t: typeof text.en
+  t: typeof text.en,
 ) {
   return `data:text/html;charset=utf-8,${encodeURIComponent(
-    exportTableHtml(items, title, t)
+    exportTableHtml(items, title, t),
   )}`;
 }
 
 function tableRowsForExport(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
-  t: typeof text.en
+  t: typeof text.en,
 ) {
   if (items.length > 0 && "position" in items[0]) {
     return {
@@ -418,7 +421,9 @@ function pdfEscape(value: any) {
 }
 
 function pdfText(value: any, max = 30) {
-  const clean = String(value ?? "").replace(/[\r\n]+/g, " ").trim();
+  const clean = String(value ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .trim();
   return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
 }
 
@@ -429,7 +434,7 @@ function base64Encode(value: string) {
 function pdfDataUrl(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
   title: string,
-  t: typeof text.en
+  t: typeof text.en,
 ) {
   const exportData = tableRowsForExport(items, t);
   const pageWidth = 842;
@@ -452,7 +457,7 @@ function pdfDataUrl(
 
   const colX = exportData.widths.reduce<number[]>(
     (acc, width) => [...acc, acc[acc.length - 1] + width],
-    [margin]
+    [margin],
   );
 
   const pageStreams = pages.map((pageRows, pageIndex) => {
@@ -465,7 +470,7 @@ function pdfDataUrl(
       "0 0 0 rg",
       `${margin} 552 Td`,
       `(${pdfEscape(title)}) Tj`,
-      "ET"
+      "ET",
     );
 
     commands.push(
@@ -474,13 +479,15 @@ function pdfDataUrl(
       "0 0 0 rg",
       `${margin} 528 Td`,
       `(${pdfEscape(
-        `Total rows: ${dataRows.length}    Page ${pageIndex + 1} of ${pages.length}`
+        `Total rows: ${dataRows.length}    Page ${pageIndex + 1} of ${pages.length}`,
       )}) Tj`,
-      "ET"
+      "ET",
     );
 
     commands.push("0.94 0.96 0.99 rg");
-    commands.push(`${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`);
+    commands.push(
+      `${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`,
+    );
 
     commands.push("0 0 0 RG");
     commands.push("0 0 0 rg");
@@ -507,7 +514,7 @@ function pdfDataUrl(
           "0 0 0 rg",
           `${x} ${y} Td`,
           `(${pdfEscape(pdfText(cell, maxChars))}) Tj`,
-          "ET"
+          "ET",
         );
       });
     });
@@ -526,7 +533,7 @@ function pdfDataUrl(
   objects.push(
     `2 0 obj\n<< /Type /Pages /Kids [${pageObjectNumbers
       .map((num) => `${num} 0 R`)
-      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`
+      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`,
   );
 
   pageStreams.forEach((stream, index) => {
@@ -537,7 +544,7 @@ function pdfDataUrl(
       `${pageObj} 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObjectNumber} 0 R >> >> /Contents ${contentObj} 0 R >>
 endobj
-`
+`,
     );
 
     objects.push(
@@ -547,7 +554,7 @@ stream
 ${stream}
 endstream
 endobj
-`
+`,
     );
   });
 
@@ -555,7 +562,7 @@ endobj
     `${fontObjectNumber} 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
-`
+`,
   );
 
   const offsets = [0];
@@ -621,7 +628,9 @@ export default async function AdminUsersPage({
 
   const allUsers: any[] = await User.find({})
     .sort({ createdAt: -1 })
-    .select("_id name email role degree department graduatedYear experiences createdAt")
+    .select(
+      "_id name email role degree department graduatedYear experiences createdAt",
+    )
     .lean();
 
   const users = allUsers.filter((user) => user.role !== "admin");
@@ -630,16 +639,16 @@ export default async function AdminUsersPage({
     new Set(
       users
         .map((user) => getDegree(user))
-        .filter((degree) => degree && degree !== "Unknown")
-    )
+        .filter((degree) => degree && degree !== "Unknown"),
+    ),
   ).sort((a, b) => a.localeCompare(b));
 
   const yearOptions = Array.from(
     new Set(
       users
         .map((user) => getGraduatedYear(user))
-        .filter((year) => year !== "Unknown")
-    )
+        .filter((year) => year !== "Unknown"),
+    ),
   ).sort((a, b) => Number(a) - Number(b));
 
   const degreeGraphUsers = selectedDegree
@@ -695,11 +704,14 @@ export default async function AdminUsersPage({
       minSalary: data.minSalary,
       maxSalary: data.maxSalary,
     }))
-    .sort((a, b) => b.maxSalary - a.maxSalary || a.position.localeCompare(b.position))
+    .sort(
+      (a, b) =>
+        b.maxSalary - a.maxSalary || a.position.localeCompare(b.position),
+    )
     .slice(0, 8);
 
   const experienceOptions = Array.from(experienceOptionsSet).sort((a, b) =>
-    a.localeCompare(b)
+    a.localeCompare(b),
   );
 
   const jobGraphUsers = users.filter((user) => {
@@ -727,7 +739,7 @@ export default async function AdminUsersPage({
   const employmentItems: EmploymentItem[] = Array.from(jobMap.entries())
     .map(([year, data]) => {
       const employedPercent = Math.round(
-        (data.employed / Math.max(data.total, 1)) * 100
+        (data.employed / Math.max(data.total, 1)) * 100,
       );
       const unemployedPercent = 100 - employedPercent;
 
@@ -859,8 +871,8 @@ export default async function AdminUsersPage({
                   excelHref={csvDataUrl(employmentItems, jobTitle, t)}
                   wordHref={wordDataUrl(employmentItems, jobTitle, t)}
                   webHref={webDataUrl(employmentItems, jobTitle, t)}
-                pdfHref={pdfDataUrl(employmentItems, jobTitle, t)}
-                printHtml={exportTableHtml(employmentItems, jobTitle, t)}
+                  pdfHref={pdfDataUrl(employmentItems, jobTitle, t)}
+                  printHtml={exportTableHtml(employmentItems, jobTitle, t)}
                   fileTitle={jobTitle}
                   t={t}
                   selectBox={
@@ -1242,8 +1254,7 @@ function GraphHeader({
 
       <div className="mt-4 rounded-[24px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
         <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400">
-          <Filter className="h-4 w-4" />
-          Filter
+          
         </div>
         {selectBox}
       </div>

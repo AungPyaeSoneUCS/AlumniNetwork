@@ -5,7 +5,6 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import {
-  ArrowUpRight,
   Globe,
   Loader2,
   Mail,
@@ -16,6 +15,7 @@ import {
 import { FaFacebookF } from "react-icons/fa6";
 
 import AdminSidebar from "@/components/admin/admin-sidebar";
+import { useI18n } from "@/components/providers";
 
 type ContactForm = {
   phone1: string;
@@ -39,7 +39,62 @@ const emptyForm: ContactForm = {
   mapUrl: "",
 };
 
+const text = {
+  en: {
+    editTitle: "Edit Contact Data",
+    editSubtitle: "All fields are dynamic from database.",
+    phone1: "Phone 1",
+    phone2: "Phone 2",
+    email: "Email",
+    website: "Website",
+    facebookName: "Facebook Page Name",
+    facebookUrl: "Facebook URL",
+    address: "Address",
+    mapUrl: "Google Map Embed URL",
+    save: "Save Changes",
+    saving: "Saving...",
+    loadFailed: "Failed to load contact information.",
+    updateFailed: "Failed to update contact information.",
+    updated: "Contact information updated successfully.",
+    previewTitle: "Live Preview",
+    previewSubtitle: "Preview of contact information.",
+    phones: "Phones",
+    facebook: "Facebook",
+    mapPreview: "Map Preview",
+    mapEmpty: "Add Google Map Embed URL to preview map.",
+    notSet: "Not set",
+  },
+  mm: {
+    editTitle: "ဆက်သွယ်ရန် အချက်အလက် ပြင်ရန်",
+    editSubtitle: "အချက်အလက်များသည် Database မှ အသုံးပြုထားပါသည်။",
+    phone1: "ဖုန်းနံပါတ် ၁",
+    phone2: "ဖုန်းနံပါတ် ၂",
+    email: "အီးမေးလ်",
+    website: "ဝက်ဘ်ဆိုဒ်",
+    facebookName: "Facebook Page အမည်",
+    facebookUrl: "Facebook URL",
+    address: "လိပ်စာ",
+    mapUrl: "Google Map Embed URL",
+    save: "သိမ်းမည်",
+    saving: "သိမ်းနေသည်...",
+    loadFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မဖတ်နိုင်ပါ။",
+    updateFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မပြင်နိုင်ပါ။",
+    updated: "ဆက်သွယ်ရန် အချက်အလက်များ ပြင်ပြီးပါပြီ။",
+    previewTitle: "Preview",
+    previewSubtitle: "ဆက်သွယ်ရန် အချက်အလက် Preview",
+    phones: "ဖုန်းနံပါတ်များ",
+    facebook: "Facebook",
+    mapPreview: "မြေပုံ Preview",
+    mapEmpty: "မြေပုံကြည့်ရန် Google Map Embed URL ထည့်ပါ။",
+    notSet: "မထည့်ရသေးပါ",
+  },
+};
+
 export default function AdminContactPage() {
+  const { lang } = useI18n();
+  const currentLang = lang === "mm" ? "mm" : "en";
+  const c = text[currentLang];
+
   const [form, setForm] = useState<ContactForm>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -58,7 +113,7 @@ export default function AdminContactPage() {
 
         if (!res.ok) {
           setIsError(true);
-          setMessage("Failed to load contact information.");
+          setMessage(c.loadFailed);
           return;
         }
 
@@ -77,14 +132,14 @@ export default function AdminContactPage() {
       } catch (error) {
         console.error("Load contact failed:", error);
         setIsError(true);
-        setMessage("Failed to load contact information.");
+        setMessage(c.loadFailed);
       } finally {
         setLoading(false);
       }
     }
 
     loadContact();
-  }, []);
+  }, [c.loadFailed]);
 
   function updateField(name: keyof ContactForm, value: string) {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -113,7 +168,7 @@ export default function AdminContactPage() {
 
       if (!res.ok) {
         setIsError(true);
-        setMessage("Failed to update contact information.");
+        setMessage(c.updateFailed);
         return;
       }
 
@@ -132,11 +187,11 @@ export default function AdminContactPage() {
         });
       }
 
-      setMessage("Contact information updated successfully.");
+      setMessage(c.updated);
     } catch (error) {
       console.error("Update contact failed:", error);
       setIsError(true);
-      setMessage("Failed to update contact information.");
+      setMessage(c.updateFailed);
     } finally {
       setSaving(false);
     }
@@ -145,39 +200,10 @@ export default function AdminContactPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
       <div className="flex min-h-screen">
-        <AdminSidebar active="contact" lang="en" />
+        <AdminSidebar active="contact" lang={currentLang} />
 
         <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
           <div className="mx-auto max-w-7xl space-y-5">
-            <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.25em] text-[#008B8B]">
-                    Admin Panel
-                  </p>
-
-                  <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
-                    Contact Information
-                  </h1>
-
-                  <p className="mt-2 max-w-2xl text-sm font-semibold text-slate-500 dark:text-slate-400">
-                    Update phone, email, address, Facebook URL, website and map
-                    data shown on the public contact page.
-                  </p>
-                </div>
-
-                <a
-                  href="/contact"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 text-sm font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
-                >
-                  View Public Page
-                  <ArrowUpRight size={17} />
-                </a>
-              </div>
-            </div>
-
             {loading ? (
               <div className="flex min-h-[420px] items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
                 <Loader2 className="h-9 w-9 animate-spin text-[#008B8B]" />
@@ -188,19 +214,17 @@ export default function AdminContactPage() {
                   onSubmit={submit}
                   className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6"
                 >
-                  <div className="mb-6 flex items-center justify-between gap-4">
-                    <div>
-                      <h2 className="text-2xl font-black">Edit Contact Data</h2>
-                      <p className="mt-1 text-sm font-semibold text-slate-400">
-                        All fields are dynamic from database.
-                      </p>
-                    </div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-black">{c.editTitle}</h2>
+                    <p className="mt-1 text-sm font-semibold text-slate-400">
+                      {c.editSubtitle}
+                    </p>
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <InputCard
                       icon={<Phone size={18} />}
-                      label="Phone 1"
+                      label={c.phone1}
                       value={form.phone1}
                       onChange={(value) => updateField("phone1", value)}
                       placeholder="044 22725"
@@ -208,7 +232,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<Phone size={18} />}
-                      label="Phone 2"
+                      label={c.phone2}
                       value={form.phone2}
                       onChange={(value) => updateField("phone2", value)}
                       placeholder="09783543901"
@@ -216,7 +240,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<Mail size={18} />}
-                      label="Email"
+                      label={c.email}
                       value={form.email}
                       onChange={(value) => updateField("email", value)}
                       placeholder="example@gmail.com"
@@ -224,7 +248,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<Globe size={18} />}
-                      label="Website"
+                      label={c.website}
                       value={form.website}
                       onChange={(value) => updateField("website", value)}
                       placeholder="ucsh.edu.mm"
@@ -232,7 +256,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<FaFacebookF size={18} />}
-                      label="Facebook Page Name"
+                      label={c.facebookName}
                       value={form.facebookName}
                       onChange={(value) => updateField("facebookName", value)}
                       placeholder="University of Computer Studies, Hinthada"
@@ -240,7 +264,7 @@ export default function AdminContactPage() {
 
                     <InputCard
                       icon={<FaFacebookF size={18} />}
-                      label="Facebook URL"
+                      label={c.facebookUrl}
                       value={form.facebookUrl}
                       onChange={(value) => updateField("facebookUrl", value)}
                       placeholder="https://www.facebook.com/..."
@@ -249,17 +273,17 @@ export default function AdminContactPage() {
                     <div className="md:col-span-2">
                       <TextareaCard
                         icon={<MapPin size={18} />}
-                        label="Address"
+                        label={c.address}
                         value={form.address}
                         onChange={(value) => updateField("address", value)}
-                        placeholder="Enter address"
+                        placeholder={c.address}
                       />
                     </div>
 
                     <div className="md:col-span-2">
                       <TextareaCard
                         icon={<MapPin size={18} />}
-                        label="Google Map Embed URL"
+                        label={c.mapUrl}
                         value={form.mapUrl}
                         onChange={(value) => updateField("mapUrl", value)}
                         placeholder="https://www.google.com/maps?q=...&output=embed"
@@ -290,56 +314,61 @@ export default function AdminContactPage() {
                       ) : (
                         <Save size={18} />
                       )}
-                      {saving ? "Saving..." : "Save Changes"}
+                      {saving ? c.saving : c.save}
                     </button>
                   </div>
                 </form>
 
                 <aside className="space-y-5">
                   <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20 sm:p-6">
-                    <h2 className="text-2xl font-black">Live Preview</h2>
+                    <h2 className="text-2xl font-black">{c.previewTitle}</h2>
                     <p className="mt-1 text-sm font-semibold text-slate-400">
-                      Preview of contact information.
+                      {c.previewSubtitle}
                     </p>
 
                     <div className="mt-5 space-y-3">
                       <PreviewItem
                         icon={<Phone size={17} />}
-                        label="Phones"
+                        label={c.phones}
                         value={[form.phone1, form.phone2]
                           .filter(Boolean)
                           .join(" / ")}
+                        emptyText={c.notSet}
                       />
 
                       <PreviewItem
                         icon={<Mail size={17} />}
-                        label="Email"
+                        label={c.email}
                         value={form.email}
+                        emptyText={c.notSet}
                       />
 
                       <PreviewItem
                         icon={<Globe size={17} />}
-                        label="Website"
+                        label={c.website}
                         value={form.website}
+                        emptyText={c.notSet}
                       />
 
                       <PreviewItem
                         icon={<FaFacebookF size={16} />}
-                        label="Facebook"
+                        label={c.facebook}
                         value={form.facebookName || form.facebookUrl}
+                        emptyText={c.notSet}
                       />
 
                       <PreviewItem
                         icon={<MapPin size={17} />}
-                        label="Address"
+                        label={c.address}
                         value={form.address}
+                        emptyText={c.notSet}
                       />
                     </div>
                   </div>
 
                   <div className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
                     <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-                      <h3 className="font-black">Map Preview</h3>
+                      <h3 className="font-black">{c.mapPreview}</h3>
                     </div>
 
                     <div className="h-[320px] bg-slate-100 dark:bg-slate-950">
@@ -355,7 +384,7 @@ export default function AdminContactPage() {
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center p-6 text-center text-sm font-bold text-slate-400">
-                          Add Google Map Embed URL to preview map.
+                          {c.mapEmpty}
                         </div>
                       )}
                     </div>
@@ -447,10 +476,12 @@ function PreviewItem({
   icon,
   label,
   value,
+  emptyText,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
+  emptyText: string;
 }) {
   return (
     <div className="flex gap-3 rounded-[22px] border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
@@ -463,7 +494,7 @@ function PreviewItem({
           {label}
         </p>
         <p className="mt-1 break-words text-sm font-bold text-slate-700 dark:text-slate-200">
-          {value || "Not set"}
+          {value || emptyText}
         </p>
       </div>
     </div>
