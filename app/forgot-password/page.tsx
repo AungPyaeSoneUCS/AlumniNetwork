@@ -5,8 +5,8 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Eye, EyeOff } from "lucide-react";
-import { signIn } from "next-auth/react";
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
 import { useI18n } from "@/components/providers";
@@ -15,8 +15,10 @@ const OTP_LENGTH = 6;
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
+  const { status } = useSession();
   const { lang } = useI18n();
 
+  const [checkingSession, setCheckingSession] = useState(true);
   const [step, setStep] = useState<"email" | "otp" | "password" | "success">(
     "email",
   );
@@ -40,15 +42,16 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [showMatchSuccess, setShowMatchSuccess] = useState(false);
 
+  const currentLang = lang === "mm" ? "mm" : "en";
   const otpCode = otp.join("");
 
-  const emailError = getEmailError(email, lang);
+  const emailError = getEmailError(email, currentLang);
   const strength = getPasswordStrength(newPassword);
-  const passwordError = getPasswordError(newPassword, strength, lang);
+  const passwordError = getPasswordError(newPassword, strength, currentLang);
   const confirmPasswordError = getConfirmPasswordError(
     newPassword,
     confirmPassword,
-    lang,
+    currentLang,
   );
 
   const isPasswordValid = newPassword.length >= 8 && strength.passedCount >= 3;
@@ -67,6 +70,18 @@ export default function ForgotPasswordPage() {
     isPasswordValid &&
     confirmPassword.length > 0 &&
     !loading;
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (status === "authenticated") {
+      router.replace("/feeds");
+      router.refresh();
+      return;
+    }
+
+    setCheckingSession(false);
+  }, [status, router]);
 
   useEffect(() => {
     if (
@@ -115,7 +130,7 @@ export default function ForgotPasswordPage() {
       email: true,
     }));
 
-    const currentEmailError = getEmailError(email, lang);
+    const currentEmailError = getEmailError(email, currentLang);
 
     if (currentEmailError) {
       setMessage(currentEmailError);
@@ -135,7 +150,7 @@ export default function ForgotPasswordPage() {
         },
         body: JSON.stringify({
           email: emailValue,
-          lang,
+          lang: currentLang,
         }),
       });
 
@@ -151,7 +166,9 @@ export default function ForgotPasswordPage() {
     } catch (error) {
       console.error("Send OTP failed:", error);
       setMessage(
-        lang === "mm" ? "OTP ပို့ခြင်း မအောင်မြင်ပါ။" : "Failed to send OTP.",
+        currentLang === "mm"
+          ? "OTP ပို့ခြင်း မအောင်မြင်ပါ။"
+          : "Failed to send OTP.",
       );
     } finally {
       setLoading(false);
@@ -163,7 +180,7 @@ export default function ForgotPasswordPage() {
 
     if (otpCode.length !== OTP_LENGTH) {
       setMessage(
-        lang === "mm"
+        currentLang === "mm"
           ? "OTP သည် ဂဏန်း ၆ လုံး ဖြစ်ရမည်။"
           : "OTP must be 6 digits.",
       );
@@ -183,11 +200,15 @@ export default function ForgotPasswordPage() {
       confirmPassword: true,
     });
 
-    const currentPasswordError = getPasswordError(newPassword, strength, lang);
+    const currentPasswordError = getPasswordError(
+      newPassword,
+      strength,
+      currentLang,
+    );
     const currentConfirmError = getConfirmPasswordError(
       newPassword,
       confirmPassword,
-      lang,
+      currentLang,
     );
 
     if (currentPasswordError) return setMessage(currentPasswordError);
@@ -227,18 +248,31 @@ export default function ForgotPasswordPage() {
         return;
       }
 
-      router.push("/feeds");
+      router.replace("/feeds");
       router.refresh();
     } catch (error) {
       console.error("Reset password failed:", error);
       setMessage(
-        lang === "mm"
+        currentLang === "mm"
           ? "စကားဝှက် ပြန်သတ်မှတ်မှု မအောင်မြင်ပါ။"
           : "Failed to reset password.",
       );
     } finally {
       setLoading(false);
     }
+  }
+
+  if (status === "loading" || checkingSession) {
+    return (
+      <main className="mm page-wrapper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[var(--ucsh-text)]">
+        <BackgroundDecor />
+
+        <div className="relative z-10 flex items-center gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-[var(--ucsh-card)] px-6 py-5 text-sm font-black shadow-xl">
+          <Loader2 className="h-5 w-5 animate-spin text-[var(--ucsh-primary-dark)]" />
+          {currentLang === "mm" ? "စစ်ဆေးနေသည်..." : "Checking session..."}
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -256,7 +290,7 @@ export default function ForgotPasswordPage() {
             {step === "email" && (
               <form onSubmit={sendOtp} className="relative space-y-5">
                 <MinimalText>
-                  {lang === "mm"
+                  {currentLang === "mm"
                     ? "သင့် Email ထည့်ပြီး OTP ရယူပါ။"
                     : "Enter your email to receive OTP."}
                 </MinimalText>
@@ -284,10 +318,10 @@ export default function ForgotPasswordPage() {
 
                 <PrimaryButton disabled={!canSendOtp}>
                   {loading
-                    ? lang === "mm"
+                    ? currentLang === "mm"
                       ? "ပို့နေသည်..."
                       : "Sending..."
-                    : lang === "mm"
+                    : currentLang === "mm"
                       ? "OTP ပို့မည်"
                       : "Send OTP"}
                 </PrimaryButton>
@@ -297,7 +331,7 @@ export default function ForgotPasswordPage() {
             {step === "otp" && (
               <form onSubmit={verifyOtp} className="relative space-y-5">
                 <MinimalText>
-                  {lang === "mm"
+                  {currentLang === "mm"
                     ? "Email သို့ ပို့ထားသော OTP ၆ လုံး ထည့်ပါ။"
                     : "Enter the 6-digit OTP sent to your email."}
                 </MinimalText>
@@ -314,7 +348,7 @@ export default function ForgotPasswordPage() {
                 {message && <ErrorBox message={message} />}
 
                 <PrimaryButton disabled={otpCode.length !== OTP_LENGTH}>
-                  {lang === "mm" ? "ဆက်မည်" : "Continue"}
+                  {currentLang === "mm" ? "ဆက်မည်" : "Continue"}
                 </PrimaryButton>
 
                 <BackButton
@@ -324,7 +358,7 @@ export default function ForgotPasswordPage() {
                     setOtp(Array(OTP_LENGTH).fill(""));
                   }}
                 >
-                  {lang === "mm" ? "Email ပြန်ပြင်မည်" : "Change email"}
+                  {currentLang === "mm" ? "Email ပြန်ပြင်မည်" : "Change email"}
                 </BackButton>
               </form>
             )}
@@ -332,7 +366,7 @@ export default function ForgotPasswordPage() {
             {step === "password" && (
               <form onSubmit={resetPassword} className="relative space-y-5">
                 <MinimalText>
-                  {lang === "mm"
+                  {currentLang === "mm"
                     ? "စကားဝှက်အသစ်ကို သတ်မှတ်ပါ။"
                     : "Set your new password."}
                 </MinimalText>
@@ -340,9 +374,9 @@ export default function ForgotPasswordPage() {
                 <div className="space-y-2">
                   <PasswordInput
                     name="password"
-                    label={lang === "mm" ? "စကားဝှက်အသစ်" : "New password"}
+                    label={currentLang === "mm" ? "စကားဝှက်အသစ်" : "New password"}
                     placeholder={
-                      lang === "mm"
+                      currentLang === "mm"
                         ? "အနည်းဆုံး ၈ လုံး"
                         : "At least 8 characters"
                     }
@@ -363,17 +397,19 @@ export default function ForgotPasswordPage() {
                   />
 
                   {showPasswordHelp && (
-                    <PasswordStrength strength={strength} lang={lang} />
+                    <PasswordStrength strength={strength} lang={currentLang} />
                   )}
                 </div>
 
                 <PasswordInput
                   name="confirmPassword"
                   label={
-                    lang === "mm" ? "စကားဝှက် အတည်ပြုရန်" : "Confirm password"
+                    currentLang === "mm"
+                      ? "စကားဝှက် အတည်ပြုရန်"
+                      : "Confirm password"
                   }
                   placeholder={
-                    lang === "mm"
+                    currentLang === "mm"
                       ? "စကားဝှက် ထပ်ထည့်ပါ"
                       : "Enter password again"
                   }
@@ -396,7 +432,9 @@ export default function ForgotPasswordPage() {
                 {showMatchSuccess && (
                   <SuccessBox
                     message={
-                      lang === "mm" ? "စကားဝှက် တူညီပါသည်။" : "Passwords match."
+                      currentLang === "mm"
+                        ? "စကားဝှက် တူညီပါသည်။"
+                        : "Passwords match."
                     }
                   />
                 )}
@@ -405,10 +443,10 @@ export default function ForgotPasswordPage() {
 
                 <PrimaryButton disabled={!canReset}>
                   {loading
-                    ? lang === "mm"
+                    ? currentLang === "mm"
                       ? "ဝင်ရောက်နေသည်..."
                       : "Logging in..."
-                    : lang === "mm"
+                    : currentLang === "mm"
                       ? "စကားဝှက် ပြန်သတ်မှတ်မည်"
                       : "Reset Password"}
                 </PrimaryButton>
@@ -422,11 +460,13 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 <h1 className="mt-5 text-3xl font-black tracking-tight text-[var(--ucsh-text)]">
-                  {lang === "mm" ? "စကားဝှက် ပြောင်းပြီးပါပြီ" : "Password Reset"}
+                  {currentLang === "mm"
+                    ? "စကားဝှက် ပြောင်းပြီးပါပြီ"
+                    : "Password Reset"}
                 </h1>
 
                 <p className="mt-3 text-sm font-bold leading-relaxed text-[var(--ucsh-muted)]">
-                  {lang === "mm"
+                  {currentLang === "mm"
                     ? "Auto login မအောင်မြင်ပါ။ ပြန်ဝင်ရောက်ပါ။"
                     : "Auto login failed. Please login again."}
                 </p>
@@ -435,7 +475,7 @@ export default function ForgotPasswordPage() {
                   href="/login"
                   className="ucsh-btn mt-6 h-14 w-full text-sm font-black"
                 >
-                  {lang === "mm" ? "ဝင်မည်" : "Login"}
+                  {currentLang === "mm" ? "ဝင်မည်" : "Login"}
                 </Link>
               </div>
             )}
@@ -446,7 +486,7 @@ export default function ForgotPasswordPage() {
                 className="relative mt-8 flex items-center justify-center gap-2 text-sm font-black text-[var(--ucsh-primary-dark)] transition hover:text-[var(--ucsh-primary)] hover:underline"
               >
                 <ArrowLeft size={16} />
-                {lang === "mm" ? "ဝင်ရန် ပြန်သွားမည်" : "Back to login"}
+                {currentLang === "mm" ? "ဝင်ရန် ပြန်သွားမည်" : "Back to login"}
               </Link>
             )}
           </div>
