@@ -3,15 +3,17 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
 import {
   ArrowLeft,
   ArrowRight,
   Eye,
   EyeOff,
+  Loader2,
   LockKeyhole,
   Mail,
   User,
@@ -19,24 +21,38 @@ import {
 
 export default function AdminRegisterPage() {
   const router = useRouter();
+  const { status } = useSession();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  useEffect(() => {
+    if (status === "authenticated") {
+      router.replace("/admin/dashboard");
+      router.refresh();
+    }
+  }, [status, router]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
     setError("");
     setMessage("");
 
     if (password !== confirm) {
       setError("Passwords do not match.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
 
@@ -64,21 +80,33 @@ export default function AdminRegisterPage() {
 
       setMessage("Admin account created successfully.");
       setTimeout(() => router.push("/admin/login"), 800);
-    } catch {
+    } catch (error) {
+      console.error("Admin register failed:", error);
       setError("Something went wrong.");
     } finally {
       setLoading(false);
     }
   }
 
+  if (status === "loading" || status === "authenticated") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
+        <div className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white px-6 py-5 text-sm font-black shadow-xl dark:border-slate-800 dark:bg-slate-900">
+          <Loader2 className="h-5 w-5 animate-spin text-[#008B8B]" />
+          Redirecting...
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#eef2f7] px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 lg:px-8">
-      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-indigo-400/30 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-sky-400/30 blur-3xl" />
+      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-[#25C9C8]/30 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-[#42D3E2]/30 blur-3xl" />
 
       <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_460px]">
         <div className="hidden space-y-6 lg:block">
-          <div className="inline-flex items-center gap-3 rounded-full border border-indigo-200 bg-white px-4 py-2 text-sm font-black text-indigo-600 shadow-lg">
+          <div className="inline-flex items-center gap-3 rounded-full border border-cyan-200 bg-white px-4 py-2 text-sm font-black text-[#008B8B] shadow-lg">
             <Image
               src="/logo/logo-250.png"
               alt="Alumni Network"
@@ -111,7 +139,7 @@ export default function AdminRegisterPage() {
             </Link>
 
             <div className="text-center">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-xl">
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-950">
                 <div className="relative h-14 w-14 overflow-hidden rounded-2xl">
                   <Image
                     src="/logo/logo-250.png"
@@ -186,10 +214,18 @@ export default function AdminRegisterPage() {
                   !password ||
                   !confirm
                 }
-                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 text-sm font-black text-white shadow-xl transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60"
+                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-xl shadow-cyan-500/20 transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? "Creating admin..." : "Create Admin"}
                 {!loading && <ArrowRight className="h-4 w-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => signOut({ callbackUrl: "/admin/login" })}
+                className="w-full text-center text-xs font-black text-slate-400 transition hover:text-red-500"
+              >
+                Logout current session
               </button>
             </form>
 
@@ -220,18 +256,22 @@ function InputField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700">{label}</label>
+      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+        {label}
+      </label>
+
       <div className="relative">
-        <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+        <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
           {icon}
         </div>
+
         <input
           type={type}
           required
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-900"
         />
       </div>
     </div>
@@ -253,24 +293,27 @@ function PasswordField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700">{label}</label>
+      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+        {label}
+      </label>
 
       <div className="relative">
-        <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+        <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
 
         <input
           type={show ? "text" : "password"}
           required
+          minLength={8}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(event) => onChange(event.target.value)}
           placeholder={label}
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold outline-none focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10"
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-900"
         />
 
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600"
+          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#008B8B] dark:hover:bg-slate-800"
         >
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
