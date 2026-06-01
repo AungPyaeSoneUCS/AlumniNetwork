@@ -1,4 +1,5 @@
 // file: app/contact/page.tsx
+
 "use client";
 
 import type React from "react";
@@ -8,26 +9,7 @@ import { FaFacebookF } from "react-icons/fa6";
 
 import { useI18n } from "@/components/providers";
 
-const text = {
-  en: {
-    phone: "Phone",
-    location: "Location",
-    website: "Website",
-    facebook: "Facebook",
-    map: "Location",
-    satelliteView: "Satellite View",
-    openMap: "Open in Google Maps",
-  },
-  mm: {
-    phone: "ဖုန်း",
-    location: "တည်နေရာ",
-    website: "Website",
-    facebook: "Facebook",
-    map: "ကျောင်းတည်နေရာ",
-    satelliteView: "Satellite View",
-    openMap: "Google Maps ဖြင့်ဖွင့်ရန်",
-  },
-};
+type Lang = "en" | "mm";
 
 type ContactData = {
   phone1: string;
@@ -38,6 +20,29 @@ type ContactData = {
   facebookUrl: string;
   facebookName: string;
   mapUrl: string;
+};
+
+const text = {
+  en: {
+    email: "Email",
+    phone: "Phone",
+    location: "Location",
+    website: "Website",
+    facebook: "Facebook",
+    map: "Location",
+    satelliteView: "Satellite View",
+    openMap: "Open in Google Maps",
+  },
+  mm: {
+    email: "အီးမေးလ်",
+    phone: "ဖုန်း",
+    location: "တည်နေရာ",
+    website: "ဝက်ဘ်ဆိုဒ်",
+    facebook: "Facebook",
+    map: "တည်နေရာ",
+    satelliteView: "မြေပုံမြင်ကွင်း",
+    openMap: "Google Maps ဖြင့် ဖွင့်ရန်",
+  },
 };
 
 const directGoogleMapUrl = "https://maps.app.goo.gl/KK2VuCrQR9TRs9Jq9";
@@ -64,14 +69,6 @@ function normalizeUrl(url: string) {
   return url.startsWith("http") ? url : `https://${url}`;
 }
 
-function websiteHref(website: string) {
-  return normalizeUrl(website);
-}
-
-function facebookHref(url: string) {
-  return normalizeUrl(url);
-}
-
 function satelliteMapUrl(url: string) {
   if (!url) return defaultContact.mapUrl;
 
@@ -92,7 +89,7 @@ function satelliteMapUrl(url: string) {
 
 export default function ContactPage() {
   const { lang } = useI18n();
-  const currentLang = lang === "mm" ? "mm" : "en";
+  const currentLang: Lang = lang === "mm" ? "mm" : "en";
   const t = text[currentLang];
 
   const [contact, setContact] = useState<ContactData>(defaultContact);
@@ -101,6 +98,7 @@ export default function ContactPage() {
     async function loadContact() {
       try {
         const res = await fetch("/api/contact", { cache: "no-store" });
+
         if (!res.ok) return;
 
         const data = await res.json();
@@ -135,7 +133,7 @@ export default function ContactPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <InfoCard
               icon={<Mail size={18} />}
-              label="Email"
+              label={t.email}
               value={contact.email}
               href={`mailto:${contact.email}`}
             />
@@ -144,14 +142,14 @@ export default function ContactPage() {
               icon={<Globe size={18} />}
               label={t.website}
               value={contact.website}
-              href={websiteHref(contact.website)}
+              href={normalizeUrl(contact.website)}
             />
 
             <InfoCard
               icon={<FaFacebookF size={15} />}
               label={t.facebook}
               value={contact.facebookName}
-              href={facebookHref(contact.facebookUrl)}
+              href={normalizeUrl(contact.facebookUrl)}
             />
 
             <InfoCard
@@ -167,7 +165,7 @@ export default function ContactPage() {
                 <Phone size={16} />
               </IconBox>
 
-              <p className="text-sm font-black text-slate-700 dark:text-slate-200">
+              <p className="text-sm font-black text-[var(--ucsh-text)]">
                 {t.phone}
               </p>
             </div>
@@ -177,7 +175,7 @@ export default function ContactPage() {
                 <a
                   key={phone}
                   href={phoneHref(phone)}
-                  className="ucsh-btn px-4 py-2.5 text-sm"
+                  className="inline-flex min-h-10 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white/80 px-4 py-2 text-sm font-black text-[var(--ucsh-primary-dark)] shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-[var(--ucsh-primary)] hover:bg-cyan-50 hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900"
                 >
                   {phone}
                 </a>
@@ -198,7 +196,7 @@ export default function ContactPage() {
               </h2>
             </div>
 
-            <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-black text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 dark:bg-cyan-950/40 dark:ring-cyan-900">
+            <span className="rounded-full border border-[var(--ucsh-border)] bg-white/75 px-3 py-1 text-xs font-black text-[var(--ucsh-primary-dark)] shadow-sm backdrop-blur dark:bg-slate-950/70">
               Map
             </span>
           </div>
@@ -268,7 +266,7 @@ function InfoCard({
           {label}
         </p>
 
-        <p className="mt-1.5 break-words text-sm font-black leading-6 text-slate-700 dark:text-slate-200">
+        <p className="mt-1.5 break-words text-sm font-black leading-6 text-[var(--ucsh-text)]">
           {value}
         </p>
       </div>
@@ -278,7 +276,7 @@ function InfoCard({
   if (!href) return card;
 
   return (
-    <a href={href} target="_blank" rel="noreferrer">
+    <a href={href} target="_blank" rel="noreferrer" className="block h-full">
       {card}
     </a>
   );
