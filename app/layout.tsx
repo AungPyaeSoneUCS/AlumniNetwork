@@ -19,7 +19,7 @@ export default function RootLayout({
       <body>
         <Providers>
           <Nav />
-          <main className="min-h-screen ">
+          <main className="min-h-screen bg-neutral-100 p-1">
             {children}
           </main>
         </Providers>

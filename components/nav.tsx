@@ -141,17 +141,17 @@ export default function Nav() {
   }
 
   function togglePageSearch() {
-  const searchSection = document.getElementById("page-search");
+    const searchSection = document.getElementById("page-search");
 
-  if (searchSection) {
-    searchSection.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
+    if (searchSection) {
+      searchSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+
+    window.dispatchEvent(new CustomEvent("alumni-search-toggle"));
   }
-
-  window.dispatchEvent(new CustomEvent("alumni-search-toggle"));
-}
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -181,15 +181,20 @@ export default function Nav() {
           <div className="flex items-center justify-between gap-3">
             <Link
               href={data?.user ? "/feeds" : "/"}
-              className="flex min-w-0 items-center gap-2  px-3 py-2  transition  "
+              className="flex min-w-0 items-center gap-3 px-3 py-1 transition"
             >
-              <span className="relative h-8 w-8 shrink-0 overflow-hidden  ">
+              {/* 
+                LOGO SIZE CONTROL:
+                Logo ကြီးချင်ရင် h-12 w-12 ကို h-14 w-14 / h-16 w-16 လို့ပြောင်းပါ။
+                Logo သေးချင်ရင် h-10 w-10 / h-8 w-8 လို့ပြောင်းပါ။
+              */}
+              <span className="relative h-12 w-12 shrink-0 overflow-hidden sm:h-14 sm:w-14">
                 <Image
                   src="/logo/logo-250.png"
                   alt={t.brand}
                   fill
-                  sizes="32px"
-                  className="object-cover"
+                  sizes="56px"
+                  className="object-contain"
                   priority
                 />
               </span>
@@ -391,7 +396,7 @@ export default function Nav() {
         </div>
       </nav>
 
-      <div className="h-[74px] sm:h-[78px]" />
+      <div className="h-[86px] sm:h-[92px]" />
     </>
   );
 }
