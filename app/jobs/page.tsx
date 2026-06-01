@@ -1,4 +1,5 @@
 // file: app/jobs/page.tsx
+
 "use client";
 
 import type React from "react";
@@ -11,7 +12,6 @@ import {
   DollarSign,
   Filter,
   MapPin,
-  Search,
   User,
 } from "lucide-react";
 
@@ -218,16 +218,12 @@ export default function JobsPage() {
         {showFilters && (
           <div className="ucsh-card ucsh-animate mb-5 p-4 sm:mb-7 sm:p-5">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
-              <div className="relative sm:col-span-2 lg:col-span-1">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--ucsh-primary-dark)]" />
-
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  className="ucsh-input pl-12 text-sm font-bold sm:text-base"
-                />
-              </div>
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t.searchPlaceholder}
+                className="ucsh-input px-4 text-sm font-bold sm:col-span-2 sm:text-base lg:col-span-1"
+              />
 
               <FilterSelect
                 value={employmentType}
