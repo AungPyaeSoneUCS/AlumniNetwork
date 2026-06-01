@@ -181,9 +181,9 @@ export default function Nav() {
           <div className="flex items-center justify-between gap-3">
             <Link
               href={data?.user ? "/feeds" : "/"}
-              className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/70 bg-white/80 px-3 py-2 shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md sm:px-4"
+              className="flex min-w-0 items-center gap-2  px-3 py-2  transition  "
             >
-              <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl bg-white shadow-md">
+              <span className="relative h-8 w-8 shrink-0 overflow-hidden  ">
                 <Image
                   src="/logo/logo-250.png"
                   alt={t.brand}
