@@ -98,7 +98,6 @@ export default function ContactPage() {
     async function loadContact() {
       try {
         const res = await fetch("/api/contact", { cache: "no-store" });
-
         if (!res.ok) return;
 
         const data = await res.json();
@@ -160,26 +159,26 @@ export default function ContactPage() {
           </div>
 
           <div className="mt-4 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur dark:bg-slate-950/70">
-            <div className="mb-3 flex items-center gap-3">
+            <div className="mb-3 flex items-start gap-3">
               <IconBox size="sm">
                 <Phone size={16} />
               </IconBox>
 
-              <p className="text-sm font-black text-[var(--ucsh-text)]">
-                {t.phone}
-              </p>
-            </div>
+              <div className="min-w-0">
+                <LabelText>{t.phone}</LabelText>
 
-            <div className="flex flex-wrap gap-2">
-              {phones.map((phone) => (
-                <a
-                  key={phone}
-                  href={phoneHref(phone)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white/80 px-4 py-2 text-sm font-black text-[var(--ucsh-primary-dark)] shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-[var(--ucsh-primary)] hover:bg-cyan-50 hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900"
-                >
-                  {phone}
-                </a>
-              ))}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {phones.map((phone) => (
+                    <a
+                      key={phone}
+                      href={phoneHref(phone)}
+                      className="inline-flex min-h-10 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white/80 px-4 py-2 text-sm font-black text-[var(--ucsh-text)] shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-[var(--ucsh-primary)] hover:bg-cyan-50 hover:text-[var(--ucsh-primary-dark)] hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900"
+                    >
+                      {phone}
+                    </a>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -187,9 +186,7 @@ export default function ContactPage() {
         <aside className="ucsh-card ucsh-animate p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.22em] text-[var(--ucsh-muted)]">
-                {t.satelliteView}
-              </p>
+              <LabelText>{t.satelliteView}</LabelText>
 
               <h2 className="mt-1 text-xl font-black text-[var(--ucsh-text)]">
                 {t.map}
@@ -228,6 +225,14 @@ export default function ContactPage() {
   );
 }
 
+function LabelText({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[11px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
+      {children}
+    </p>
+  );
+}
+
 function IconBox({
   children,
   size = "md",
@@ -262,9 +267,7 @@ function InfoCard({
       <IconBox>{icon}</IconBox>
 
       <div className="min-w-0">
-        <p className="text-[11px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
-          {label}
-        </p>
+        <LabelText>{label}</LabelText>
 
         <p className="mt-1.5 break-words text-sm font-black leading-6 text-[var(--ucsh-text)]">
           {value}
