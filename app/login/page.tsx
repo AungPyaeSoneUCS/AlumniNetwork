@@ -5,8 +5,8 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
-import { signIn } from "next-auth/react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useI18n } from "@/components/providers";
@@ -19,12 +19,14 @@ type FocusState = {
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { status } = useSession();
   const { lang, t } = useI18n();
 
   const currentLang = lang === "mm" ? "mm" : "en";
   const callbackUrl = searchParams.get("callbackUrl") || "/feeds";
   const error = searchParams.get("error");
 
+  const [checkingSession, setCheckingSession] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -49,6 +51,18 @@ export default function LoginPage() {
     email.trim().length > 0 &&
     password.length > 0 &&
     !loading;
+
+  useEffect(() => {
+    if (status === "loading") return;
+
+    if (status === "authenticated") {
+      router.replace("/feeds");
+      router.refresh();
+      return;
+    }
+
+    setCheckingSession(false);
+  }, [status, router]);
 
   useEffect(() => {
     if (error) setMessage(t("loginFailed"));
@@ -94,7 +108,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push(callbackUrl);
+      router.replace(callbackUrl);
       router.refresh();
     } catch (error) {
       console.error("Login failed:", error);
@@ -104,6 +118,19 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (status === "loading" || checkingSession) {
+    return (
+      <main className="mm page-wrapper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[var(--ucsh-text)]">
+        <BackgroundDecor />
+
+        <div className="relative z-10 flex items-center gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-[var(--ucsh-card)] px-6 py-5 text-sm font-black shadow-xl">
+          <Loader2 className="h-5 w-5 animate-spin text-[var(--ucsh-primary-dark)]" />
+          {currentLang === "mm" ? "စစ်ဆေးနေသည်..." : "Checking session..."}
+        </div>
+      </main>
+    );
   }
 
   return (
