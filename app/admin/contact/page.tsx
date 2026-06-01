@@ -4,18 +4,11 @@
 
 import type React from "react";
 import { useEffect, useState } from "react";
-import {
-  Globe,
-  Loader2,
-  Mail,
-  MapPin,
-  Phone,
-  Save,
-} from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Globe, Loader2, Mail, MapPin, Phone, Save } from "lucide-react";
 import { FaFacebookF } from "react-icons/fa6";
 
 import AdminSidebar from "@/components/admin/admin-sidebar";
-import { useI18n } from "@/components/providers";
 
 type Lang = "en" | "mm";
 
@@ -93,8 +86,9 @@ const text = {
 };
 
 export default function AdminContactPage() {
-  const { lang } = useI18n();
-  const currentLang: Lang = lang === "mm" ? "mm" : "en";
+  const searchParams = useSearchParams();
+  const queryLang = searchParams.get("lang");
+  const currentLang: Lang = queryLang === "mm" ? "mm" : "en";
   const t = text[currentLang];
 
   const [form, setForm] = useState<ContactForm>(emptyForm);
@@ -105,6 +99,8 @@ export default function AdminContactPage() {
 
   useEffect(() => {
     async function loadContact() {
+      setLoading(true);
+
       try {
         const res = await fetch("/api/admin/contact", { cache: "no-store" });
 
