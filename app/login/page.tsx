@@ -5,24 +5,30 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useI18n } from "@/components/providers";
+
+type FocusState = {
+  email: boolean;
+  password: boolean;
+};
 
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { lang, t } = useI18n();
 
+  const currentLang = lang === "mm" ? "mm" : "en";
   const callbackUrl = searchParams.get("callbackUrl") || "/feeds";
   const error = searchParams.get("error");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const [focused, setFocused] = useState({
+  const [focused, setFocused] = useState<FocusState>({
     email: false,
     password: false,
   });
@@ -31,8 +37,8 @@ export default function LoginPage() {
   const [message, setMessage] = useState(error ? t("loginFailed") : "");
   const [loading, setLoading] = useState(false);
 
-  const emailError = getEmailError(email, lang);
-  const passwordError = getPasswordError(password, lang);
+  const emailError = getEmailError(email, currentLang);
+  const passwordError = getPasswordError(password, currentLang);
 
   const showEmailError = focused.email && emailError;
   const showPasswordError = focused.password && passwordError;
@@ -48,37 +54,42 @@ export default function LoginPage() {
     if (error) setMessage(t("loginFailed"));
   }, [error, t]);
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
     setFocused({
       email: true,
       password: true,
     });
 
-    const currentEmailError = getEmailError(email, lang);
-    const currentPasswordError = getPasswordError(password, lang);
+    const currentEmailError = getEmailError(email, currentLang);
+    const currentPasswordError = getPasswordError(password, currentLang);
 
-    if (currentEmailError) return setMessage(currentEmailError);
-    if (currentPasswordError) return setMessage(currentPasswordError);
+    if (currentEmailError) {
+      setMessage(currentEmailError);
+      return;
+    }
+
+    if (currentPasswordError) {
+      setMessage(currentPasswordError);
+      return;
+    }
 
     setLoading(true);
     setMessage("");
 
-    const emailValue = email.trim().toLowerCase();
-
     try {
       const result = await signIn("credentials", {
-        email: emailValue,
+        email: email.trim().toLowerCase(),
         password,
         redirect: false,
       });
 
       if (result?.error) {
         setMessage(
-          lang === "mm"
+          currentLang === "mm"
             ? "Email သို့မဟုတ် စကားဝှက် မှားနေပါသည်။"
-            : "Invalid email or password."
+            : "Invalid email or password.",
         );
         return;
       }
@@ -88,7 +99,7 @@ export default function LoginPage() {
     } catch (error) {
       console.error("Login failed:", error);
       setMessage(
-        lang === "mm" ? "ဝင်ရောက်မှု မအောင်မြင်ပါ။" : "Login failed."
+        currentLang === "mm" ? "ဝင်ရောက်မှု မအောင်မြင်ပါ။" : "Login failed.",
       );
     } finally {
       setLoading(false);
@@ -96,108 +107,116 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="mm relative flex min-h-screen items-center justify-center overflow-hidden bg-[#94EFEE] px-4 py-10 text-slate-950">
-      <GradientBackground />
+    <main className="mm page-wrapper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[var(--ucsh-text)]">
+      <BackgroundDecor />
 
-      <div className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/60 bg-white/80 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-        <div className="absolute inset-x-0 top-0 h-2 animate-pulse bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+      <section className="relative z-10 w-full max-w-md">
+        <div className="ucsh-card ucsh-animate overflow-hidden p-0">
+          <div className="h-1.5 bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)]" />
 
-        <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-[#25C9C8]/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-56 w-56 rounded-full bg-[#00BFC4]/20 blur-3xl" />
+          <div className="relative p-6 sm:p-8">
+            <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-[var(--ucsh-primary)]/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-24 -left-24 h-56 w-56 rounded-full bg-white/60 blur-3xl" />
 
-        <div className="relative mb-8 text-center">
-          <h1 className="text-3xl font-black tracking-tight text-slate-950">
-            {lang === "mm"
-              ? "Alumni Network သို့ ဝင်မည်"
-              : "Login to Alumni Network"}
-          </h1>
-        </div>
+            <div className="relative mb-8 text-center">
+              <h1 className="text-3xl font-black tracking-tight text-[var(--ucsh-text)]">
+                {currentLang === "mm"
+                  ? "Alumni Network သို့ ဝင်မည်"
+                  : "Login to Alumni Network"}
+              </h1>
 
-        <form onSubmit={submit} className="relative space-y-5">
-          <Input
-            name="email"
-            label="Email"
-            type="email"
-            placeholder="example@gmail.com"
-            value={email}
-            onFocus={() =>
-              setFocused((prev) => ({
-                ...prev,
-                email: true,
-              }))
-            }
-            onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-              setEmail(event.target.value);
-              setMessage("");
-            }}
-            error={showEmailError ? emailError : ""}
-          />
+              <p className="mt-2 text-sm font-bold text-[var(--ucsh-muted)]">
+                {currentLang === "mm"
+                  ? "သင့်အကောင့်ဖြင့် ဆက်လက်ဝင်ရောက်ပါ"
+                  : "Continue with your alumni account"}
+              </p>
+            </div>
 
-          <PasswordInput
-            name="password"
-            label={lang === "mm" ? "စကားဝှက်" : "Password"}
-            placeholder={
-              lang === "mm" ? "စကားဝှက် ထည့်ပါ" : "Enter your password"
-            }
-            value={password}
-            onFocus={() =>
-              setFocused((prev) => ({
-                ...prev,
-                password: true,
-              }))
-            }
-            onChange={(value: string) => {
-              setPassword(value);
-              setMessage("");
-            }}
-            show={showPassword}
-            setShow={setShowPassword}
-            error={showPasswordError ? passwordError : ""}
-          />
+            <form onSubmit={submit} className="relative space-y-5">
+              <Input
+                name="email"
+                label="Email"
+                type="email"
+                placeholder="example@gmail.com"
+                value={email}
+                onFocus={() =>
+                  setFocused((prev) => ({
+                    ...prev,
+                    email: true,
+                  }))
+                }
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  setMessage("");
+                }}
+                error={showEmailError ? emailError : ""}
+              />
 
-          <div className="flex justify-end">
-            <Link
-              href="/forgot-password"
-              className="text-sm font-black text-[#008B8B] transition hover:text-[#00BFC4] hover:underline"
-            >
-              {lang === "mm"
-                ? "စကားဝှက် မေ့နေပါသလား?"
-                : "Forgot password?"}
-            </Link>
+              <PasswordInput
+                name="password"
+                label={currentLang === "mm" ? "စကားဝှက်" : "Password"}
+                placeholder={
+                  currentLang === "mm" ? "စကားဝှက် ထည့်ပါ" : "Enter password"
+                }
+                value={password}
+                onFocus={() =>
+                  setFocused((prev) => ({
+                    ...prev,
+                    password: true,
+                  }))
+                }
+                onChange={(value) => {
+                  setPassword(value);
+                  setMessage("");
+                }}
+                show={showPassword}
+                setShow={setShowPassword}
+                error={showPasswordError ? passwordError : ""}
+              />
+
+              <div className="flex justify-end">
+                <Link
+                  href="/forgot-password"
+                  className="text-sm font-black text-[var(--ucsh-primary-dark)] transition hover:text-[var(--ucsh-primary)] hover:underline"
+                >
+                  {currentLang === "mm"
+                    ? "စကားဝှက် မေ့နေပါသလား?"
+                    : "Forgot password?"}
+                </Link>
+              </div>
+
+              {message && <ErrorBox message={message} />}
+
+              <button
+                type="submit"
+                disabled={!canLogin}
+                className="flex h-14 w-full items-center justify-center rounded-[var(--ucsh-radius-md)] bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)] text-sm font-black tracking-wide text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              >
+                {loading
+                  ? currentLang === "mm"
+                    ? "ခဏစောင့်ပါ..."
+                    : "Please wait..."
+                  : currentLang === "mm"
+                    ? "ဝင်မည်"
+                    : "Login"}
+              </button>
+            </form>
+
+            <p className="mt-8 text-center text-sm font-bold text-[var(--ucsh-muted)]">
+              {currentLang === "mm"
+                ? "အကောင့်မရှိသေးပါသလား?"
+                : "No account yet?"}{" "}
+              <Link
+                href="/register"
+                className="font-black text-[var(--ucsh-primary-dark)] transition hover:text-[var(--ucsh-primary)] hover:underline"
+              >
+                {currentLang === "mm" ? "စာရင်းသွင်းမည်" : "Create one"}
+              </Link>
+            </p>
           </div>
-
-          {message && <ErrorBox message={message} />}
-
-          <button
-            type="submit"
-            disabled={!canLogin}
-            className="group relative flex h-14 w-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B] text-sm font-black tracking-wide text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <span className="absolute inset-0 animate-pulse bg-white/10 opacity-0 transition group-hover:opacity-100" />
-
-            <span className="relative z-10">
-              {loading
-                ? lang === "mm"
-                  ? "ခဏစောင့်ပါ..."
-                  : "Please wait..."
-                : lang === "mm"
-                  ? "ဝင်မည်"
-                  : "Login"}
-            </span>
-          </button>
-        </form>
-
-        <p className="mt-8 text-center text-sm font-bold text-slate-500">
-          {lang === "mm" ? "အကောင့်မရှိသေးပါသလား?" : "No account yet?"}{" "}
-          <Link
-            href="/register"
-            className="font-black text-[#008B8B] transition hover:text-[#00BFC4] hover:underline"
-          >
-            {lang === "mm" ? "စာရင်းသွင်းမည်" : "Create one"}
-          </Link>
-        </p>
-      </div>
-    </section>
+        </div>
+      </section>
+    </main>
   );
 }
 
@@ -233,29 +252,42 @@ function getPasswordError(password: string, lang: string) {
   return "";
 }
 
-function Input({ label, error, ...props }: any) {
+type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  error?: string;
+};
+
+function Input({ label, error = "", ...props }: InputProps) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700">{label}</label>
+      <label className="block text-sm font-black text-[var(--ucsh-text)]">
+        {label}
+      </label>
 
-      <div className="group relative">
-        <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition-all duration-300 group-focus-within:text-[#008B8B]" />
-
-        <input
-          {...props}
-          required
-          className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 text-sm font-bold text-slate-800 shadow-sm outline-none transition-all duration-300 placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
-            error
-              ? "border-red-300 focus:border-red-400 focus:ring-red-100"
-              : "border-[#25C9C8]/30 focus:border-[#00BFC4] focus:ring-[#00BFC4]/10"
-          }`}
-        />
-      </div>
+      <input
+        {...props}
+        required
+        className={`ucsh-input h-12 w-full px-4 text-sm font-bold ${
+          error ? "border-red-300 focus:border-red-400 focus:ring-red-100" : ""
+        }`}
+      />
 
       {error && <FieldError message={error} />}
     </div>
   );
 }
+
+type PasswordInputProps = {
+  label: string;
+  name: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  onFocus: () => void;
+  show: boolean;
+  setShow: (value: boolean) => void;
+  error?: string;
+};
 
 function PasswordInput({
   label,
@@ -266,15 +298,15 @@ function PasswordInput({
   onFocus,
   show,
   setShow,
-  error,
-}: any) {
+  error = "",
+}: PasswordInputProps) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700">{label}</label>
+      <label className="block text-sm font-black text-[var(--ucsh-text)]">
+        {label}
+      </label>
 
-      <div className="group relative">
-        <LockKeyhole className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition-all duration-300 group-focus-within:text-[#008B8B]" />
-
+      <div className="relative">
         <input
           name={name}
           type={show ? "text" : "password"}
@@ -284,19 +316,20 @@ function PasswordInput({
           onFocus={onFocus}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className={`w-full rounded-2xl border bg-[#F8FFFF] px-12 py-3.5 pr-14 text-sm font-bold text-slate-800 shadow-sm outline-none transition-all duration-300 placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
+          className={`ucsh-input h-12 w-full pl-4 pr-14 text-sm font-bold ${
             error
               ? "border-red-300 focus:border-red-400 focus:ring-red-100"
-              : "border-[#25C9C8]/30 focus:border-[#00BFC4] focus:ring-[#00BFC4]/10"
+              : ""
           }`}
         />
 
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 transition-all duration-300 hover:bg-[#94EFEE]/60 hover:text-[#008B8B]"
+          className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--ucsh-muted)] transition hover:bg-cyan-50 hover:text-[var(--ucsh-primary-dark)] dark:hover:bg-slate-800"
+          aria-label={show ? "Hide password" : "Show password"}
         >
-          {show ? <EyeOff size={18} /> : <Eye size={18} />}
+          {show ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </div>
 
@@ -315,20 +348,18 @@ function FieldError({ message }: { message: string }) {
 
 function ErrorBox({ message }: { message: string }) {
   return (
-    <div className="rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm font-black text-red-700 shadow-sm">
+    <div className="rounded-[var(--ucsh-radius-md)] border border-red-100 bg-red-50 px-4 py-3 text-sm font-black text-red-600 shadow-sm">
       {message}
     </div>
   );
 }
 
-function GradientBackground() {
+function BackgroundDecor() {
   return (
     <>
-      <div className="absolute inset-0 -z-10 bg-[#94EFEE]" />
-      <div className="absolute -left-20 top-10 -z-10 h-80 w-80 animate-pulse rounded-full bg-white/45 blur-3xl" />
-      <div className="absolute -right-20 bottom-10 -z-10 h-96 w-96 animate-pulse rounded-full bg-[#25C9C8]/45 blur-3xl" />
-      <div className="absolute left-1/2 top-1/2 -z-10 h-[32rem] w-[32rem] -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full bg-white/25 blur-3xl" />
-      <div className="absolute inset-x-0 top-0 -z-10 h-4 animate-pulse bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#42D3E2]" />
+      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
     </>
   );
 }
