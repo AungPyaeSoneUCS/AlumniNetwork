@@ -124,44 +124,44 @@ export default function ContactPage() {
   const mapSrc = useMemo(() => satelliteMapUrl(contact.mapUrl), [contact.mapUrl]);
 
   return (
-    <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
+    <main className="mm relative overflow-hidden px-3 py-4 text-[var(--ucsh-text)] sm:px-4">
       <BackgroundDecor />
 
-      <section className="ucsh-container relative z-10 grid gap-5 lg:grid-cols-[1fr_430px]">
-        <div className="ucsh-card ucsh-animate p-4 sm:p-5">
+      <section className="relative z-10 mx-auto grid max-w-6xl gap-4 lg:grid-cols-[1fr_380px]">
+        <div className="ucsh-card ucsh-animate p-3 sm:p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <InfoCard
-              icon={<Mail size={18} />}
+              icon={<Mail size={16} />}
               label={t.email}
               value={contact.email}
               href={`mailto:${contact.email}`}
             />
 
             <InfoCard
-              icon={<Globe size={18} />}
+              icon={<Globe size={16} />}
               label={t.website}
               value={contact.website}
               href={normalizeUrl(contact.website)}
             />
 
             <InfoCard
-              icon={<FaFacebookF size={15} />}
+              icon={<FaFacebookF size={13} />}
               label={t.facebook}
               value={contact.facebookName}
               href={normalizeUrl(contact.facebookUrl)}
             />
 
             <InfoCard
-              icon={<MapPin size={18} />}
+              icon={<MapPin size={16} />}
               label={t.location}
               value={contact.address}
             />
           </div>
 
-          <div className="mt-4 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur dark:bg-slate-950/70">
-            <div className="mb-3 flex items-start gap-3">
+          <div className="mt-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 shadow-sm backdrop-blur dark:bg-slate-950/70">
+            <div className="flex items-start gap-3">
               <IconBox size="sm">
-                <Phone size={16} />
+                <Phone size={15} />
               </IconBox>
 
               <div className="min-w-0">
@@ -172,7 +172,7 @@ export default function ContactPage() {
                     <a
                       key={phone}
                       href={phoneHref(phone)}
-                      className="inline-flex min-h-10 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white/80 px-4 py-2 text-sm font-black text-[var(--ucsh-text)] shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-[var(--ucsh-primary)] hover:bg-cyan-50 hover:text-[var(--ucsh-primary-dark)] hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900"
+                      className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/80 px-3 py-1.5 text-xs font-black text-[var(--ucsh-text)] shadow-sm transition hover:border-[var(--ucsh-primary)] hover:bg-cyan-50 hover:text-[var(--ucsh-primary-dark)] dark:bg-slate-950/70"
                     >
                       {phone}
                     </a>
@@ -183,17 +183,17 @@ export default function ContactPage() {
           </div>
         </div>
 
-        <aside className="ucsh-card ucsh-animate p-4 sm:p-5">
+        <aside className="ucsh-card ucsh-animate p-3 sm:p-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <LabelText>{t.satelliteView}</LabelText>
 
-              <h2 className="mt-1 text-xl font-black text-[var(--ucsh-text)]">
+              <h2 className="mt-1 text-lg font-black text-[var(--ucsh-text)]">
                 {t.map}
               </h2>
             </div>
 
-            <span className="rounded-full border border-[var(--ucsh-border)] bg-white/75 px-3 py-1 text-xs font-black text-[var(--ucsh-primary-dark)] shadow-sm backdrop-blur dark:bg-slate-950/70">
+            <span className="rounded-full border border-[var(--ucsh-border)] bg-white/75 px-3 py-1 text-xs font-black text-[var(--ucsh-primary-dark)] shadow-sm dark:bg-slate-950/70">
               Map
             </span>
           </div>
@@ -202,11 +202,11 @@ export default function ContactPage() {
             <iframe
               src={mapSrc}
               width="100%"
-              height="300"
+              height="220"
               loading="lazy"
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-[260px] w-full border-0 sm:h-[300px]"
+              className="h-[200px] w-full border-0 sm:h-[220px]"
             />
           </div>
 
@@ -214,10 +214,10 @@ export default function ContactPage() {
             href={directGoogleMapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="ucsh-btn mt-4 w-full px-5 py-3 text-sm"
+            className="ucsh-btn mt-3 w-full px-4 py-2.5 text-xs"
           >
             {t.openMap}
-            <ExternalLink size={16} />
+            <ExternalLink size={15} />
           </a>
         </aside>
       </section>
@@ -227,7 +227,7 @@ export default function ContactPage() {
 
 function LabelText({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
+    <p className="text-[10px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
       {children}
     </p>
   );
@@ -242,8 +242,8 @@ function IconBox({
 }) {
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md ${
-        size === "sm" ? "h-9 w-9" : "h-11 w-11"
+      className={`flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md ${
+        size === "sm" ? "h-8 w-8" : "h-9 w-9"
       }`}
     >
       {children}
@@ -263,13 +263,13 @@ function InfoCard({
   href?: string;
 }) {
   const card = (
-    <div className="group flex h-full items-start gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900">
+    <div className="group flex h-full items-start gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900">
       <IconBox>{icon}</IconBox>
 
       <div className="min-w-0">
         <LabelText>{label}</LabelText>
 
-        <p className="mt-1.5 break-words text-sm font-black leading-6 text-[var(--ucsh-text)]">
+        <p className="mt-1 break-words text-xs font-black leading-5 text-[var(--ucsh-text)] sm:text-sm">
           {value}
         </p>
       </div>
@@ -288,9 +288,9 @@ function InfoCard({
 function BackgroundDecor() {
   return (
     <>
-      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
+      <div className="pointer-events-none absolute left-0 top-0 h-52 w-52 rounded-full bg-white/45 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-56 w-56 rounded-full bg-[var(--ucsh-primary)]/20 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 rounded-full bg-white/20 blur-3xl" />
     </>
   );
 }
