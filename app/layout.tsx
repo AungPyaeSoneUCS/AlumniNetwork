@@ -21,16 +21,13 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="bg-neutral-100">
         <Providers>
-          <div className="flex  flex-col">
-            {/* Navigation */}
-            <Nav />
+          <Nav />
 
-            {/* Page Content */}
-            <main className="flex-1 bg-neutral-100 p-1">{children}</main>
+          <main className="bg-neutral-100 p-1">
+            {children}
+          </main>
 
-            {/* Footer */}
-            <Footer />
-          </div>
+          <Footer />
         </Providers>
       </body>
     </html>
