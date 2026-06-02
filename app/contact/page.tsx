@@ -124,10 +124,10 @@ export default function ContactPage() {
   const mapSrc = useMemo(() => satelliteMapUrl(contact.mapUrl), [contact.mapUrl]);
 
   return (
-    <main className="mm relative overflow-hidden px-3 py-4 text-[var(--ucsh-text)] sm:px-4">
+    <main className="mm flex h-full items-center overflow-hidden px-3 py-3 text-[var(--ucsh-text)] sm:px-4">
       <BackgroundDecor />
 
-      <section className="relative z-10 mx-auto grid max-w-6xl gap-4 lg:grid-cols-[1fr_380px]">
+      <section className="relative z-10 mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-2">
         <div className="ucsh-card ucsh-animate p-3 sm:p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <InfoCard
@@ -187,7 +187,6 @@ export default function ContactPage() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
               <LabelText>{t.satelliteView}</LabelText>
-
               <h2 className="mt-1 text-lg font-black text-[var(--ucsh-text)]">
                 {t.map}
               </h2>
