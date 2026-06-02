@@ -1,8 +1,11 @@
+// file: app/layout.tsx
+
 import type { Metadata } from "next";
 import "./globals.css";
 
 import Providers from "@/components/providers";
 import Nav from "@/components/nav";
+import Footer from "@/components/footer";
 
 export const metadata: Metadata = {
   title: "Alumni Network",
@@ -16,12 +19,20 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      <body className="bg-neutral-100">
         <Providers>
-          <Nav />
-          <main className="min-h-screen bg-neutral-100 p-1">
-            {children}
-          </main>
+          <div className="flex min-h-screen flex-col">
+            {/* Navigation */}
+            <Nav />
+
+            {/* Page Content */}
+            <main className="flex-1 p-1">
+              {children}
+            </main>
+
+            {/* Footer */}
+            <Footer />
+          </div>
         </Providers>
       </body>
     </html>

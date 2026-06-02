@@ -187,8 +187,10 @@ export default function Nav() {
                 LOGO SIZE CONTROL:
                 Logo ကြီးချင်ရင် h-12 w-12 ကို h-14 w-14 / h-16 w-16 လို့ပြောင်းပါ။
                 Logo သေးချင်ရင် h-10 w-10 / h-8 w-8 လို့ပြောင်းပါ။
+                Logo ကို circle ပုံစံဖြစ်အောင် rounded-full, border, bg-white, p-1 ထည့်ပါ။
+
               */}
-              <span className="relative h-12 w-12 shrink-0 overflow-hidden sm:h-14 sm:w-14">
+              <span className="relative h-11 w-11 shrink-0 rounded-full border-1 overflow-hidden sm:h-14 sm:w-14">
                 <Image
                   src="/logo/logo-250.png"
                   alt={t.brand}
