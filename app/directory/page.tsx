@@ -12,7 +12,6 @@ import {
   FaLinkedin,
   FaPhone,
   FaTiktok,
-  FaYoutube,
 } from "react-icons/fa6";
 
 import { useI18n } from "@/components/providers";
@@ -36,7 +35,6 @@ type User = {
   };
   socialLinks?: {
     facebook?: string;
-    youtube?: string;
     linkedin?: string;
     github?: string;
     tiktok?: string;
@@ -57,7 +55,6 @@ const socialPrefixes = {
   facebook: "facebook.com/",
   linkedin: "linkedin.com/in/",
   tiktok: "tiktok.com/@",
-  youtube: "youtube.com/@",
   github: "github.com/",
 };
 
@@ -96,7 +93,6 @@ export default function DirectoryPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [allYears, setAllYears] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showSearchBar, setShowSearchBar] = useState(false);
 
   const [search, setSearch] = useState("");
   const [degree, setDegree] = useState("");
@@ -109,18 +105,6 @@ export default function DirectoryPage() {
 
     return [...new Set([...allYears, ...yearsFromUsers])].sort((a, b) => b - a);
   }, [allYears, users]);
-
-  useEffect(() => {
-    function handleSearchToggle() {
-      setShowSearchBar((value) => !value);
-    }
-
-    window.addEventListener("alumni-search-toggle", handleSearchToggle);
-
-    return () => {
-      window.removeEventListener("alumni-search-toggle", handleSearchToggle);
-    };
-  }, []);
 
   async function loadUsers() {
     setLoading(true);
@@ -153,9 +137,7 @@ export default function DirectoryPage() {
 
   async function loadRegisteredYears() {
     try {
-      const res = await fetch("/api/users", {
-        cache: "no-store",
-      });
+      const res = await fetch("/api/users", { cache: "no-store" });
 
       if (!res.ok) return;
 
@@ -193,62 +175,60 @@ export default function DirectoryPage() {
       <BackgroundDecor />
 
       <section className="ucsh-container relative z-10">
-        {showSearchBar && (
-          <div className="ucsh-card ucsh-animate mb-5 p-4 sm:mb-7 sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
-              <input
-                type="text"
-                placeholder={t.search}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                className="ucsh-input h-12 px-4 text-sm font-bold sm:col-span-2 sm:text-base lg:col-span-1"
-              />
+        <div className="ucsh-card ucsh-animate mb-4 rounded-2xl p-3 sm:mb-5 sm:p-4">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_auto]">
+            <input
+              type="text"
+              placeholder={t.search}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm lg:col-span-1"
+            />
 
-              <select
-                value={degree}
-                onChange={(event) => setDegree(event.target.value)}
-                className="ucsh-input h-12 px-4 text-sm font-bold sm:text-base"
-              >
-                <option value="">{t.allDegrees}</option>
+            <select
+              value={degree}
+              onChange={(event) => setDegree(event.target.value)}
+              className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
+            >
+              <option value="">{t.allDegrees}</option>
 
-                {degrees.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+              {degrees.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
 
-              <select
-                value={year}
-                onChange={(event) => setYear(event.target.value)}
-                className="ucsh-input h-12 px-4 text-sm font-bold sm:text-base"
-              >
-                <option value="">{t.allYears}</option>
+            <select
+              value={year}
+              onChange={(event) => setYear(event.target.value)}
+              className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
+            >
+              <option value="">{t.allYears}</option>
 
-                {registeredYears.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
+              {registeredYears.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
 
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black transition hover:-translate-y-0.5 sm:text-base"
-              >
-                {t.clear}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="ucsh-btn-outline w-full rounded-xl px-4 py-2 text-xs font-black transition hover:-translate-y-0.5 sm:text-sm lg:w-auto"
+            >
+              {t.clear}
+            </button>
           </div>
-        )}
+        </div>
 
         {loading ? (
           <EmptyState title={t.loading} />
         ) : users.length === 0 ? (
           <EmptyState title={t.empty} description={t.emptyText} />
         ) : (
-          <div className="grid gap-4 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-3 pb-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {users.map((user, index) => {
               const email = user.contactInfo?.email || user.email || "";
               const phone = user.contactInfo?.phone || "";
@@ -258,31 +238,31 @@ export default function DirectoryPage() {
               return (
                 <article
                   key={user._id}
-                  className="ucsh-card ucsh-animate group overflow-hidden p-0"
-                  style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
+                  className="ucsh-card ucsh-animate group overflow-hidden rounded-2xl p-0"
+                  style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}
                 >
-                  <div className="flex items-center gap-3 border-b border-[var(--ucsh-border)] p-4">
+                  <div className="flex items-center gap-3 border-b border-[var(--ucsh-border)] p-3">
                     <Image
                       src={image}
                       alt={user.name || "Alumni"}
-                      width={56}
-                      height={56}
-                      className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white dark:ring-slate-900"
+                      width={46}
+                      height={46}
+                      className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm ring-2 ring-white dark:ring-slate-900"
                     />
 
                     <div className="min-w-0 flex-1">
-                      <h2 className="truncate text-lg font-black text-[var(--ucsh-text)]">
+                      <h2 className="truncate text-base font-black text-[var(--ucsh-text)]">
                         {user.name || "Alumni"}
                       </h2>
 
-                      <p className="mt-1 truncate text-xs font-bold text-[var(--ucsh-muted)]">
+                      <p className="mt-0.5 truncate text-[11px] font-bold text-[var(--ucsh-muted)]">
                         {user.email}
                       </p>
                     </div>
                   </div>
 
-                  <div className="p-4">
-                    <div className="flex flex-wrap gap-2">
+                  <div className="p-3">
+                    <div className="flex flex-wrap gap-1.5">
                       {userDegree && <Tag>{userDegree}</Tag>}
 
                       {user.graduatedYear && (
@@ -294,7 +274,7 @@ export default function DirectoryPage() {
 
                     <SocialIcons links={user.socialLinks} />
 
-                    <div className="mt-5 grid grid-cols-[44px_44px_1fr] gap-2">
+                    <div className="mt-3 grid grid-cols-[38px_38px_1fr] gap-2">
                       <IconAction
                         href={phone ? `tel:${phone}` : ""}
                         icon={<FaPhone />}
@@ -309,7 +289,7 @@ export default function DirectoryPage() {
 
                       <Link
                         href={`/profile/${user._id}`}
-                        className="ucsh-btn px-4 py-3 text-sm"
+                        className="ucsh-btn rounded-xl px-3 py-2 text-xs"
                       >
                         {t.viewProfile}
                       </Link>
@@ -337,7 +317,7 @@ function getUserImage(user: User) {
 
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="max-w-full rounded-full bg-cyan-50 px-3 py-1 text-[11px] font-black text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 dark:bg-cyan-950/40 dark:ring-cyan-900">
+    <span className="max-w-full rounded-full bg-cyan-50 px-2.5 py-0.5 text-[10px] font-black text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 dark:bg-cyan-950/40 dark:ring-cyan-900">
       <span className="break-words">{children}</span>
     </span>
   );
@@ -356,7 +336,7 @@ function IconAction({
     return (
       <div
         aria-label={label}
-        className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800"
+        className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-sm text-slate-400 dark:bg-slate-800"
       >
         {icon}
       </div>
@@ -367,7 +347,7 @@ function IconAction({
     <a
       href={href}
       aria-label={label}
-      className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white/70 text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
+      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/70 text-sm text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
     >
       {icon}
     </a>
@@ -399,8 +379,6 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
       label: "TikTok",
       type: "tiktok",
     },
-    
-    
     {
       href: links?.github,
       icon: <FaGithub />,
@@ -410,7 +388,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
   ];
 
   return (
-    <div className="mt-4 flex flex-wrap gap-2">
+    <div className="mt-3 flex flex-wrap gap-1.5">
       {items.map((item) => {
         const active = Boolean(item.href);
 
@@ -420,7 +398,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
               key={item.label}
               aria-label={item.label}
               title={item.label}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-sm text-slate-300 dark:border-slate-800 dark:bg-slate-900"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-xs text-slate-300 dark:border-slate-800 dark:bg-slate-900"
             >
               {item.icon}
             </span>
@@ -435,7 +413,7 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
             rel="noreferrer"
             aria-label={item.label}
             title={item.label}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/70 text-sm text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
+            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/70 text-xs text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
           >
             {item.icon}
           </a>
@@ -453,13 +431,13 @@ function EmptyState({
   description?: string;
 }) {
   return (
-    <div className="ucsh-card ucsh-animate p-8 text-center sm:p-10">
-      <h2 className="text-xl font-black text-[var(--ucsh-text)] sm:text-2xl">
+    <div className="ucsh-card ucsh-animate rounded-2xl p-6 text-center sm:p-8">
+      <h2 className="text-lg font-black text-[var(--ucsh-text)] sm:text-xl">
         {title}
       </h2>
 
       {description && (
-        <p className="mt-2 text-sm font-bold text-[var(--ucsh-muted)] sm:text-base">
+        <p className="mt-1 text-xs font-bold text-[var(--ucsh-muted)] sm:text-sm">
           {description}
         </p>
       )}
@@ -475,7 +453,6 @@ function cleanUsername(value: string) {
     .replace(/^facebook\.com\//i, "")
     .replace(/^linkedin\.com\/in\//i, "")
     .replace(/^tiktok\.com\/@?/i, "")
-    .replace(/^youtube\.com\/@?/i, "")
     .replace(/^github\.com\//i, "")
     .replace(/^@/, "")
     .replace(/\/$/, "");
