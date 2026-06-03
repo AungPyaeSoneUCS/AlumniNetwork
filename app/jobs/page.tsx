@@ -361,9 +361,7 @@ function JobCard({
       style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
     >
       <div className="flex items-center gap-3 border-b border-[var(--ucsh-border)] p-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md transition duration-300 group-hover:scale-105">
-          <Briefcase size={22} />
-        </div>
+        
 
         <div className="min-w-0">
           <h2 className="truncate text-lg font-black text-[var(--ucsh-text)]">
