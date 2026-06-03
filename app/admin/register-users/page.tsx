@@ -28,6 +28,7 @@ type Student = {
   fatherName: string;
   rollNumber: string;
   nrc: string;
+  graduatedYear: number;
   createdAt: string;
   approved?: boolean;
 };
