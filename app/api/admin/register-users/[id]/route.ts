@@ -35,6 +35,28 @@ async function checkAdmin(): Promise<AdminCheckResult> {
   return { ok: true };
 }
 
+function isValidMongoId(id: string) {
+  return /^[a-f\d]{24}$/i.test(id);
+}
+
+function duplicateErrorMessage(error: any) {
+  const keyPattern = error?.keyPattern || {};
+
+  if (keyPattern.nrc) {
+    return "This NRC already exists.";
+  }
+
+  if (keyPattern.rollNumber && keyPattern.graduatedYear) {
+    return "This Roll Number already exists for this Graduated Year.";
+  }
+
+  if (keyPattern.studentId) {
+    return "Old studentId index still exists in MongoDB. Drop studentId_1 index.";
+  }
+
+  return "Duplicate register data exists.";
+}
+
 export async function PATCH(req: Request, { params }: RouteContext) {
   try {
     const adminCheck = await checkAdmin();
@@ -51,6 +73,13 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     if (!id) {
       return NextResponse.json(
         { error: "Register data ID is required." },
+        { status: 400 },
+      );
+    }
+
+    if (!isValidMongoId(id)) {
+      return NextResponse.json(
+        { error: "Invalid register data ID." },
         { status: 400 },
       );
     }
@@ -76,8 +105,15 @@ export async function PATCH(req: Request, { params }: RouteContext) {
       message: "Register data approved.",
       student,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Approve register data error:", error);
+
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        { error: duplicateErrorMessage(error) },
+        { status: 400 },
+      );
+    }
 
     return NextResponse.json(
       { error: "Failed to approve register data." },
@@ -102,6 +138,13 @@ export async function DELETE(req: Request, { params }: RouteContext) {
     if (!id) {
       return NextResponse.json(
         { error: "Register data ID is required." },
+        { status: 400 },
+      );
+    }
+
+    if (!isValidMongoId(id)) {
+      return NextResponse.json(
+        { error: "Invalid register data ID." },
         { status: 400 },
       );
     }
