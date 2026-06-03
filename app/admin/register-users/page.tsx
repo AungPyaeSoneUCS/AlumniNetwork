@@ -800,9 +800,7 @@ export default function RegisterUserDataAddPage() {
                       </p>
                     )}
 
-                    <div className="mt-3 rounded-xl bg-white px-3 py-2 text-sm font-black text-emerald-700 ring-1 ring-emerald-100 dark:bg-slate-900">
-                      {nrcValue || t.nrc}
-                    </div>
+                    
                   </div>
 
                   <button
