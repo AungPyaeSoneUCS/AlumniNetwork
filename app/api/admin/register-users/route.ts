@@ -7,7 +7,19 @@ import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import ApprovedStudent from "@/models/ApprovedStudent";
 
-async function checkAdmin() {
+type AdminCheckResult =
+  | { ok: true }
+  | { ok?: false; error: string; status: number };
+
+type NormalizedStudent = {
+  name: string;
+  fatherName: string;
+  rollNumber: string;
+  nrc: string;
+  graduatedYear: number;
+};
+
+async function checkAdmin(): Promise<AdminCheckResult> {
   const session = await auth();
 
   if (!session?.user?.email) {
@@ -31,36 +43,61 @@ function cleanValue(value: unknown) {
   return typeof value === "string" ? value.trim() : String(value || "").trim();
 }
 
-function normalizeStudent(row: any) {
+function cleanYear(value: unknown) {
+  const yearText = cleanValue(value);
+  const year = Number(yearText);
+
+  return Number.isFinite(year) ? year : 0;
+}
+
+function normalizeStudent(row: any): NormalizedStudent {
   const name = cleanValue(row.name || row.Name);
+
   const fatherName = cleanValue(
-    row.fatherName || row.father_name || row["Father Name"] || row["father name"],
+    row.fatherName ||
+      row.father_name ||
+      row["Father Name"] ||
+      row["father name"],
   );
+
   const rollNumber = cleanValue(
-    row.rollNumber || row.roll_number || row["Roll Number"] || row["roll number"],
+    row.rollNumber ||
+      row.roll_number ||
+      row["Roll Number"] ||
+      row["roll number"],
   );
+
   const nrc = cleanValue(row.nrc || row.NRC);
+
+  const graduatedYear = cleanYear(
+    row.graduatedYear ||
+      row.graduated_year ||
+      row["Graduated Year"] ||
+      row["graduated year"],
+  );
 
   return {
     name,
     fatherName,
     rollNumber,
     nrc,
+    graduatedYear,
   };
 }
 
-function isValidStudent(student: {
-  name: string;
-  fatherName: string;
-  rollNumber: string;
-  nrc: string;
-}) {
+function isValidStudent(student: NormalizedStudent) {
   return (
-    student.name &&
-    student.fatherName &&
-    student.rollNumber &&
-    student.nrc
+    Boolean(student.name) &&
+    Boolean(student.fatherName) &&
+    Boolean(student.rollNumber) &&
+    Boolean(student.nrc) &&
+    student.graduatedYear >= 1900 &&
+    student.graduatedYear <= 2100
   );
+}
+
+function getRequiredError() {
+  return "Name, Father Name, Roll Number, NRC and Graduated Year are required.";
 }
 
 export async function GET() {
@@ -81,7 +118,11 @@ export async function GET() {
     return NextResponse.json({ students });
   } catch (error) {
     console.error("GET register users failed:", error);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+
+    return NextResponse.json(
+      { error: "Server error" },
+      { status: 500 },
+    );
   }
 }
 
@@ -115,7 +156,10 @@ export async function POST(req: Request) {
         }
 
         const exists = await ApprovedStudent.findOne({
-          $or: [{ rollNumber: student.rollNumber }, { nrc: student.nrc }],
+          $or: [
+            { rollNumber: student.rollNumber },
+            { nrc: student.nrc },
+          ],
         });
 
         if (exists) {
@@ -128,6 +172,7 @@ export async function POST(req: Request) {
           fatherName: student.fatherName,
           rollNumber: student.rollNumber,
           nrc: student.nrc,
+          graduatedYear: student.graduatedYear,
           approved: true,
         });
 
@@ -149,22 +194,21 @@ export async function POST(req: Request) {
 
     if (!isValidStudent(student)) {
       return NextResponse.json(
-        {
-          error: "Name, Father Name, Roll Number and NRC are required.",
-        },
+        { error: getRequiredError() },
         { status: 400 },
       );
     }
 
     const exists = await ApprovedStudent.findOne({
-      $or: [{ rollNumber: student.rollNumber }, { nrc: student.nrc }],
+      $or: [
+        { rollNumber: student.rollNumber },
+        { nrc: student.nrc },
+      ],
     });
 
     if (exists) {
       return NextResponse.json(
-        {
-          error: "This Roll Number or NRC already exists.",
-        },
+        { error: "This Roll Number or NRC already exists." },
         { status: 400 },
       );
     }
@@ -174,6 +218,7 @@ export async function POST(req: Request) {
       fatherName: student.fatherName,
       rollNumber: student.rollNumber,
       nrc: student.nrc,
+      graduatedYear: student.graduatedYear,
       approved: true,
     });
 
@@ -182,8 +227,22 @@ export async function POST(req: Request) {
       message: "Register user data added successfully.",
       student: createdStudent,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("POST register users failed:", error);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        {
+          error:
+            "Duplicate data exists. Check Roll Number, NRC, or remove old studentId index from MongoDB.",
+        },
+        { status: 400 },
+      );
+    }
+
+    return NextResponse.json(
+      { error: "Server error" },
+      { status: 500 },
+    );
   }
 }
