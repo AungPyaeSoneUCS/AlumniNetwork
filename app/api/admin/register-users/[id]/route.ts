@@ -7,11 +7,15 @@ import { connectDB } from "@/lib/mongodb";
 import ApprovedStudent from "@/models/ApprovedStudent";
 import User from "@/models/User";
 
+type RouteContext = {
+  params: Promise<{ id: string }> | { id: string };
+};
+
 async function checkAdmin() {
   const session = await auth();
 
   if (!session?.user?.email) {
-    return false;
+    return { error: "Unauthorized", status: 401 };
   }
 
   await connectDB();
@@ -20,74 +24,103 @@ async function checkAdmin() {
     .select("role")
     .lean();
 
-  return Boolean(admin && admin.role === "admin");
+  if (!admin || admin.role !== "admin") {
+    return { error: "Admin access only.", status: 403 };
+  }
+
+  return { ok: true };
 }
 
-export async function PATCH(
-  req: Request,
-  { params }: { params: Promise<{ id: string }> | { id: string } }
-) {
+export async function PATCH(req: Request, { params }: RouteContext) {
   try {
-    const isAdmin = await checkAdmin();
+    const adminCheck = await checkAdmin();
 
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Admin access only." }, { status: 403 });
+    if (!adminCheck.ok) {
+      return NextResponse.json(
+        { error: adminCheck.error },
+        { status: adminCheck.status },
+      );
     }
 
     const { id } = await Promise.resolve(params);
+
+    if (!id) {
+      return NextResponse.json(
+        { error: "Student ID is required." },
+        { status: 400 },
+      );
+    }
 
     const student = await ApprovedStudent.findByIdAndUpdate(
       id,
       { approved: true },
-      { new: true }
+      {
+        new: true,
+        runValidators: true,
+      },
     );
 
     if (!student) {
-      return NextResponse.json({ error: "Student not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Register data not found." },
+        { status: 404 },
+      );
     }
 
     return NextResponse.json({
-      message: "Student approved.",
+      success: true,
+      message: "Register data approved.",
       student,
     });
   } catch (error) {
-    console.error("Approve register student error:", error);
+    console.error("Approve register data error:", error);
 
     return NextResponse.json(
-      { error: "Failed to approve student." },
-      { status: 500 }
+      { error: "Failed to approve register data." },
+      { status: 500 },
     );
   }
 }
 
-export async function DELETE(
-  req: Request,
-  { params }: { params: Promise<{ id: string }> | { id: string } }
-) {
+export async function DELETE(req: Request, { params }: RouteContext) {
   try {
-    const isAdmin = await checkAdmin();
+    const adminCheck = await checkAdmin();
 
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Admin access only." }, { status: 403 });
+    if (!adminCheck.ok) {
+      return NextResponse.json(
+        { error: adminCheck.error },
+        { status: adminCheck.status },
+      );
     }
 
     const { id } = await Promise.resolve(params);
 
+    if (!id) {
+      return NextResponse.json(
+        { error: "Student ID is required." },
+        { status: 400 },
+      );
+    }
+
     const student = await ApprovedStudent.findByIdAndDelete(id);
 
     if (!student) {
-      return NextResponse.json({ error: "Student not found." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Register data not found." },
+        { status: 404 },
+      );
     }
 
     return NextResponse.json({
-      message: "Student deleted.",
+      success: true,
+      message: "Register data deleted.",
     });
   } catch (error) {
-    console.error("Delete register student error:", error);
+    console.error("Delete register data error:", error);
 
     return NextResponse.json(
-      { error: "Failed to delete student." },
-      { status: 500 }
+      { error: "Failed to delete register data." },
+      { status: 500 },
     );
   }
 }
