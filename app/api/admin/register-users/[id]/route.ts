@@ -11,7 +11,11 @@ type RouteContext = {
   params: Promise<{ id: string }> | { id: string };
 };
 
-async function checkAdmin() {
+type AdminCheckResult =
+  | { ok: true }
+  | { ok?: false; error: string; status: number };
+
+async function checkAdmin(): Promise<AdminCheckResult> {
   const session = await auth();
 
   if (!session?.user?.email) {
@@ -46,7 +50,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
 
     if (!id) {
       return NextResponse.json(
-        { error: "Student ID is required." },
+        { error: "Register data ID is required." },
         { status: 400 },
       );
     }
@@ -97,7 +101,7 @@ export async function DELETE(req: Request, { params }: RouteContext) {
 
     if (!id) {
       return NextResponse.json(
-        { error: "Student ID is required." },
+        { error: "Register data ID is required." },
         { status: 400 },
       );
     }
