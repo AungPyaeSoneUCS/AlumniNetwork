@@ -32,6 +32,7 @@ type Experience = {
   endDate?: string;
   isCurrent?: boolean;
   description?: string;
+  experienceYear?: string;
 };
 
 type AlumniUser = {
@@ -68,6 +69,7 @@ const text = {
     salary: "Salary",
     notProvided: "Not provided",
     view: "View",
+    year: "yr",
   },
   mm: {
     jobTitle: "အလုပ်ရာထူး",
@@ -89,6 +91,7 @@ const text = {
     salary: "လစာ",
     notProvided: "မထည့်ရသေးပါ",
     view: "ကြည့်မည်",
+    year: "နှစ်",
   },
 };
 
@@ -213,8 +216,8 @@ export default function JobsPage() {
       <BackgroundDecor />
 
       <section className="ucsh-container relative z-10">
-        <div className="ucsh-card ucsh-animate mb-5 p-4 sm:mb-7 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.2fr_1.2fr_1fr_1fr_auto]">
+        <div className="ucsh-card ucsh-animate mb-4 rounded-2xl p-3 sm:mb-5 sm:p-4">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.2fr_1.2fr_1fr_1fr_auto]">
             <FilterField label={t.jobTitle}>
               <FilterSelect
                 value={position}
@@ -249,7 +252,7 @@ export default function JobsPage() {
                 value={minSalary}
                 onChange={(event) => setMinSalary(event.target.value)}
                 placeholder="1000"
-                className="ucsh-input w-full px-4 text-sm font-bold sm:text-base"
+                className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
               />
             </FilterField>
 
@@ -260,7 +263,7 @@ export default function JobsPage() {
                 value={maxSalary}
                 onChange={(event) => setMaxSalary(event.target.value)}
                 placeholder="50000000000"
-                className="ucsh-input w-full px-4 text-sm font-bold sm:text-base"
+                className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
               />
             </FilterField>
 
@@ -268,7 +271,7 @@ export default function JobsPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="ucsh-btn-outline w-full rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black transition hover:-translate-y-0.5 sm:text-base lg:w-auto"
+                className="ucsh-btn-outline w-full rounded-xl px-4 py-2 text-xs font-black transition hover:-translate-y-0.5 sm:text-sm lg:w-auto"
               >
                 {t.clear}
               </button>
@@ -280,12 +283,12 @@ export default function JobsPage() {
           <EmptyState title={t.loading} />
         ) : filteredJobs.length === 0 ? (
           <EmptyState
-            icon={<Filter size={38} />}
+            icon={<Filter size={32} />}
             title={t.noJobs}
             description={t.noJobsText}
           />
         ) : (
-          <div className="grid gap-4 pb-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-3 pb-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filteredJobs.map((job, index) => (
               <JobCard
                 key={`${job.userId}-${index}`}
@@ -310,7 +313,7 @@ function FilterField({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-xs font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
+      <span className="mb-1.5 block text-[10px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
         {label}
       </span>
       {children}
@@ -333,7 +336,7 @@ function FilterSelect({
     <select
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="ucsh-input w-full text-sm font-bold sm:text-base"
+      className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
     >
       <option value="">{placeholder}</option>
 
@@ -355,65 +358,68 @@ function JobCard({
   index: number;
   t: (typeof text)["en"];
 }) {
+  const experienceLabel = job.experienceYear?.trim()
+    ? ` (${job.experienceYear} ${t.year})`
+    : "";
+
   return (
     <article
-      className="ucsh-card ucsh-animate group overflow-hidden p-0"
-      style={{ animationDelay: `${Math.min(index, 12) * 40}ms` }}
+      className="ucsh-card ucsh-animate group overflow-hidden rounded-2xl p-0"
+      style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}
     >
-      <div className="flex items-center gap-3 border-b border-[var(--ucsh-border)] p-4">
-        
+      <div className="border-b border-[var(--ucsh-border)] p-3">
+        <h2 className="truncate text-base font-black text-[var(--ucsh-text)]">
+          {job.position || t.positionNotProvided}
+        </h2>
 
-        <div className="min-w-0">
-          <h2 className="truncate text-lg font-black text-[var(--ucsh-text)]">
-            {job.position || t.positionNotProvided}
-          </h2>
-
-          <p className="mt-1 flex items-center gap-1 text-xs font-bold text-[var(--ucsh-muted)]">
-            <User size={12} />
-            <span className="truncate">{job.userName}</span>
-          </p>
-        </div>
+        <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[var(--ucsh-muted)]">
+          <User size={11} />
+          <span className="truncate">
+            {job.userName}
+            {experienceLabel}
+          </span>
+        </p>
       </div>
 
-      <div className="p-4">
-        <div className="space-y-2">
+      <div className="p-3">
+        <div className="space-y-1.5">
           <JobInfo
-            icon={<Building size={16} />}
+            icon={<Building size={14} />}
             label={t.company}
             value={job.company || t.notProvided}
           />
 
           <JobInfo
-            icon={<MapPin size={16} />}
+            icon={<MapPin size={14} />}
             label={t.location}
             value={job.location || t.notProvided}
           />
 
           <JobInfo
-            icon={<Briefcase size={16} />}
+            icon={<Briefcase size={14} />}
             label={t.type}
             value={job.employmentType || t.notProvided}
           />
 
           <JobInfo
-            icon={<DollarSign size={16} />}
+            icon={<DollarSign size={14} />}
             label={t.salary}
             value={job.salary || t.notProvided}
           />
         </div>
 
         {job.description && (
-          <p className="mt-3 line-clamp-2 rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-white/60 p-3 text-sm font-bold leading-6 text-slate-600 dark:bg-slate-950/70 dark:text-slate-300">
+          <p className="mt-2 line-clamp-2 rounded-xl border border-[var(--ucsh-border)] bg-white/60 p-2 text-xs font-bold leading-5 text-slate-600 dark:bg-slate-950/70 dark:text-slate-300">
             {job.description}
           </p>
         )}
 
         <Link
           href={`/profile/${job.userId}`}
-          className="ucsh-btn mt-4 w-full px-4 py-3 text-sm"
+          className="ucsh-btn mt-3 w-full rounded-xl px-3 py-2 text-xs"
         >
           {t.view}
-          <ArrowRight size={18} />
+          <ArrowRight size={15} />
         </Link>
       </div>
     </article>
@@ -430,17 +436,17 @@ function JobInfo({
   value: string;
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-white/60 p-3 shadow-sm transition duration-300 group-hover:bg-white dark:bg-slate-950/60 dark:group-hover:bg-slate-900">
+    <div className="flex items-start gap-2 rounded-xl border border-[var(--ucsh-border)] bg-white/60 p-2 shadow-sm transition duration-300 group-hover:bg-white dark:bg-slate-950/60 dark:group-hover:bg-slate-900">
       <span className="mt-0.5 shrink-0 text-[var(--ucsh-primary-dark)]">
         {icon}
       </span>
 
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
+        <p className="text-[9px] font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
           {label}
         </p>
 
-        <p className="mt-1 line-clamp-1 break-words text-sm font-black text-slate-700 dark:text-slate-200">
+        <p className="mt-0.5 line-clamp-1 break-words text-xs font-black text-slate-700 dark:text-slate-200">
           {value}
         </p>
       </div>
@@ -458,19 +464,19 @@ function EmptyState({
   description?: string;
 }) {
   return (
-    <div className="ucsh-card ucsh-animate p-8 text-center sm:p-10">
+    <div className="ucsh-card ucsh-animate rounded-2xl p-6 text-center sm:p-8">
       {icon && (
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[var(--ucsh-radius-lg)] bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-[var(--ucsh-shadow-md)]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-[var(--ucsh-shadow-md)]">
           {icon}
         </div>
       )}
 
-      <h2 className="mt-4 text-xl font-black text-[var(--ucsh-text)] sm:text-2xl">
+      <h2 className="mt-3 text-lg font-black text-[var(--ucsh-text)] sm:text-xl">
         {title}
       </h2>
 
       {description && (
-        <p className="mt-2 text-sm font-bold text-[var(--ucsh-muted)] sm:text-base">
+        <p className="mt-1 text-xs font-bold text-[var(--ucsh-muted)] sm:text-sm">
           {description}
         </p>
       )}
