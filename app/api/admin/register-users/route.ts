@@ -1,11 +1,11 @@
+// file: app/api/admin/register-users/route.ts
+
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import ApprovedStudent from "@/models/ApprovedStudent";
-
-const PREFIX = "CU(Hinthada)";
 
 async function checkAdmin() {
   const session = await auth();
@@ -27,6 +27,42 @@ async function checkAdmin() {
   return { ok: true };
 }
 
+function cleanValue(value: unknown) {
+  return typeof value === "string" ? value.trim() : String(value || "").trim();
+}
+
+function normalizeStudent(row: any) {
+  const name = cleanValue(row.name || row.Name);
+  const fatherName = cleanValue(
+    row.fatherName || row.father_name || row["Father Name"] || row["father name"],
+  );
+  const rollNumber = cleanValue(
+    row.rollNumber || row.roll_number || row["Roll Number"] || row["roll number"],
+  );
+  const nrc = cleanValue(row.nrc || row.NRC);
+
+  return {
+    name,
+    fatherName,
+    rollNumber,
+    nrc,
+  };
+}
+
+function isValidStudent(student: {
+  name: string;
+  fatherName: string;
+  rollNumber: string;
+  nrc: string;
+}) {
+  return (
+    student.name &&
+    student.fatherName &&
+    student.rollNumber &&
+    student.nrc
+  );
+}
+
 export async function GET() {
   try {
     const adminCheck = await checkAdmin();
@@ -34,7 +70,7 @@ export async function GET() {
     if (!adminCheck.ok) {
       return NextResponse.json(
         { error: adminCheck.error },
-        { status: adminCheck.status }
+        { status: adminCheck.status },
       );
     }
 
@@ -43,7 +79,8 @@ export async function GET() {
       .lean();
 
     return NextResponse.json({ students });
-  } catch {
+  } catch (error) {
+    console.error("GET register users failed:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
@@ -55,7 +92,7 @@ export async function POST(req: Request) {
     if (!adminCheck.ok) {
       return NextResponse.json(
         { error: adminCheck.error },
-        { status: adminCheck.status }
+        { status: adminCheck.status },
       );
     }
 
@@ -67,31 +104,34 @@ export async function POST(req: Request) {
 
       let added = 0;
       let skipped = 0;
+      const createdStudents = [];
 
       for (const row of rows) {
-        const number = String(row.number || row.studentNumber || "").trim();
-        const name = String(row.name || "").trim();
+        const student = normalizeStudent(row);
 
-        if (!number || !name) {
+        if (!isValidStudent(student)) {
           skipped++;
           continue;
         }
 
-        const studentId = `${PREFIX} ${number}`;
-
-        const exists = await ApprovedStudent.findOne({ studentId });
+        const exists = await ApprovedStudent.findOne({
+          $or: [{ rollNumber: student.rollNumber }, { nrc: student.nrc }],
+        });
 
         if (exists) {
           skipped++;
           continue;
         }
 
-        await ApprovedStudent.create({
-          prefix: PREFIX,
-          studentId,
-          name,
+        const created = await ApprovedStudent.create({
+          name: student.name,
+          fatherName: student.fatherName,
+          rollNumber: student.rollNumber,
+          nrc: student.nrc,
+          approved: true,
         });
 
+        createdStudents.push(created);
         added++;
       }
 
@@ -100,43 +140,50 @@ export async function POST(req: Request) {
         message: `${added} added, ${skipped} skipped.`,
         added,
         skipped,
+        students: createdStudents,
       });
     }
 
     // Single add
-    const number = String(body.number || "").trim();
-    const name = String(body.name || "").trim();
+    const student = normalizeStudent(body);
 
-    if (!number || !name) {
+    if (!isValidStudent(student)) {
       return NextResponse.json(
-        { error: "Student number and name are required." },
-        { status: 400 }
+        {
+          error: "Name, Father Name, Roll Number and NRC are required.",
+        },
+        { status: 400 },
       );
     }
 
-    const studentId = `${PREFIX} ${number}`;
-
-    const exists = await ApprovedStudent.findOne({ studentId });
+    const exists = await ApprovedStudent.findOne({
+      $or: [{ rollNumber: student.rollNumber }, { nrc: student.nrc }],
+    });
 
     if (exists) {
       return NextResponse.json(
-        { error: "This student ID already exists." },
-        { status: 400 }
+        {
+          error: "This Roll Number or NRC already exists.",
+        },
+        { status: 400 },
       );
     }
 
-    const student = await ApprovedStudent.create({
-      prefix: PREFIX,
-      studentId,
-      name,
+    const createdStudent = await ApprovedStudent.create({
+      name: student.name,
+      fatherName: student.fatherName,
+      rollNumber: student.rollNumber,
+      nrc: student.nrc,
+      approved: true,
     });
 
     return NextResponse.json({
       success: true,
       message: "Register user data added successfully.",
-      student,
+      student: createdStudent,
     });
-  } catch {
+  } catch (error) {
+    console.error("POST register users failed:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
