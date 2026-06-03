@@ -44,9 +44,7 @@ function cleanValue(value: unknown) {
 }
 
 function cleanYear(value: unknown) {
-  const yearText = cleanValue(value);
-  const year = Number(yearText);
-
+  const year = Number(cleanValue(value));
   return Number.isFinite(year) ? year : 0;
 }
 
@@ -100,6 +98,36 @@ function getRequiredError() {
   return "Name, Father Name, Roll Number, NRC and Graduated Year are required.";
 }
 
+function getDuplicateError(error?: any) {
+  const field = Object.keys(error?.keyPattern || {})[0];
+
+  if (field === "nrc") {
+    return "This NRC already exists.";
+  }
+
+  if (field === "rollNumber_graduatedYear") {
+    return "This Roll Number already exists for this Graduated Year.";
+  }
+
+  if (field === "studentId") {
+    return "Old studentId index still exists in MongoDB. Please drop studentId_1 index.";
+  }
+
+  return "Duplicate register data exists.";
+}
+
+async function findExistingStudent(student: NormalizedStudent) {
+  return ApprovedStudent.findOne({
+    $or: [
+      { nrc: student.nrc },
+      {
+        rollNumber: student.rollNumber,
+        graduatedYear: student.graduatedYear,
+      },
+    ],
+  });
+}
+
 export async function GET() {
   try {
     const adminCheck = await checkAdmin();
@@ -112,17 +140,14 @@ export async function GET() {
     }
 
     const students = await ApprovedStudent.find()
-      .sort({ createdAt: -1 })
+      .sort({ graduatedYear: -1, createdAt: -1 })
       .lean();
 
     return NextResponse.json({ students });
   } catch (error) {
     console.error("GET register users failed:", error);
 
-    return NextResponse.json(
-      { error: "Server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
 
@@ -139,15 +164,12 @@ export async function POST(req: Request) {
 
     const body = await req.json();
 
-    // Excel bulk import
     if (Array.isArray(body.students)) {
-      const rows = body.students;
-
       let added = 0;
       let skipped = 0;
       const createdStudents = [];
 
-      for (const row of rows) {
+      for (const row of body.students) {
         const student = normalizeStudent(row);
 
         if (!isValidStudent(student)) {
@@ -155,12 +177,7 @@ export async function POST(req: Request) {
           continue;
         }
 
-        const exists = await ApprovedStudent.findOne({
-          $or: [
-            { rollNumber: student.rollNumber },
-            { nrc: student.nrc },
-          ],
-        });
+        const exists = await findExistingStudent(student);
 
         if (exists) {
           skipped++;
@@ -189,26 +206,23 @@ export async function POST(req: Request) {
       });
     }
 
-    // Single add
     const student = normalizeStudent(body);
 
     if (!isValidStudent(student)) {
-      return NextResponse.json(
-        { error: getRequiredError() },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: getRequiredError() }, { status: 400 });
     }
 
-    const exists = await ApprovedStudent.findOne({
-      $or: [
-        { rollNumber: student.rollNumber },
-        { nrc: student.nrc },
-      ],
-    });
+    const exists = await findExistingStudent(student);
 
     if (exists) {
+      const sameNrc = exists.nrc === student.nrc;
+
       return NextResponse.json(
-        { error: "This Roll Number or NRC already exists." },
+        {
+          error: sameNrc
+            ? "This NRC already exists."
+            : "This Roll Number already exists for this Graduated Year.",
+        },
         { status: 400 },
       );
     }
@@ -232,17 +246,11 @@ export async function POST(req: Request) {
 
     if (error?.code === 11000) {
       return NextResponse.json(
-        {
-          error:
-            "Duplicate data exists. Check Roll Number, NRC, or remove old studentId index from MongoDB.",
-        },
+        { error: getDuplicateError(error) },
         { status: 400 },
       );
     }
 
-    return NextResponse.json(
-      { error: "Server error" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

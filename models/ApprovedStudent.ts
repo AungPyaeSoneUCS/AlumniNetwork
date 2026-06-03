@@ -19,7 +19,6 @@ const ApprovedStudentSchema = new mongoose.Schema(
     rollNumber: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
     },
 
@@ -43,6 +42,11 @@ const ApprovedStudentSchema = new mongoose.Schema(
   {
     timestamps: true,
   },
+);
+
+ApprovedStudentSchema.index(
+  { rollNumber: 1, graduatedYear: 1 },
+  { unique: true },
 );
 
 export default mongoose.models.ApprovedStudent ||
