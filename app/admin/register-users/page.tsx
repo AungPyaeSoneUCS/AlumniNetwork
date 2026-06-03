@@ -9,7 +9,6 @@ import * as XLSX from "xlsx";
 import {
   Check,
   CheckCircle2,
-  Database,
   Download,
   FileSpreadsheet,
   Loader2,
@@ -25,36 +24,53 @@ import AdminSidebar from "@/components/admin/admin-sidebar";
 
 type Student = {
   _id: string;
-  studentId: string;
   name: string;
+  fatherName: string;
+  rollNumber: string;
+  nrc: string;
   createdAt: string;
   approved?: boolean;
 };
 
+type NrcItem = {
+  id: string;
+  name_en: string;
+  name_mm: string;
+  nrc_code: string;
+  city_mm?: string;
+};
+
 type Lang = "en" | "mm";
 
-const PREFIX = "CU(Hinthada)";
 const PAGE_SIZE = 10;
+
+const mmDigits = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
+const enDigits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const text = {
   en: {
     title: "Register Data",
-    subtitle: `Excel import/export support. Student ID prefix is always ${PREFIX}.`,
+    subtitle: "Add approved student register data. Excel import/export supported.",
     exportExample: "Export Example",
     exportData: "Export Data",
     printData: "Print",
     importExcel: "Import Excel",
     addStudent: "Add Student",
     manualAdd: "Manual register data add.",
-    studentNumber: "University Register Number",
     name: "Name",
+    fatherName: "Father Name",
+    rollNumber: "Roll Number",
+    nrc: "NRC",
+    region: "Region",
+    township: "Township",
+    type: "Type",
+    nrcNumber: "Number",
+    cityHint: "Township",
     adding: "Adding...",
     addRegisterData: "Add Register Data",
-    prefixPreview: "Student ID will be saved as",
     approvedData: "Register Data",
-    searchPlaceholder: "Search ID or name...",
+    searchPlaceholder: "Search name, father name, roll number or NRC...",
     noData: "No data found",
-    studentId: "Student ID",
     created: "Created",
     status: "Status",
     approved: "Approved",
@@ -75,25 +91,31 @@ const text = {
     next: "Next",
     showing: "Showing",
     of: "of",
+    required: "Please fill Name, Father Name, Roll Number and NRC.",
   },
   mm: {
     title: "မှတ်ပုံတင်ဒေတာ",
-    subtitle: `Excel import/export ပြုလုပ်နိုင်သည်။ Student ID prefix သည် ${PREFIX} ဖြစ်သည်။`,
+    subtitle: "Approved student register data ထည့်နိုင်သည်။ Excel import/export လုပ်နိုင်သည်။",
     exportExample: "နမူနာ Export",
     exportData: "ဒေတာ Export",
     printData: "Print",
     importExcel: "Excel Import",
     addStudent: "ကျောင်းသား ထည့်ရန်",
     manualAdd: "Register data ကို manually ထည့်နိုင်သည်။",
-    studentNumber: "တက္ကသိုလ်မှတ်ပုံတင်အမှတ်",
     name: "အမည်",
+    fatherName: "အဖအမည်",
+    rollNumber: "Roll Number",
+    nrc: "NRC",
+    region: "ပြည်နယ်/တိုင်း",
+    township: "မြို့နယ်",
+    type: "အမျိုးအစား",
+    nrcNumber: "နံပါတ်",
+    cityHint: "မြို့နယ်ခွဲ",
     adding: "ထည့်နေသည်...",
     addRegisterData: "Register Data ထည့်မည်",
-    prefixPreview: "Student ID ကို ဒီလို သိမ်းပါမည်",
     approvedData: "Register Data",
-    searchPlaceholder: "ID သို့မဟုတ် အမည်ဖြင့် ရှာရန်...",
+    searchPlaceholder: "အမည်၊ အဖအမည်၊ Roll Number သို့မဟုတ် NRC ဖြင့် ရှာရန်...",
     noData: "ဒေတာ မတွေ့ပါ",
-    studentId: "Student ID",
     created: "ဖန်တီးသည့်နေ့",
     status: "အခြေအနေ",
     approved: "အတည်ပြုပြီး",
@@ -114,11 +136,12 @@ const text = {
     next: "နောက်သို့",
     showing: "ပြနေသည်",
     of: "ထဲမှ",
+    required: "Name, Father Name, Roll Number နှင့် NRC အားလုံး ဖြည့်ပါ။",
   },
 };
 
 function cleanText(value: any) {
-  return typeof value === "string" ? value.trim() : "";
+  return typeof value === "string" ? value.trim() : String(value || "").trim();
 }
 
 function formatDate(date: string) {
@@ -133,8 +156,16 @@ function formatDate(date: string) {
   });
 }
 
-function getStudentNumber(studentId: string) {
-  return cleanText(studentId).replace(`${PREFIX} `, "").replace(PREFIX, "").trim();
+function enToMmDigit(value: string) {
+  return value.replace(/[0-9]/g, (digit) => mmDigits[Number(digit)]);
+}
+
+function mmToEnDigit(value: string) {
+  let result = value;
+  mmDigits.forEach((mm, index) => {
+    result = result.replace(new RegExp(mm, "g"), enDigits[index]);
+  });
+  return result;
 }
 
 function escapeHtml(value: any) {
@@ -151,11 +182,13 @@ function exportHtml(students: Student[], t: typeof text.en) {
     .map(
       (student) => `
         <tr>
-          <td>${escapeHtml(student.studentId)}</td>
           <td>${escapeHtml(student.name)}</td>
+          <td>${escapeHtml(student.fatherName)}</td>
+          <td>${escapeHtml(student.rollNumber)}</td>
+          <td>${escapeHtml(student.nrc)}</td>
           <td>${escapeHtml(formatDate(student.createdAt))}</td>
           <td>${escapeHtml(student.approved === false ? t.notApproved : t.approved)}</td>
-        </tr>`
+        </tr>`,
     )
     .join("");
 
@@ -177,8 +210,10 @@ function exportHtml(students: Student[], t: typeof text.en) {
   <table>
     <thead>
       <tr>
-        <th>${escapeHtml(t.studentId)}</th>
         <th>${escapeHtml(t.name)}</th>
+        <th>${escapeHtml(t.fatherName)}</th>
+        <th>${escapeHtml(t.rollNumber)}</th>
+        <th>${escapeHtml(t.nrc)}</th>
         <th>${escapeHtml(t.created)}</th>
         <th>${escapeHtml(t.status)}</th>
       </tr>
@@ -191,6 +226,7 @@ function exportHtml(students: Student[], t: typeof text.en) {
 
 function getPagination(currentPage: number, totalPages: number) {
   const pages: Array<number | "dots"> = [];
+
   if (totalPages <= 7) {
     for (let i = 1; i <= totalPages; i += 1) pages.push(i);
     return pages;
@@ -201,6 +237,7 @@ function getPagination(currentPage: number, totalPages: number) {
 
   const start = Math.max(2, currentPage - 1);
   const end = Math.min(totalPages - 1, currentPage + 1);
+
   for (let i = start; i <= end; i += 1) pages.push(i);
 
   if (currentPage < totalPages - 3) pages.push("dots");
@@ -216,8 +253,16 @@ export default function RegisterUserDataAddPage() {
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const [number, setNumber] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState("AungPyaeSone");
+  const [fatherName, setFatherName] = useState("U Soe Thaung");
+  const [rollNumber, setRollNumber] = useState("5CS-36");
+
+  const [nrcData, setNrcData] = useState<NrcItem[]>([]);
+  const [nrcRegion, setNrcRegion] = useState("7");
+  const [nrcCode, setNrcCode] = useState("မညန");
+  const [nrcType, setNrcType] = useState("(နိုင်)");
+  const [nrcNumber, setNrcNumber] = useState("၁၁၄၀၀၀");
+
   const [students, setStudents] = useState<Student[]>([]);
   const [query, setQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -229,6 +274,38 @@ export default function RegisterUserDataAddPage() {
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  const filteredTownships = useMemo(() => {
+    return nrcData.filter((item) => item.nrc_code === nrcRegion);
+  }, [nrcData, nrcRegion]);
+
+  const selectedTownship = filteredTownships.find((item) => item.name_mm === nrcCode);
+
+  const nrcValue = useMemo(() => {
+    if (!nrcRegion || !nrcCode || !nrcType || !nrcNumber) return "";
+    return `${enToMmDigit(nrcRegion)}/${nrcCode}${nrcType}${nrcNumber}`;
+  }, [nrcRegion, nrcCode, nrcType, nrcNumber]);
+
+  async function loadNrcData() {
+    try {
+      const res = await fetch("/nrc.json", { cache: "force-cache" });
+      const json = await res.json();
+
+      const rows: NrcItem[] = Array.isArray(json?.data) ? json.data : [];
+      setNrcData(rows);
+
+      const defaultTownship = rows.find(
+        (item) => item.nrc_code === "7" && item.name_mm === "မညန",
+      );
+
+      if (defaultTownship) {
+        setNrcRegion("7");
+        setNrcCode(defaultTownship.name_mm);
+      }
+    } catch {
+      setNrcData([]);
+    }
+  }
 
   async function loadStudents() {
     try {
@@ -253,6 +330,7 @@ export default function RegisterUserDataAddPage() {
   }
 
   useEffect(() => {
+    loadNrcData();
     loadStudents();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -262,16 +340,31 @@ export default function RegisterUserDataAddPage() {
 
     if (!keyword) return students;
 
-    return students.filter(
-      (student) =>
-        student.studentId.toLowerCase().includes(keyword) ||
-        student.name.toLowerCase().includes(keyword)
+    return students.filter((student) =>
+      [
+        student.name,
+        student.fatherName,
+        student.rollNumber,
+        student.nrc,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(keyword),
     );
   }, [students, query]);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [query]);
+
+  useEffect(() => {
+    const firstTownship = filteredTownships[0];
+    const exists = filteredTownships.some((item) => item.name_mm === nrcCode);
+
+    if (!exists && firstTownship) {
+      setNrcCode(firstTownship.name_mm);
+    }
+  }, [filteredTownships, nrcCode]);
 
   const totalPages = Math.max(Math.ceil(filteredStudents.length / PAGE_SIZE), 1);
   const safeCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
@@ -281,6 +374,28 @@ export default function RegisterUserDataAddPage() {
   const showingStart = filteredStudents.length === 0 ? 0 : startIndex + 1;
   const showingEnd = Math.min(startIndex + PAGE_SIZE, filteredStudents.length);
 
+  function resetForm() {
+    setName("");
+    setFatherName("");
+    setRollNumber("");
+    setNrcRegion("7");
+    setNrcCode("မညန");
+    setNrcType("(နိုင်)");
+    setNrcNumber("");
+  }
+
+  function validateForm() {
+    return (
+      name.trim() &&
+      fatherName.trim() &&
+      rollNumber.trim() &&
+      nrcRegion &&
+      nrcCode &&
+      nrcType &&
+      nrcNumber.trim().length === 6
+    );
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
@@ -288,11 +403,22 @@ export default function RegisterUserDataAddPage() {
     setMessage("");
     setError("");
 
+    if (!validateForm()) {
+      setError(t.required);
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await fetch("/api/admin/register-users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ number: number.trim(), name: name.trim() }),
+        body: JSON.stringify({
+          name: name.trim(),
+          fatherName: fatherName.trim(),
+          rollNumber: rollNumber.trim(),
+          nrc: nrcValue,
+        }),
       });
 
       const data = await res.json();
@@ -303,8 +429,7 @@ export default function RegisterUserDataAddPage() {
       }
 
       setMessage(data.message || t.added);
-      setNumber("");
-      setName("");
+      resetForm();
       await loadStudents();
     } catch {
       setError(t.networkError);
@@ -371,8 +496,12 @@ export default function RegisterUserDataAddPage() {
 
   function exportTemplate() {
     const rows = [
-      { studentNumber: "2532", name: "AungPyaeSone" },
-      { studentNumber: "2533", name: "Yamin" },
+      {
+        name: "AungPyaeSone",
+        fatherName: "U Soe Thaung",
+        rollNumber: "5CS-36",
+        nrc: "၇/မညန(နိုင်)၁၁၄၀၀၀",
+      },
     ];
 
     const sheet = XLSX.utils.json_to_sheet(rows);
@@ -383,9 +512,10 @@ export default function RegisterUserDataAddPage() {
 
   function exportCurrentData() {
     const rows = filteredStudents.map((student) => ({
-      studentNumber: getStudentNumber(student.studentId),
-      studentId: student.studentId,
       name: student.name,
+      fatherName: student.fatherName,
+      rollNumber: student.rollNumber,
+      nrc: student.nrc,
       approved: student.approved === false ? t.notApproved : t.approved,
       createdAt: student.createdAt,
     }));
@@ -421,17 +551,30 @@ export default function RegisterUserDataAddPage() {
       const sheet = workbook.Sheets[sheetName];
 
       const rows = XLSX.utils.sheet_to_json<{
-        studentNumber?: string | number;
-        number?: string | number;
         name?: string;
+        Name?: string;
+        fatherName?: string;
+        "Father Name"?: string;
+        rollNumber?: string;
+        "Roll Number"?: string;
+        nrc?: string;
+        NRC?: string;
       }>(sheet);
 
       const studentsToImport = rows
         .map((row) => ({
-          number: String(row.studentNumber || row.number || "").trim(),
-          name: String(row.name || "").trim(),
+          name: cleanText(row.name || row.Name),
+          fatherName: cleanText(row.fatherName || row["Father Name"]),
+          rollNumber: cleanText(row.rollNumber || row["Roll Number"]),
+          nrc: cleanText(row.nrc || row.NRC),
         }))
-        .filter((student) => student.number && student.name);
+        .filter(
+          (student) =>
+            student.name &&
+            student.fatherName &&
+            student.rollNumber &&
+            student.nrc,
+        );
 
       const res = await fetch("/api/admin/register-users", {
         method: "POST",
@@ -463,10 +606,12 @@ export default function RegisterUserDataAddPage() {
 
         <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
           <div className="mx-auto max-w-7xl space-y-5">
-            <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+            <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
               <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
                 <div>
-                  <h1 className="text-2xl font-black sm:text-3xl">{t.title}</h1>
+                  <h1 className="text-2xl font-black sm:text-3xl">
+                    {t.title}
+                  </h1>
                   <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
                     {t.subtitle}
                   </p>
@@ -489,12 +634,12 @@ export default function RegisterUserDataAddPage() {
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={importing}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-600 disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#25C9C8] px-4 py-2.5 text-sm font-black text-white shadow-sm transition hover:bg-[#008B8B] disabled:opacity-60"
                   >
                     {importing ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <Loader2 size={16} className="animate-spin" />
                     ) : (
-                      <Upload className="h-5 w-5" />
+                      <Upload size={16} />
                     )}
                     {t.importExcel}
                   </button>
@@ -503,9 +648,9 @@ export default function RegisterUserDataAddPage() {
                     ref={fileRef}
                     type="file"
                     accept=".xlsx,.xls,.csv"
-                    hidden
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
                       if (file) handleImportExcel(file);
                     }}
                   />
@@ -513,230 +658,270 @@ export default function RegisterUserDataAddPage() {
               </div>
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-[420px_1fr]">
+            {(message || error) && (
+              <div
+                className={`rounded-2xl px-4 py-3 text-sm font-bold ${
+                  message
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                    : "bg-red-50 text-red-700 ring-1 ring-red-200"
+                }`}
+              >
+                {message || error}
+              </div>
+            )}
+
+            <div className="grid gap-5 xl:grid-cols-[430px_1fr]">
               <form
                 onSubmit={handleSubmit}
-                className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+                className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
               >
-                <div className="mb-5 flex items-center gap-3">
-                  <div className="rounded-2xl bg-indigo-100 p-3 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
-                    <Plus className="h-6 w-6" />
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-50 text-[#008B8B] ring-1 ring-cyan-100">
+                    <Plus size={20} />
                   </div>
 
                   <div>
-                    <h2 className="text-xl font-black">{t.addStudent}</h2>
-                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                    <h2 className="text-lg font-black">{t.addStudent}</h2>
+                    <p className="text-xs font-semibold text-slate-500">
                       {t.manualAdd}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <Field label={t.studentNumber}>
-                    <input
-                      value={number}
-                      onChange={(e) => setNumber(e.target.value)}
-                      placeholder="2532"
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
-                    />
-                  </Field>
+                <div className="space-y-3">
+                  <Input label={t.name} value={name} onChange={setName} />
+                  <Input
+                    label={t.fatherName}
+                    value={fatherName}
+                    onChange={setFatherName}
+                  />
+                  <Input
+                    label={t.rollNumber}
+                    value={rollNumber}
+                    onChange={setRollNumber}
+                  />
 
-                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm font-black text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-300">
-                    <p className="text-xs uppercase tracking-widest opacity-70">
-                      {t.prefixPreview}
-                    </p>
-                    <p className="mt-1 break-all">
-                      {PREFIX} {number.trim() || "2532"}
-                    </p>
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+                    <Label>{t.nrc}</Label>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <Select value={nrcRegion} onChange={setNrcRegion}>
+                        {Array.from({ length: 14 }, (_, index) => String(index + 1)).map(
+                          (region) => (
+                            <option key={region} value={region}>
+                              {enToMmDigit(region)}
+                            </option>
+                          ),
+                        )}
+                      </Select>
+
+                      <Select value={nrcCode} onChange={setNrcCode}>
+                        {filteredTownships.map((item) => (
+                          <option key={item.id} value={item.name_mm}>
+                            ({item.name_mm})
+                          </option>
+                        ))}
+                      </Select>
+
+                      <Select value={nrcType} onChange={setNrcType}>
+                        <option value="(နိုင်)">(နိုင်)</option>
+                        <option value="(ဧည့်)">(ဧည့်)</option>
+                        <option value="(ပြု)">(ပြု)</option>
+                      </Select>
+
+                      <input
+                        type="text"
+                        maxLength={6}
+                        value={nrcNumber}
+                        placeholder="၁၁၄၀၀၀"
+                        onChange={(event) => {
+                          const value = enToMmDigit(event.target.value).replace(
+                            /[^၀-၉]/g,
+                            "",
+                          );
+                          setNrcNumber(value.slice(0, 6));
+                        }}
+                        className={inputClass()}
+                      />
+                    </div>
+
+                    {selectedTownship?.city_mm && (
+                      <p className="mt-2 text-xs font-bold text-[#008B8B]">
+                        {t.cityHint} - {selectedTownship.city_mm}
+                      </p>
+                    )}
+
+                    <div className="mt-3 rounded-xl bg-white px-3 py-2 text-sm font-black text-emerald-700 ring-1 ring-emerald-100 dark:bg-slate-900">
+                      {nrcValue || t.nrc}
+                    </div>
                   </div>
 
-                  <Field label={t.name}>
-                    <input
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="AungPyaeSone"
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
-                    />
-                  </Field>
-
-                  {message && <Alert type="success" text={message} />}
-                  {error && <Alert type="error" text={error} />}
-
                   <button
-                    disabled={loading || !number.trim() || !name.trim()}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-5 py-4 font-black text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                    type="submit"
+                    disabled={loading}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-sm transition hover:scale-[1.01] disabled:opacity-60"
                   >
                     {loading ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <Loader2 size={17} className="animate-spin" />
                     ) : (
-                      <Plus className="h-5 w-5" />
+                      <Plus size={17} />
                     )}
                     {loading ? t.adding : t.addRegisterData}
                   </button>
                 </div>
               </form>
 
-              <section className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
-                <div className="flex flex-col gap-4 border-b border-slate-200 p-5 dark:border-slate-800 xl:flex-row xl:items-center xl:justify-between">
+              <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+                <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
-                    <h2 className="text-xl font-black">{t.approvedData}</h2>
-                    <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                    <h2 className="text-lg font-black">{t.approvedData}</h2>
+                    <p className="text-xs font-semibold text-slate-500">
                       {t.showing} {showingStart}-{showingEnd} {t.of}{" "}
                       {filteredStudents.length}
                     </p>
                   </div>
 
-                  <div className="relative w-full xl:w-[320px]">
-                    <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <div className="relative">
+                    <Search
+                      size={16}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
                     <input
                       value={query}
-                      onChange={(e) => setQuery(e.target.value)}
+                      onChange={(event) => setQuery(event.target.value)}
                       placeholder={t.searchPlaceholder}
-                      className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 font-bold outline-none transition focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm font-bold outline-none transition focus:border-[#25C9C8] focus:bg-white focus:ring-4 focus:ring-[#25C9C8]/10 sm:w-80"
                     />
                   </div>
                 </div>
 
-                {fetching ? (
-                  <div className="flex h-[350px] items-center justify-center">
-                    <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
-                  </div>
-                ) : filteredStudents.length === 0 ? (
-                  <div className="p-10 text-center">
-                    <Database className="mx-auto h-12 w-12 text-slate-400" />
-                    <h3 className="mt-3 text-lg font-black">{t.noData}</h3>
-                  </div>
-                ) : (
-                  <>
-                    <div className="hidden overflow-x-auto lg:block">
-                      <table className="min-w-[820px] text-left text-sm">
-                        <thead className="bg-slate-50 dark:bg-slate-950">
-                          <tr className="text-xs uppercase tracking-widest text-slate-400">
-                            <TableHead>{t.studentId}</TableHead>
-                            <TableHead>{t.name}</TableHead>
-                            <TableHead>{t.created}</TableHead>
-                            <TableHead>{t.status}</TableHead>
-                            <TableHead>{t.actions}</TableHead>
-                          </tr>
-                        </thead>
+                <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
+                      <thead className="bg-slate-50 dark:bg-slate-950">
+                        <tr>
+                          <Th>{t.name}</Th>
+                          <Th>{t.fatherName}</Th>
+                          <Th>{t.rollNumber}</Th>
+                          <Th>{t.nrc}</Th>
+                          <Th>{t.created}</Th>
+                          <Th>{t.status}</Th>
+                          <Th>{t.actions}</Th>
+                        </tr>
+                      </thead>
 
-                        <tbody>
-                          {paginatedStudents.map((student) => (
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {fetching ? (
+                          <tr>
+                            <td colSpan={7} className="p-8 text-center">
+                              <Loader2 className="mx-auto animate-spin text-[#008B8B]" />
+                            </td>
+                          </tr>
+                        ) : paginatedStudents.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={7}
+                              className="p-8 text-center text-sm font-bold text-slate-500"
+                            >
+                              {t.noData}
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedStudents.map((student) => (
                             <tr
                               key={student._id}
-                              className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                              className="bg-white transition hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-950"
                             >
-                              <td className="px-5 py-4 font-black text-slate-900 dark:text-white">
-                                {student.studentId}
-                              </td>
-                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
-                                {student.name}
-                              </td>
-                              <td className="px-5 py-4 font-semibold text-slate-500 dark:text-slate-400">
-                                {formatDate(student.createdAt)}
-                              </td>
-                              <td className="px-5 py-4">
-                                <StatusBadge
-                                  approved={student.approved !== false}
-                                  approvedText={t.approved}
-                                  notApprovedText={t.notApproved}
-                                />
-                              </td>
-                              <td className="px-5 py-4">
-                                <div className="flex items-center gap-2">
+                              <Td>{student.name}</Td>
+                              <Td>{student.fatherName}</Td>
+                              <Td>{student.rollNumber}</Td>
+                              <Td>{student.nrc}</Td>
+                              <Td>{formatDate(student.createdAt)}</Td>
+                              <Td>
+                                {student.approved === false ? (
+                                  <StatusBadge icon={<XCircle size={14} />} danger>
+                                    {t.notApproved}
+                                  </StatusBadge>
+                                ) : (
+                                  <StatusBadge icon={<CheckCircle2 size={14} />}>
+                                    {t.approved}
+                                  </StatusBadge>
+                                )}
+                              </Td>
+                              <Td>
+                                <div className="flex gap-2">
                                   {student.approved === false && (
-                                    <ActionSmallButton
-                                      color="green"
-                                      disabled={actionId === student._id}
+                                    <IconButton
+                                      title={t.approve}
                                       onClick={() => approveStudent(student._id)}
+                                      disabled={actionId === student._id}
                                     >
-                                      <Check className="h-4 w-4" />
-                                      {t.approve}
-                                    </ActionSmallButton>
+                                      <Check size={15} />
+                                    </IconButton>
                                   )}
 
-                                  <ActionSmallButton
-                                    color="red"
-                                    disabled={actionId === student._id}
+                                  <IconButton
+                                    title={t.delete}
                                     onClick={() => deleteStudent(student._id)}
+                                    disabled={actionId === student._id}
+                                    danger
                                   >
-                                    <Trash2 className="h-4 w-4" />
-                                    {t.delete}
-                                  </ActionSmallButton>
+                                    <Trash2 size={15} />
+                                  </IconButton>
                                 </div>
-                              </td>
+                              </Td>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
 
-                    <div className="grid gap-3 p-4 lg:hidden">
-                      {paginatedStudents.map((student) => (
-                        <article
-                          key={`mobile-${student._id}`}
-                          className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"
+                <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+                  <p className="text-xs font-bold text-slate-500">
+                    {t.showing} {showingStart}-{showingEnd} {t.of}{" "}
+                    {filteredStudents.length}
+                  </p>
+
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    <PageButton
+                      disabled={safeCurrentPage <= 1}
+                      onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
+                    >
+                      {t.previous}
+                    </PageButton>
+
+                    {pageNumbers.map((page, index) =>
+                      page === "dots" ? (
+                        <span
+                          key={`dots-${index}`}
+                          className="px-2 text-sm font-black text-slate-400"
                         >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="break-all text-sm font-black text-slate-950 dark:text-white">
-                                {student.studentId}
-                              </p>
-                              <p className="mt-1 text-sm font-bold text-slate-500 dark:text-slate-400">
-                                {student.name}
-                              </p>
-                            </div>
-
-                            <StatusBadge
-                              approved={student.approved !== false}
-                              approvedText={t.approved}
-                              notApprovedText={t.notApproved}
-                            />
-                          </div>
-
-                          <p className="mt-3 text-xs font-bold text-slate-400">
-                            {t.created}: {formatDate(student.createdAt)}
-                          </p>
-
-                          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                            {student.approved === false && (
-                              <ActionSmallButton
-                                color="green"
-                                disabled={actionId === student._id}
-                                onClick={() => approveStudent(student._id)}
-                              >
-                                <Check className="h-4 w-4" />
-                                {t.approve}
-                              </ActionSmallButton>
-                            )}
-
-                            <ActionSmallButton
-                              color="red"
-                              disabled={actionId === student._id}
-                              onClick={() => deleteStudent(student._id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              {t.delete}
-                            </ActionSmallButton>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-
-                    {totalPages > 1 && (
-                      <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-                        <Pagination
-                          currentPage={safeCurrentPage}
-                          totalPages={totalPages}
-                          pageNumbers={pageNumbers}
-                          setCurrentPage={setCurrentPage}
-                          t={t}
-                        />
-                      </div>
+                          ...
+                        </span>
+                      ) : (
+                        <PageButton
+                          key={page}
+                          active={page === safeCurrentPage}
+                          onClick={() => setCurrentPage(page)}
+                        >
+                          {page}
+                        </PageButton>
+                      ),
                     )}
-                  </>
-                )}
-              </section>
+
+                    <PageButton
+                      disabled={safeCurrentPage >= totalPages}
+                      onClick={() =>
+                        setCurrentPage((page) => Math.min(page + 1, totalPages))
+                      }
+                    >
+                      {t.next}
+                    </PageButton>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -745,181 +930,169 @@ export default function RegisterUserDataAddPage() {
   );
 }
 
-function ActionButton({
-  onClick,
-  icon,
-  children,
-}: {
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
+function Label({ children }: { children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white transition hover:bg-indigo-700 [&_svg]:h-5 [&_svg]:w-5"
-    >
-      {icon}
+    <label className="mb-1.5 block text-xs font-black uppercase tracking-wider text-slate-500">
       {children}
-    </button>
+    </label>
   );
 }
 
-function ActionSmallButton({
-  children,
-  onClick,
-  disabled,
-  color,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  color: "red" | "green";
-}) {
-  const className =
-    color === "red"
-      ? "bg-red-500 hover:bg-red-600"
-      : "bg-emerald-500 hover:bg-emerald-600";
-
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black text-white transition disabled:opacity-60 ${className}`}
-    >
-      {children}
-    </button>
-  );
+function inputClass(extra = "") {
+  return `w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#25C9C8] focus:ring-4 focus:ring-[#25C9C8]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white ${extra}`;
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Input({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
   return (
     <div>
-      <label className="mb-2 block text-sm font-black text-slate-700 dark:text-slate-200">
-        {label}
-      </label>
-      {children}
+      <Label>{label}</Label>
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={inputClass()}
+      />
     </div>
   );
 }
 
-function Alert({ type, text }: { type: "success" | "error"; text: string }) {
-  const success = type === "success";
-
+function Select({
+  value,
+  onChange,
+  children,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
   return (
-    <div
-      className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold ${
-        success
-          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-          : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
-      }`}
+    <select
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={inputClass()}
     >
-      {success ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
-      {text}
-    </div>
+      {children}
+    </select>
   );
 }
 
-function TableHead({ children }: { children: React.ReactNode }) {
-  return <th className="px-5 py-4 font-black">{children}</th>;
+function ActionButton({
+  children,
+  icon,
+  onClick,
+}: {
+  children: React.ReactNode;
+  icon: React.ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+    >
+      <span className="[&>svg]:h-4 [&>svg]:w-4">{icon}</span>
+      {children}
+    </button>
+  );
+}
+
+function Th({ children }: { children: React.ReactNode }) {
+  return (
+    <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-slate-500">
+      {children}
+    </th>
+  );
+}
+
+function Td({ children }: { children: React.ReactNode }) {
+  return (
+    <td className="whitespace-nowrap px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+      {children}
+    </td>
+  );
 }
 
 function StatusBadge({
-  approved,
-  approvedText,
-  notApprovedText,
+  children,
+  icon,
+  danger = false,
 }: {
-  approved: boolean;
-  approvedText: string;
-  notApprovedText: string;
+  children: React.ReactNode;
+  icon: React.ReactNode;
+  danger?: boolean;
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-black ${
-        approved
-          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-          : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-black ${
+        danger
+          ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
+          : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
       }`}
     >
-      <CheckCircle2 className="h-4 w-4" />
-      {approved ? approvedText : notApprovedText}
+      {icon}
+      {children}
     </span>
   );
 }
 
-function Pagination({
-  currentPage,
-  totalPages,
-  pageNumbers,
-  setCurrentPage,
-  t,
-}: {
-  currentPage: number;
-  totalPages: number;
-  pageNumbers: Array<number | "dots">;
-  setCurrentPage: (page: number) => void;
-  t: typeof text.en;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <PageButton
-        disabled={currentPage === 1}
-        onClick={() => setCurrentPage(Math.max(currentPage - 1, 1))}
-      >
-        {t.previous}
-      </PageButton>
-
-      {pageNumbers.map((pageNumber, index) =>
-        pageNumber === "dots" ? (
-          <span
-            key={`dots-${index}`}
-            className="flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black text-slate-400"
-          >
-            ...
-          </span>
-        ) : (
-          <PageButton
-            key={pageNumber}
-            active={pageNumber === currentPage}
-            onClick={() => setCurrentPage(pageNumber)}
-          >
-            {pageNumber}
-          </PageButton>
-        )
-      )}
-
-      <PageButton
-        disabled={currentPage === totalPages}
-        onClick={() => setCurrentPage(Math.min(currentPage + 1, totalPages))}
-      >
-        {t.next}
-      </PageButton>
-    </div>
-  );
-}
-
-function PageButton({
-  active,
-  disabled,
-  onClick,
+function IconButton({
   children,
+  title,
+  onClick,
+  disabled,
+  danger = false,
 }: {
-  active?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
   children: React.ReactNode;
+  title: string;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
 }) {
   return (
     <button
       type="button"
-      disabled={disabled}
+      title={title}
       onClick={onClick}
-      className={`flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${
+      disabled={disabled}
+      className={`flex h-9 w-9 items-center justify-center rounded-xl text-sm font-black transition disabled:opacity-50 ${
+        danger
+          ? "bg-red-50 text-red-600 hover:bg-red-100"
+          : "bg-cyan-50 text-[#008B8B] hover:bg-cyan-100"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function PageButton({
+  children,
+  onClick,
+  active = false,
+  disabled = false,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  active?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`min-w-9 rounded-xl px-3 py-2 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-40 ${
         active
-          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
-          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+          ? "bg-[#008B8B] text-white"
+          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
       }`}
     >
       {children}
