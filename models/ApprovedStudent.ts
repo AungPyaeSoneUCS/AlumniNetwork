@@ -4,22 +4,29 @@ import mongoose from "mongoose";
 
 const ApprovedStudentSchema = new mongoose.Schema(
   {
-    studentId: {
-      type: String,
-      required: true,
-      unique: true,
-      trim: true,
-    },
-
     name: {
       type: String,
       required: true,
       trim: true,
     },
 
-    prefix: {
+    fatherName: {
       type: String,
-      default: "CU(Hinthada)",
+      required: true,
+      trim: true,
+    },
+
+    rollNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+
+    nrc: {
+      type: String,
+      required: true,
+      unique: true,
       trim: true,
     },
 
@@ -30,7 +37,7 @@ const ApprovedStudentSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 export default mongoose.models.ApprovedStudent ||
