@@ -124,12 +124,12 @@ export default function ContactPage() {
   const mapSrc = useMemo(() => satelliteMapUrl(contact.mapUrl), [contact.mapUrl]);
 
   return (
-    <main className="mm flex h-full items-center overflow-hidden px-3 py-3 text-[var(--ucsh-text)] sm:px-4">
+    <main className="mm relative flex min-h-[calc(100vh-160px)] items-center overflow-hidden px-3 py-4 text-[var(--ucsh-text)] sm:px-4 lg:py-6">
       <BackgroundDecor />
 
-      <section className="relative z-10 mx-auto grid w-full max-w-6xl gap-4 lg:grid-cols-2">
-        <div className="ucsh-card ucsh-animate p-3 sm:p-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+      <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-4 lg:h-[70vh] lg:grid-cols-2">
+        <div className="ucsh-card ucsh-animate flex h-full flex-col p-3 sm:p-4">
+          <div className="grid flex-1 gap-3 sm:grid-cols-2">
             <InfoCard
               icon={<Mail size={16} />}
               label={t.email}
@@ -158,7 +158,7 @@ export default function ContactPage() {
             />
           </div>
 
-          <div className="mt-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 shadow-sm backdrop-blur dark:bg-slate-950/70">
+          <div className="mt-3 shrink-0 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 shadow-sm backdrop-blur dark:bg-slate-950/70">
             <div className="flex items-start gap-3">
               <IconBox size="sm">
                 <Phone size={15} />
@@ -183,8 +183,8 @@ export default function ContactPage() {
           </div>
         </div>
 
-        <aside className="ucsh-card ucsh-animate p-3 sm:p-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
+        <aside className="ucsh-card ucsh-animate flex h-full flex-col p-3 sm:p-4">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
             <div>
               <LabelText>{t.satelliteView}</LabelText>
               <h2 className="mt-1 text-lg font-black text-[var(--ucsh-text)]">
@@ -197,15 +197,15 @@ export default function ContactPage() {
             </span>
           </div>
 
-          <div className="overflow-hidden rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-slate-100 shadow-sm dark:bg-slate-950">
+          <div className="min-h-[240px] flex-1 overflow-hidden rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-slate-100 shadow-sm dark:bg-slate-950">
             <iframe
               src={mapSrc}
               width="100%"
-              height="220"
+              height="100%"
               loading="lazy"
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-[200px] w-full border-0 sm:h-[220px]"
+              className="h-full min-h-[240px] w-full border-0"
             />
           </div>
 
@@ -213,7 +213,7 @@ export default function ContactPage() {
             href={directGoogleMapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="ucsh-btn mt-3 w-full px-4 py-2.5 text-xs"
+            className="ucsh-btn mt-3 shrink-0 w-full px-4 py-2.5 text-xs"
           >
             {t.openMap}
             <ExternalLink size={15} />
@@ -262,7 +262,7 @@ function InfoCard({
   href?: string;
 }) {
   const card = (
-    <div className="group flex h-full items-start gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900">
+    <div className="group flex h-full min-h-[105px] items-start gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900">
       <IconBox>{icon}</IconBox>
 
       <div className="min-w-0">
