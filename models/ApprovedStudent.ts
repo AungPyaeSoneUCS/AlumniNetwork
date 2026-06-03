@@ -32,6 +32,8 @@ const ApprovedStudentSchema = new mongoose.Schema(
     graduatedYear: {
       type: Number,
       required: true,
+      min: 1900,
+      max: 2100,
     },
 
     approved: {
@@ -49,5 +51,9 @@ ApprovedStudentSchema.index(
   { unique: true },
 );
 
-export default mongoose.models.ApprovedStudent ||
-  mongoose.model("ApprovedStudent", ApprovedStudentSchema);
+// Force Next.js dev server to use updated schema
+if (mongoose.models.ApprovedStudent) {
+  delete mongoose.models.ApprovedStudent;
+}
+
+export default mongoose.model("ApprovedStudent", ApprovedStudentSchema);
