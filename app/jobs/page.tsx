@@ -49,38 +49,42 @@ type JobItem = Experience & {
 
 const text = {
   en: {
-    searchPlaceholder: "Search company, position, type, location...",
-    allTypes: "All Types",
+    jobTitle: "Job Title",
+    allJobTitles: "All Job Titles",
+    jobType: "Job Type",
+    allJobTypes: "All Job Types",
+    location: "Location",
     allLocations: "All Locations",
-    allSalaries: "All Salaries",
+    minSalary: "Min Salary",
+    maxSalary: "Max Salary",
     clear: "Clear",
     loading: "Loading jobs...",
     noJobs: "No jobs found",
-    noJobsText: "Try another search or filter.",
+    noJobsText: "Try another filter.",
     unknownAlumni: "Unknown Alumni",
     positionNotProvided: "Position not provided",
-    postedBy: "Posted by",
     company: "Company",
-    location: "Location",
     type: "Type",
     salary: "Salary",
     notProvided: "Not provided",
     view: "View",
   },
   mm: {
-    searchPlaceholder: "ကုမ္ပဏီ၊ ရာထူး၊ အမျိုးအစား၊ တည်နေရာဖြင့် ရှာမည်...",
-    allTypes: "အမျိုးအစား အားလုံး",
+    jobTitle: "အလုပ်ရာထူး",
+    allJobTitles: "အလုပ်ရာထူး အားလုံး",
+    jobType: "အလုပ်အမျိုးအစား",
+    allJobTypes: "အလုပ်အမျိုးအစား အားလုံး",
+    location: "တည်နေရာ",
     allLocations: "တည်နေရာ အားလုံး",
-    allSalaries: "လစာ အားလုံး",
+    minSalary: "အနည်းဆုံး လစာ",
+    maxSalary: "အများဆုံး လစာ",
     clear: "ရှင်းမည်",
     loading: "အလုပ်အကိုင်များ ဖွင့်နေသည်...",
     noJobs: "အလုပ်အကိုင် မတွေ့ပါ",
-    noJobsText: "အခြားရှာဖွေမှု သို့မဟုတ် Filter ဖြင့် ထပ်စမ်းပါ။",
+    noJobsText: "အခြား Filter ဖြင့် ထပ်စမ်းပါ။",
     unknownAlumni: "အမည်မသိ ကျောင်းသားဟောင်း",
     positionNotProvided: "ရာထူး မထည့်ရသေးပါ",
-    postedBy: "တင်ထားသူ",
     company: "ကုမ္ပဏီ",
-    location: "တည်နေရာ",
     type: "အမျိုးအစား",
     salary: "လစာ",
     notProvided: "မထည့်ရသေးပါ",
@@ -95,24 +99,12 @@ export default function JobsPage() {
 
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showFilters, setShowFilters] = useState(false);
 
-  const [search, setSearch] = useState("");
+  const [position, setPosition] = useState("");
   const [employmentType, setEmploymentType] = useState("");
   const [location, setLocation] = useState("");
-  const [salary, setSalary] = useState("");
-
-  useEffect(() => {
-    function handleSearchToggle() {
-      setShowFilters((value) => !value);
-    }
-
-    window.addEventListener("alumni-search-toggle", handleSearchToggle);
-
-    return () => {
-      window.removeEventListener("alumni-search-toggle", handleSearchToggle);
-    };
-  }, []);
+  const [minSalary, setMinSalary] = useState("");
+  const [maxSalary, setMaxSalary] = useState("");
 
   useEffect(() => {
     async function loadJobs() {
@@ -164,6 +156,10 @@ export default function JobsPage() {
     loadJobs();
   }, [t.unknownAlumni]);
 
+  const positions = useMemo(() => {
+    return getUniqueValues(jobs.map((job) => job.position));
+  }, [jobs]);
+
   const employmentTypes = useMemo(() => {
     return getUniqueValues(jobs.map((job) => job.employmentType));
   }, [jobs]);
@@ -172,42 +168,44 @@ export default function JobsPage() {
     return getUniqueValues(jobs.map((job) => job.location));
   }, [jobs]);
 
-  const salaries = useMemo(() => {
-    return getUniqueValues(jobs.map((job) => job.salary));
-  }, [jobs]);
-
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
-      const q = search.toLowerCase().trim();
+      const jobSalary = getSalaryNumber(job.salary);
+      const min = minSalary ? Number(minSalary) : null;
+      const max = maxSalary ? Number(maxSalary) : null;
 
-      const searchableText = [
-        job.company,
-        job.position,
-        job.employmentType,
-        job.location,
-        job.salary,
-        job.description,
-        job.userName,
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      const matchSearch = q ? searchableText.includes(q) : true;
+      const matchPosition = position ? job.position === position : true;
       const matchType = employmentType
         ? job.employmentType === employmentType
         : true;
       const matchLocation = location ? job.location === location : true;
-      const matchSalary = salary ? job.salary === salary : true;
 
-      return matchSearch && matchType && matchLocation && matchSalary;
+      const matchMinSalary =
+        min !== null && !Number.isNaN(min)
+          ? jobSalary !== null && jobSalary >= min
+          : true;
+
+      const matchMaxSalary =
+        max !== null && !Number.isNaN(max)
+          ? jobSalary !== null && jobSalary <= max
+          : true;
+
+      return (
+        matchPosition &&
+        matchType &&
+        matchLocation &&
+        matchMinSalary &&
+        matchMaxSalary
+      );
     });
-  }, [jobs, search, employmentType, location, salary]);
+  }, [jobs, position, employmentType, location, minSalary, maxSalary]);
 
   function clearFilters() {
-    setSearch("");
+    setPosition("");
     setEmploymentType("");
     setLocation("");
-    setSalary("");
+    setMinSalary("");
+    setMaxSalary("");
   }
 
   return (
@@ -215,47 +213,68 @@ export default function JobsPage() {
       <BackgroundDecor />
 
       <section className="ucsh-container relative z-10">
-        {showFilters && (
-          <div className="ucsh-card ucsh-animate mb-5 p-4 sm:mb-7 sm:p-5">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t.searchPlaceholder}
-                className="ucsh-input px-4 text-sm font-bold sm:col-span-2 sm:text-base lg:col-span-1"
+        <div className="ucsh-card ucsh-animate mb-5 p-4 sm:mb-7 sm:p-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.2fr_1.2fr_1fr_1fr_auto]">
+            <FilterField label={t.jobTitle}>
+              <FilterSelect
+                value={position}
+                onChange={setPosition}
+                options={positions}
+                placeholder={t.allJobTitles}
               />
+            </FilterField>
 
+            <FilterField label={t.jobType}>
               <FilterSelect
                 value={employmentType}
                 onChange={setEmploymentType}
                 options={employmentTypes}
-                placeholder={t.allTypes}
+                placeholder={t.allJobTypes}
               />
+            </FilterField>
 
+            <FilterField label={t.location}>
               <FilterSelect
                 value={location}
                 onChange={setLocation}
                 options={locations}
                 placeholder={t.allLocations}
               />
+            </FilterField>
 
-              <FilterSelect
-                value={salary}
-                onChange={setSalary}
-                options={salaries}
-                placeholder={t.allSalaries}
+            <FilterField label={t.minSalary}>
+              <input
+                type="number"
+                min="0"
+                value={minSalary}
+                onChange={(event) => setMinSalary(event.target.value)}
+                placeholder="1000"
+                className="ucsh-input w-full px-4 text-sm font-bold sm:text-base"
               />
+            </FilterField>
 
+            <FilterField label={t.maxSalary}>
+              <input
+                type="number"
+                min="0"
+                value={maxSalary}
+                onChange={(event) => setMaxSalary(event.target.value)}
+                placeholder="50000000000"
+                className="ucsh-input w-full px-4 text-sm font-bold sm:text-base"
+              />
+            </FilterField>
+
+            <div className="flex items-end">
               <button
                 type="button"
                 onClick={clearFilters}
-                className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black transition hover:-translate-y-0.5 sm:text-base"
+                className="ucsh-btn-outline w-full rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black transition hover:-translate-y-0.5 sm:text-base lg:w-auto"
               >
                 {t.clear}
               </button>
             </div>
           </div>
-        )}
+        </div>
 
         {loading ? (
           <EmptyState title={t.loading} />
@@ -282,6 +301,23 @@ export default function JobsPage() {
   );
 }
 
+function FilterField({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-xs font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
+        {label}
+      </span>
+      {children}
+    </label>
+  );
+}
+
 function FilterSelect({
   value,
   onChange,
@@ -297,7 +333,7 @@ function FilterSelect({
     <select
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="ucsh-input text-sm font-bold sm:text-base"
+      className="ucsh-input w-full text-sm font-bold sm:text-base"
     >
       <option value="">{placeholder}</option>
 
@@ -452,6 +488,16 @@ function getUniqueValues(values: Array<string | undefined>) {
         .filter((value): value is string => Boolean(value)),
     ),
   ].sort((a, b) => a.localeCompare(b));
+}
+
+function getSalaryNumber(value?: string) {
+  if (!value) return null;
+
+  const numbers = value.match(/\d+/g);
+
+  if (!numbers) return null;
+
+  return Number(numbers.join(""));
 }
 
 function BackgroundDecor() {
