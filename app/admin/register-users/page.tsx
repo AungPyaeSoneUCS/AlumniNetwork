@@ -46,7 +46,6 @@ type Lang = "en" | "mm";
 const PAGE_SIZE = 10;
 
 const mmDigits = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
-const enDigits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 const text = {
   en: {
@@ -61,16 +60,14 @@ const text = {
     name: "Name",
     fatherName: "Father Name",
     rollNumber: "Roll Number",
+    graduatedYear: "Graduated Year",
     nrc: "NRC",
-    region: "Region",
-    township: "Township",
-    type: "Type",
-    nrcNumber: "Number",
     cityHint: "Township",
     adding: "Adding...",
     addRegisterData: "Add Register Data",
     approvedData: "Register Data",
-    searchPlaceholder: "Search name, father name, roll number or NRC...",
+    searchPlaceholder:
+      "Search name, father name, roll number, NRC or graduated year...",
     noData: "No data found",
     created: "Created",
     status: "Status",
@@ -92,7 +89,10 @@ const text = {
     next: "Next",
     showing: "Showing",
     of: "of",
-    required: "Please fill Name, Father Name, Roll Number and NRC.",
+    required:
+      "Please fill Name, Father Name, Roll Number, Graduated Year and NRC.",
+    nrcJsonNotFound: "nrc.json not found. Put nrc.json inside public folder.",
+    cannotLoadNrc: "Cannot load nrc.json.",
   },
   mm: {
     title: "မှတ်ပုံတင်ဒေတာ",
@@ -106,16 +106,14 @@ const text = {
     name: "အမည်",
     fatherName: "အဖအမည်",
     rollNumber: "Roll Number",
+    graduatedYear: "ဘွဲ့ရနှစ်",
     nrc: "NRC",
-    region: "ပြည်နယ်/တိုင်း",
-    township: "မြို့နယ်",
-    type: "အမျိုးအစား",
-    nrcNumber: "နံပါတ်",
     cityHint: "မြို့နယ်ခွဲ",
     adding: "ထည့်နေသည်...",
     addRegisterData: "Register Data ထည့်မည်",
     approvedData: "Register Data",
-    searchPlaceholder: "အမည်၊ အဖအမည်၊ Roll Number သို့မဟုတ် NRC ဖြင့် ရှာရန်...",
+    searchPlaceholder:
+      "အမည်၊ အဖအမည်၊ Roll Number၊ NRC သို့မဟုတ် ဘွဲ့ရနှစ် ဖြင့် ရှာရန်...",
     noData: "ဒေတာ မတွေ့ပါ",
     created: "ဖန်တီးသည့်နေ့",
     status: "အခြေအနေ",
@@ -137,16 +135,20 @@ const text = {
     next: "နောက်သို့",
     showing: "ပြနေသည်",
     of: "ထဲမှ",
-    required: "Name, Father Name, Roll Number နှင့် NRC အားလုံး ဖြည့်ပါ။",
+    required:
+      "Name, Father Name, Roll Number, Graduated Year နှင့် NRC အားလုံး ဖြည့်ပါ။",
+    nrcJsonNotFound: "nrc.json မတွေ့ပါ။ public folder ထဲထည့်ပါ။",
+    cannotLoadNrc: "nrc.json load မရပါ။",
   },
 };
 
-function cleanText(value: any) {
+function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : String(value || "").trim();
 }
 
 function formatDate(date: string) {
   if (!date) return "N/A";
+
   const parsed = new Date(date);
   if (Number.isNaN(parsed.getTime())) return "N/A";
 
@@ -161,21 +163,26 @@ function enToMmDigit(value: string) {
   return value.replace(/[0-9]/g, (digit) => mmDigits[Number(digit)]);
 }
 
-function mmToEnDigit(value: string) {
-  let result = value;
-  mmDigits.forEach((mm, index) => {
-    result = result.replace(new RegExp(mm, "g"), enDigits[index]);
-  });
-  return result;
-}
-
-function escapeHtml(value: any) {
+function escapeHtml(value: unknown) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/\"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function normalizeNrcRow(item: any): NrcItem {
+  const rawName = String(item.name_mm || "").trim();
+  const match = rawName.match(/\((.*?)\)\s*(.*)/);
+
+  return {
+    id: String(item.id || crypto.randomUUID()),
+    name_en: String(item.name_en || ""),
+    name_mm: match ? match[1] : rawName,
+    nrc_code: String(item.nrc_code || ""),
+    city_mm: String(item.city_mm || (match ? match[2] : "")),
+  };
 }
 
 function exportHtml(students: Student[], t: typeof text.en) {
@@ -186,6 +193,7 @@ function exportHtml(students: Student[], t: typeof text.en) {
           <td>${escapeHtml(student.name)}</td>
           <td>${escapeHtml(student.fatherName)}</td>
           <td>${escapeHtml(student.rollNumber)}</td>
+          <td>${escapeHtml(student.graduatedYear)}</td>
           <td>${escapeHtml(student.nrc)}</td>
           <td>${escapeHtml(formatDate(student.createdAt))}</td>
           <td>${escapeHtml(student.approved === false ? t.notApproved : t.approved)}</td>
@@ -214,6 +222,7 @@ function exportHtml(students: Student[], t: typeof text.en) {
         <th>${escapeHtml(t.name)}</th>
         <th>${escapeHtml(t.fatherName)}</th>
         <th>${escapeHtml(t.rollNumber)}</th>
+        <th>${escapeHtml(t.graduatedYear)}</th>
         <th>${escapeHtml(t.nrc)}</th>
         <th>${escapeHtml(t.created)}</th>
         <th>${escapeHtml(t.status)}</th>
@@ -257,6 +266,7 @@ export default function RegisterUserDataAddPage() {
   const [name, setName] = useState("AungPyaeSone");
   const [fatherName, setFatherName] = useState("U Soe Thaung");
   const [rollNumber, setRollNumber] = useState("5CS-36");
+  const [graduatedYear, setGraduatedYear] = useState("2025");
 
   const [nrcData, setNrcData] = useState<NrcItem[]>([]);
   const [nrcRegion, setNrcRegion] = useState("7");
@@ -280,7 +290,9 @@ export default function RegisterUserDataAddPage() {
     return nrcData.filter((item) => item.nrc_code === nrcRegion);
   }, [nrcData, nrcRegion]);
 
-  const selectedTownship = filteredTownships.find((item) => item.name_mm === nrcCode);
+  const selectedTownship = filteredTownships.find(
+    (item) => item.name_mm === nrcCode,
+  );
 
   const nrcValue = useMemo(() => {
     if (!nrcRegion || !nrcCode || !nrcType || !nrcNumber) return "";
@@ -290,9 +302,19 @@ export default function RegisterUserDataAddPage() {
   async function loadNrcData() {
     try {
       const res = await fetch("/nrc.json", { cache: "force-cache" });
+
+      if (!res.ok) {
+        setError(t.nrcJsonNotFound);
+        setNrcData([]);
+        return;
+      }
+
       const json = await res.json();
 
-      const rows: NrcItem[] = Array.isArray(json?.data) ? json.data : [];
+      const rows: NrcItem[] = Array.isArray(json?.data)
+        ? json.data.map(normalizeNrcRow).filter((item: NrcItem) => item.name_mm)
+        : [];
+
       setNrcData(rows);
 
       const defaultTownship = rows.find(
@@ -302,8 +324,12 @@ export default function RegisterUserDataAddPage() {
       if (defaultTownship) {
         setNrcRegion("7");
         setNrcCode(defaultTownship.name_mm);
+      } else if (rows[0]) {
+        setNrcRegion(rows[0].nrc_code);
+        setNrcCode(rows[0].name_mm);
       }
     } catch {
+      setError(t.cannotLoadNrc);
       setNrcData([]);
     }
   }
@@ -347,6 +373,7 @@ export default function RegisterUserDataAddPage() {
         student.fatherName,
         student.rollNumber,
         student.nrc,
+        student.graduatedYear,
       ]
         .join(" ")
         .toLowerCase()
@@ -370,7 +397,10 @@ export default function RegisterUserDataAddPage() {
   const totalPages = Math.max(Math.ceil(filteredStudents.length / PAGE_SIZE), 1);
   const safeCurrentPage = Math.min(Math.max(currentPage, 1), totalPages);
   const startIndex = (safeCurrentPage - 1) * PAGE_SIZE;
-  const paginatedStudents = filteredStudents.slice(startIndex, startIndex + PAGE_SIZE);
+  const paginatedStudents = filteredStudents.slice(
+    startIndex,
+    startIndex + PAGE_SIZE,
+  );
   const pageNumbers = getPagination(safeCurrentPage, totalPages);
   const showingStart = filteredStudents.length === 0 ? 0 : startIndex + 1;
   const showingEnd = Math.min(startIndex + PAGE_SIZE, filteredStudents.length);
@@ -379,6 +409,7 @@ export default function RegisterUserDataAddPage() {
     setName("");
     setFatherName("");
     setRollNumber("");
+    setGraduatedYear("");
     setNrcRegion("7");
     setNrcCode("မညန");
     setNrcType("(နိုင်)");
@@ -386,10 +417,16 @@ export default function RegisterUserDataAddPage() {
   }
 
   function validateForm() {
+    const year = Number(graduatedYear);
+
     return (
       name.trim() &&
       fatherName.trim() &&
       rollNumber.trim() &&
+      graduatedYear.trim() &&
+      !Number.isNaN(year) &&
+      year >= 1900 &&
+      year <= 2100 &&
       nrcRegion &&
       nrcCode &&
       nrcType &&
@@ -418,6 +455,7 @@ export default function RegisterUserDataAddPage() {
           name: name.trim(),
           fatherName: fatherName.trim(),
           rollNumber: rollNumber.trim(),
+          graduatedYear: Number(graduatedYear),
           nrc: nrcValue,
         }),
       });
@@ -501,6 +539,7 @@ export default function RegisterUserDataAddPage() {
         name: "AungPyaeSone",
         fatherName: "U Soe Thaung",
         rollNumber: "5CS-36",
+        graduatedYear: 2026,
         nrc: "၇/မညန(နိုင်)၁၁၄၀၀၀",
       },
     ];
@@ -516,6 +555,7 @@ export default function RegisterUserDataAddPage() {
       name: student.name,
       fatherName: student.fatherName,
       rollNumber: student.rollNumber,
+      graduatedYear: student.graduatedYear,
       nrc: student.nrc,
       approved: student.approved === false ? t.notApproved : t.approved,
       createdAt: student.createdAt,
@@ -558,6 +598,8 @@ export default function RegisterUserDataAddPage() {
         "Father Name"?: string;
         rollNumber?: string;
         "Roll Number"?: string;
+        graduatedYear?: string | number;
+        "Graduated Year"?: string | number;
         nrc?: string;
         NRC?: string;
       }>(sheet);
@@ -567,6 +609,7 @@ export default function RegisterUserDataAddPage() {
           name: cleanText(row.name || row.Name),
           fatherName: cleanText(row.fatherName || row["Father Name"]),
           rollNumber: cleanText(row.rollNumber || row["Roll Number"]),
+          graduatedYear: Number(row.graduatedYear || row["Graduated Year"]),
           nrc: cleanText(row.nrc || row.NRC),
         }))
         .filter(
@@ -574,6 +617,7 @@ export default function RegisterUserDataAddPage() {
             student.name &&
             student.fatherName &&
             student.rollNumber &&
+            student.graduatedYear &&
             student.nrc,
         );
 
@@ -607,7 +651,7 @@ export default function RegisterUserDataAddPage() {
 
         <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
           <div className="mx-auto max-w-7xl space-y-5">
-            <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+            <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
               <div className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
                 <div>
                   <h1 className="text-2xl font-black sm:text-3xl">
@@ -659,22 +703,13 @@ export default function RegisterUserDataAddPage() {
               </div>
             </div>
 
-            {(message || error) && (
-              <div
-                className={`rounded-2xl px-4 py-3 text-sm font-bold ${
-                  message
-                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                    : "bg-red-50 text-red-700 ring-1 ring-red-200"
-                }`}
-              >
-                {message || error}
-              </div>
-            )}
+            {message && <Alert type="success" text={message} />}
+            {error && <Alert type="error" text={error} />}
 
             <div className="grid gap-5 xl:grid-cols-[430px_1fr]">
               <form
                 onSubmit={handleSubmit}
-                className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="mb-4 flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-50 text-[#008B8B] ring-1 ring-cyan-100">
@@ -691,15 +726,24 @@ export default function RegisterUserDataAddPage() {
 
                 <div className="space-y-3">
                   <Input label={t.name} value={name} onChange={setName} />
+
                   <Input
                     label={t.fatherName}
                     value={fatherName}
                     onChange={setFatherName}
                   />
+
                   <Input
                     label={t.rollNumber}
                     value={rollNumber}
                     onChange={setRollNumber}
+                  />
+
+                  <Input
+                    label={t.graduatedYear}
+                    type="number"
+                    value={graduatedYear}
+                    onChange={setGraduatedYear}
                   />
 
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
@@ -707,21 +751,25 @@ export default function RegisterUserDataAddPage() {
 
                     <div className="grid grid-cols-2 gap-2">
                       <Select value={nrcRegion} onChange={setNrcRegion}>
-                        {Array.from({ length: 14 }, (_, index) => String(index + 1)).map(
-                          (region) => (
-                            <option key={region} value={region}>
-                              {enToMmDigit(region)}
-                            </option>
-                          ),
-                        )}
+                        {Array.from({ length: 14 }, (_, index) =>
+                          String(index + 1),
+                        ).map((region) => (
+                          <option key={region} value={region}>
+                            {enToMmDigit(region)}
+                          </option>
+                        ))}
                       </Select>
 
                       <Select value={nrcCode} onChange={setNrcCode}>
-                        {filteredTownships.map((item) => (
-                          <option key={item.id} value={item.name_mm}>
-                            ({item.name_mm})
-                          </option>
-                        ))}
+                        {filteredTownships.length === 0 ? (
+                          <option value="">--</option>
+                        ) : (
+                          filteredTownships.map((item) => (
+                            <option key={item.id} value={item.name_mm}>
+                              ({item.name_mm})
+                            </option>
+                          ))
+                        )}
                       </Select>
 
                       <Select value={nrcType} onChange={setNrcType}>
@@ -772,8 +820,8 @@ export default function RegisterUserDataAddPage() {
                 </div>
               </form>
 
-              <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
-                <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-col justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-800 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-lg font-black">{t.approvedData}</h2>
                     <p className="text-xs font-semibold text-slate-500">
@@ -791,143 +839,243 @@ export default function RegisterUserDataAddPage() {
                       value={query}
                       onChange={(event) => setQuery(event.target.value)}
                       placeholder={t.searchPlaceholder}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm font-bold outline-none transition focus:border-[#25C9C8] focus:bg-white focus:ring-4 focus:ring-[#25C9C8]/10 sm:w-80"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm font-bold outline-none transition focus:border-[#25C9C8] focus:bg-white focus:ring-4 focus:ring-[#25C9C8]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white sm:w-96"
                     />
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
-                      <thead className="bg-slate-50 dark:bg-slate-950">
-                        <tr>
-                          <Th>{t.name}</Th>
-                          <Th>{t.fatherName}</Th>
-                          <Th>{t.rollNumber}</Th>
-                          <Th>{t.nrc}</Th>
-                          <Th>{t.created}</Th>
-                          <Th>{t.status}</Th>
-                          <Th>{t.actions}</Th>
-                        </tr>
-                      </thead>
+                {fetching ? (
+                  <div className="flex items-center justify-center p-10">
+                    <Loader2 className="h-8 w-8 animate-spin text-[#008B8B]" />
+                  </div>
+                ) : paginatedStudents.length === 0 ? (
+                  <div className="p-10 text-center text-sm font-bold text-slate-500">
+                    {t.noData}
+                  </div>
+                ) : (
+                  <>
+                    <div className="hidden overflow-x-auto lg:block">
+                      <table className="min-w-full text-left text-sm">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-950">
+                          <tr>
+                            <TableHead>{t.name}</TableHead>
+                            <TableHead>{t.fatherName}</TableHead>
+                            <TableHead>{t.rollNumber}</TableHead>
+                            <TableHead>{t.graduatedYear}</TableHead>
+                            <TableHead>{t.nrc}</TableHead>
+                            <TableHead>{t.created}</TableHead>
+                            <TableHead>{t.status}</TableHead>
+                            <TableHead>{t.actions}</TableHead>
+                          </tr>
+                        </thead>
 
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                        {fetching ? (
-                          <tr>
-                            <td colSpan={7} className="p-8 text-center">
-                              <Loader2 className="mx-auto animate-spin text-[#008B8B]" />
-                            </td>
-                          </tr>
-                        ) : paginatedStudents.length === 0 ? (
-                          <tr>
-                            <td
-                              colSpan={7}
-                              className="p-8 text-center text-sm font-bold text-slate-500"
-                            >
-                              {t.noData}
-                            </td>
-                          </tr>
-                        ) : (
-                          paginatedStudents.map((student) => (
+                        <tbody>
+                          {paginatedStudents.map((student) => (
                             <tr
                               key={student._id}
-                              className="bg-white transition hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-950"
+                              className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
                             >
-                              <Td>{student.name}</Td>
-                              <Td>{student.fatherName}</Td>
-                              <Td>{student.rollNumber}</Td>
-                              <Td>{student.nrc}</Td>
-                              <Td>{formatDate(student.createdAt)}</Td>
-                              <Td>
-                                {student.approved === false ? (
-                                  <StatusBadge icon={<XCircle size={14} />} danger>
-                                    {t.notApproved}
-                                  </StatusBadge>
-                                ) : (
-                                  <StatusBadge icon={<CheckCircle2 size={14} />}>
-                                    {t.approved}
-                                  </StatusBadge>
-                                )}
-                              </Td>
-                              <Td>
-                                <div className="flex gap-2">
+                              <td className="px-5 py-4 font-black text-slate-900 dark:text-white">
+                                {student.name}
+                              </td>
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.fatherName}
+                              </td>
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.rollNumber}
+                              </td>
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.graduatedYear}
+                              </td>
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.nrc}
+                              </td>
+                              <td className="px-5 py-4 font-semibold text-slate-500 dark:text-slate-400">
+                                {formatDate(student.createdAt)}
+                              </td>
+                              <td className="px-5 py-4">
+                                <StatusBadge
+                                  approved={student.approved !== false}
+                                  approvedText={t.approved}
+                                  notApprovedText={t.notApproved}
+                                />
+                              </td>
+                              <td className="px-5 py-4">
+                                <div className="flex items-center gap-2">
                                   {student.approved === false && (
-                                    <IconButton
-                                      title={t.approve}
-                                      onClick={() => approveStudent(student._id)}
+                                    <ActionSmallButton
+                                      color="green"
                                       disabled={actionId === student._id}
+                                      onClick={() => approveStudent(student._id)}
                                     >
-                                      <Check size={15} />
-                                    </IconButton>
+                                      <Check className="h-4 w-4" />
+                                      {t.approve}
+                                    </ActionSmallButton>
                                   )}
 
-                                  <IconButton
-                                    title={t.delete}
-                                    onClick={() => deleteStudent(student._id)}
+                                  <ActionSmallButton
+                                    color="red"
                                     disabled={actionId === student._id}
-                                    danger
+                                    onClick={() => deleteStudent(student._id)}
                                   >
-                                    <Trash2 size={15} />
-                                  </IconButton>
+                                    <Trash2 className="h-4 w-4" />
+                                    {t.delete}
+                                  </ActionSmallButton>
                                 </div>
-                              </Td>
+                              </td>
                             </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
 
-                <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
-                  <p className="text-xs font-bold text-slate-500">
-                    {t.showing} {showingStart}-{showingEnd} {t.of}{" "}
-                    {filteredStudents.length}
-                  </p>
-
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
-                    <PageButton
-                      disabled={safeCurrentPage <= 1}
-                      onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
-                    >
-                      {t.previous}
-                    </PageButton>
-
-                    {pageNumbers.map((page, index) =>
-                      page === "dots" ? (
-                        <span
-                          key={`dots-${index}`}
-                          className="px-2 text-sm font-black text-slate-400"
+                    <div className="grid gap-3 p-4 lg:hidden">
+                      {paginatedStudents.map((student) => (
+                        <article
+                          key={`mobile-${student._id}`}
+                          className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"
                         >
-                          ...
-                        </span>
-                      ) : (
-                        <PageButton
-                          key={page}
-                          active={page === safeCurrentPage}
-                          onClick={() => setCurrentPage(page)}
-                        >
-                          {page}
-                        </PageButton>
-                      ),
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-sm font-black text-slate-950 dark:text-white">
+                                {student.name}
+                              </p>
+                              <p className="mt-1 text-xs font-bold text-slate-500">
+                                {student.fatherName}
+                              </p>
+                              <p className="mt-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                                {student.rollNumber} • {student.graduatedYear}
+                              </p>
+                              <p className="mt-1 text-xs font-bold text-slate-600 dark:text-slate-300">
+                                {student.nrc}
+                              </p>
+                            </div>
+
+                            <StatusBadge
+                              approved={student.approved !== false}
+                              approvedText={t.approved}
+                              notApprovedText={t.notApproved}
+                            />
+                          </div>
+
+                          <p className="mt-3 text-xs font-bold text-slate-400">
+                            {t.created}: {formatDate(student.createdAt)}
+                          </p>
+
+                          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                            {student.approved === false && (
+                              <ActionSmallButton
+                                color="green"
+                                disabled={actionId === student._id}
+                                onClick={() => approveStudent(student._id)}
+                              >
+                                <Check className="h-4 w-4" />
+                                {t.approve}
+                              </ActionSmallButton>
+                            )}
+
+                            <ActionSmallButton
+                              color="red"
+                              disabled={actionId === student._id}
+                              onClick={() => deleteStudent(student._id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              {t.delete}
+                            </ActionSmallButton>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="border-t border-slate-200 p-4 dark:border-slate-800">
+                        <Pagination
+                          currentPage={safeCurrentPage}
+                          totalPages={totalPages}
+                          pageNumbers={pageNumbers}
+                          setCurrentPage={setCurrentPage}
+                          t={t}
+                        />
+                      </div>
                     )}
-
-                    <PageButton
-                      disabled={safeCurrentPage >= totalPages}
-                      onClick={() =>
-                        setCurrentPage((page) => Math.min(page + 1, totalPages))
-                      }
-                    >
-                      {t.next}
-                    </PageButton>
-                  </div>
-                </div>
-              </div>
+                  </>
+                )}
+              </section>
             </div>
           </div>
         </section>
       </div>
     </main>
+  );
+}
+
+function ActionButton({
+  onClick,
+  icon,
+  children,
+}: {
+  onClick: () => void;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 dark:text-white [&_svg]:h-4 [&_svg]:w-4"
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+function ActionSmallButton({
+  children,
+  onClick,
+  disabled,
+  color,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  color: "red" | "green";
+}) {
+  const className =
+    color === "red"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-emerald-500 hover:bg-emerald-600";
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-black text-white transition disabled:opacity-60 ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Alert({ type, text }: { type: "success" | "error"; text: string }) {
+  const success = type === "success";
+
+  return (
+    <div
+      className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold ${
+        success
+          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+          : "bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300"
+      }`}
+    >
+      {success ? (
+        <CheckCircle2 className="h-5 w-5" />
+      ) : (
+        <XCircle className="h-5 w-5" />
+      )}
+      {text}
+    </div>
   );
 }
 
@@ -947,15 +1095,18 @@ function Input({
   label,
   value,
   onChange,
+  type = "text",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  type?: string;
 }) {
   return (
     <div>
       <Label>{label}</Label>
       <input
+        type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={inputClass()}
@@ -984,116 +1135,104 @@ function Select({
   );
 }
 
-function ActionButton({
-  children,
-  icon,
-  onClick,
-}: {
-  children: React.ReactNode;
-  icon: React.ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 dark:text-white"
-    >
-      <span className="[&>svg]:h-4 [&>svg]:w-4">{icon}</span>
-      {children}
-    </button>
-  );
-}
-
-function Th({ children }: { children: React.ReactNode }) {
-  return (
-    <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-black uppercase tracking-wider text-slate-500">
-      {children}
-    </th>
-  );
-}
-
-function Td({ children }: { children: React.ReactNode }) {
-  return (
-    <td className="whitespace-nowrap px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200">
-      {children}
-    </td>
-  );
+function TableHead({ children }: { children: React.ReactNode }) {
+  return <th className="px-5 py-4 font-black">{children}</th>;
 }
 
 function StatusBadge({
-  children,
-  icon,
-  danger = false,
+  approved,
+  approvedText,
+  notApprovedText,
 }: {
-  children: React.ReactNode;
-  icon: React.ReactNode;
-  danger?: boolean;
+  approved: boolean;
+  approvedText: string;
+  notApprovedText: string;
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-black ${
-        danger
-          ? "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
-          : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-black ${
+        approved
+          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+          : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
       }`}
     >
-      {icon}
-      {children}
+      <CheckCircle2 className="h-4 w-4" />
+      {approved ? approvedText : notApprovedText}
     </span>
   );
 }
 
-function IconButton({
-  children,
-  title,
-  onClick,
-  disabled,
-  danger = false,
+function Pagination({
+  currentPage,
+  totalPages,
+  pageNumbers,
+  setCurrentPage,
+  t,
 }: {
-  children: React.ReactNode;
-  title: string;
-  onClick: () => void;
-  disabled?: boolean;
-  danger?: boolean;
+  currentPage: number;
+  totalPages: number;
+  pageNumbers: Array<number | "dots">;
+  setCurrentPage: (page: number) => void;
+  t: typeof text.en;
 }) {
   return (
-    <button
-      type="button"
-      title={title}
-      onClick={onClick}
-      disabled={disabled}
-      className={`flex h-9 w-9 items-center justify-center rounded-xl text-sm font-black transition disabled:opacity-50 ${
-        danger
-          ? "bg-red-50 text-red-600 hover:bg-red-100"
-          : "bg-cyan-50 text-[#008B8B] hover:bg-cyan-100"
-      }`}
-    >
-      {children}
-    </button>
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <PageButton
+        disabled={currentPage === 1}
+        onClick={() => setCurrentPage(Math.max(currentPage - 1, 1))}
+      >
+        {t.previous}
+      </PageButton>
+
+      {pageNumbers.map((pageNumber, index) =>
+        pageNumber === "dots" ? (
+          <span
+            key={`dots-${index}`}
+            className="flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black text-slate-400"
+          >
+            ...
+          </span>
+        ) : (
+          <PageButton
+            key={pageNumber}
+            active={pageNumber === currentPage}
+            onClick={() => setCurrentPage(pageNumber)}
+          >
+            {pageNumber}
+          </PageButton>
+        ),
+      )}
+
+      <PageButton
+        disabled={currentPage === totalPages}
+        onClick={() => setCurrentPage(Math.min(currentPage + 1, totalPages))}
+      >
+        {t.next}
+      </PageButton>
+    </div>
   );
 }
 
 function PageButton({
-  children,
+  active,
+  disabled,
   onClick,
-  active = false,
-  disabled = false,
+  children,
 }: {
-  children: React.ReactNode;
-  onClick: () => void;
   active?: boolean;
   disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
-      onClick={onClick}
       disabled={disabled}
-      className={`min-w-9 rounded-xl px-3 py-2 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-40 ${
+      onClick={onClick}
+      className={`flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${
         active
-          ? "bg-[#008B8B] text-white"
-          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"
+          ? "bg-[#008B8B] text-white shadow-lg shadow-cyan-500/25"
+          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
       }`}
     >
       {children}
