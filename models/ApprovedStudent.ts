@@ -30,6 +30,11 @@ const ApprovedStudentSchema = new mongoose.Schema(
       trim: true,
     },
 
+    graduatedYear: {
+      type: Number,
+      required: true,
+    },
+
     approved: {
       type: Boolean,
       default: true,
