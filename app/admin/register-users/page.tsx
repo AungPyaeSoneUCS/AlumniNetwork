@@ -318,7 +318,7 @@ export default function RegisterUserDataAddPage() {
       setNrcData(rows);
 
       const defaultTownship = rows.find(
-        (item) => item.nrc_code === "7" && item.name_mm === "မညန",
+        (item) => item.nrc_code === "14" && item.name_mm === "ဟသတ",
       );
 
       if (defaultTownship) {
@@ -410,8 +410,8 @@ export default function RegisterUserDataAddPage() {
     setFatherName("");
     setRollNumber("");
     setGraduatedYear("");
-    setNrcRegion("7");
-    setNrcCode("မညန");
+    setNrcRegion("14");
+    setNrcCode("ဟသတ");
     setNrcType("(နိုင်)");
     setNrcNumber("");
   }
@@ -782,7 +782,7 @@ export default function RegisterUserDataAddPage() {
                         type="text"
                         maxLength={6}
                         value={nrcNumber}
-                        placeholder="၁၁၄၀၀၀"
+                        placeholder="၁၂၃၄၅၆"
                         onChange={(event) => {
                           const value = enToMmDigit(event.target.value).replace(
                             /[^၀-၉]/g,
