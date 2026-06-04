@@ -7,7 +7,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import * as XLSX from "xlsx";
 import {
-  BarChart3,
   Check,
   CheckCircle2,
   Download,
@@ -42,11 +41,6 @@ type NrcItem = {
   city_mm?: string;
 };
 
-type GraphItem = {
-  year: string;
-  count: number;
-};
-
 type Lang = "en" | "mm";
 
 const PAGE_SIZE = 10;
@@ -57,8 +51,8 @@ const text = {
     title: "Register Data",
     subtitle: "Add approved student register data. Excel import/export supported.",
     exportExample: "Export Example",
-    exportData: "Export Table + Graph",
-    printData: "Print Table + Graph",
+    exportData: "Export Data",
+    printData: "Print",
     importExcel: "Import Excel",
     addStudent: "Add Student",
     manualAdd: "Manual register data add.",
@@ -71,8 +65,6 @@ const text = {
     adding: "Adding...",
     addRegisterData: "Add Register Data",
     approvedData: "Register Data",
-    graphTitle: "Graduated Year Graph",
-    graphSubtitle: "Student count by graduated year.",
     searchPlaceholder:
       "Search name, father name, roll number, NRC or graduated year...",
     noData: "No data found",
@@ -105,8 +97,8 @@ const text = {
     title: "မှတ်ပုံတင်ဒေတာ",
     subtitle: "Approved student register data ထည့်နိုင်သည်။ Excel import/export လုပ်နိုင်သည်။",
     exportExample: "နမူနာ Export",
-    exportData: "Table + Graph Export",
-    printData: "Table + Graph Print",
+    exportData: "ဒေတာ Export",
+    printData: "Print",
     importExcel: "Excel Import",
     addStudent: "ကျောင်းသား ထည့်ရန်",
     manualAdd: "Register data ကို manually ထည့်နိုင်သည်။",
@@ -119,8 +111,6 @@ const text = {
     adding: "ထည့်နေသည်...",
     addRegisterData: "Register Data ထည့်မည်",
     approvedData: "Register Data",
-    graphTitle: "ဘွဲ့ရနှစ်အလိုက် Graph",
-    graphSubtitle: "ဘွဲ့ရနှစ်အလိုက် ကျောင်းသားအရေအတွက်။",
     searchPlaceholder:
       "အမည်၊ အဖအမည်၊ Roll Number၊ NRC သို့မဟုတ် ဘွဲ့ရနှစ် ဖြင့် ရှာရန်...",
     noData: "ဒေတာ မတွေ့ပါ",
@@ -193,41 +183,7 @@ function normalizeNrcRow(item: any): NrcItem {
   };
 }
 
-function getGraphData(students: Student[]): GraphItem[] {
-  const map = new Map<string, number>();
-
-  students.forEach((student) => {
-    const year = String(student.graduatedYear || "Unknown");
-    map.set(year, (map.get(year) || 0) + 1);
-  });
-
-  return [...map.entries()]
-    .map(([year, count]) => ({ year, count }))
-    .sort((a, b) => Number(a.year) - Number(b.year));
-}
-
-function exportHtml(
-  students: Student[],
-  graphData: GraphItem[],
-  t: typeof text.en,
-) {
-  const maxCount = Math.max(...graphData.map((item) => item.count), 1);
-
-  const graphRows = graphData
-    .map((item) => {
-      const width = Math.max((item.count / maxCount) * 100, 4);
-
-      return `
-        <div class="graph-row">
-          <div class="graph-label">${escapeHtml(item.year)}</div>
-          <div class="graph-bar-wrap">
-            <div class="graph-bar" style="width:${width}%"></div>
-          </div>
-          <div class="graph-count">${escapeHtml(item.count)}</div>
-        </div>`;
-    })
-    .join("");
-
+function exportHtml(students: Student[], t: typeof text.en) {
   const rows = students
     .map(
       (student) => `
@@ -251,32 +207,18 @@ function exportHtml(
   <style>
     body{font-family:Arial,sans-serif;padding:24px;color:#0f172a;background:#fff}
     h1{font-size:24px;margin:0 0 6px}
-    h2{font-size:18px;margin:26px 0 12px}
     p{margin:0 0 14px;color:#64748b;font-weight:600}
     table{width:100%;border-collapse:collapse;margin-top:12px}
     th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
     th{background:#f1f5f9;font-weight:700}
     tr:nth-child(even){background:#f8fafc}
-    .graph-card{border:1px solid #cbd5e1;border-radius:16px;padding:18px;margin:18px 0 24px}
-    .graph-row{display:grid;grid-template-columns:110px 1fr 50px;gap:10px;align-items:center;margin:10px 0}
-    .graph-label{font-size:13px;font-weight:700;color:#334155}
-    .graph-count{font-size:13px;font-weight:800;text-align:right;color:#0f172a}
-    .graph-bar-wrap{height:20px;background:#e2e8f0;border-radius:999px;overflow:hidden}
-    .graph-bar{height:100%;background:linear-gradient(90deg,#00BFC4,#008B8B);border-radius:999px}
-    @media print{body{padding:12px}.graph-card{break-inside:avoid}}
+    @media print{body{padding:12px}}
   </style>
 </head>
 <body>
   <h1>${escapeHtml(t.title)}</h1>
   <p>${escapeHtml(t.subtitle)}</p>
 
-  <div class="graph-card">
-    <h2>${escapeHtml(t.graphTitle)}</h2>
-    <p>${escapeHtml(t.graphSubtitle)}</p>
-    ${graphRows || `<p>${escapeHtml(t.noData)}</p>`}
-  </div>
-
-  <h2>${escapeHtml(t.approvedData)}</h2>
   <table>
     <thead>
       <tr>
@@ -441,10 +383,6 @@ export default function RegisterUserDataAddPage() {
         .includes(keyword),
     );
   }, [students, query]);
-
-  const graphData = useMemo(() => {
-    return getGraphData(filteredStudents);
-  }, [filteredStudents]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -617,33 +555,22 @@ export default function RegisterUserDataAddPage() {
 
   function exportCurrentData() {
     const rows = filteredStudents.map((student) => ({
-      name: student.name,
-      fatherName: student.fatherName,
-      rollNumber: student.rollNumber,
-      graduatedYear: student.graduatedYear,
-      nrc: student.nrc,
-      approved: student.approved === false ? t.notApproved : t.approved,
-      createdAt: student.createdAt,
-    }));
+  name: student.name,
+  fatherName: student.fatherName,
+  rollNumber: student.rollNumber,
+  graduatedYear: student.graduatedYear,
+  nrc: student.nrc,
+  createdAt: student.createdAt,
+}));
 
-    const graphRows = graphData.map((item) => ({
-      graduatedYear: item.year,
-      studentCount: item.count,
-    }));
-
+    const sheet = XLSX.utils.json_to_sheet(rows);
     const book = XLSX.utils.book_new();
-
-    const tableSheet = XLSX.utils.json_to_sheet(rows);
-    XLSX.utils.book_append_sheet(book, tableSheet, "RegisterData");
-
-    const graphSheet = XLSX.utils.json_to_sheet(graphRows);
-    XLSX.utils.book_append_sheet(book, graphSheet, "GraphData");
-
-    XLSX.writeFile(book, "register-data-table-graph.xlsx");
+    XLSX.utils.book_append_sheet(book, sheet, "RegisterData");
+    XLSX.writeFile(book, "register-data.xlsx");
   }
 
   function printCurrentData() {
-    const html = exportHtml(filteredStudents, graphData, t);
+    const html = exportHtml(filteredStudents, t);
     const printWindow = window.open("", "_blank", "width=1100,height=800");
 
     if (!printWindow) return;
@@ -888,201 +815,127 @@ export default function RegisterUserDataAddPage() {
                 </div>
               </form>
 
-              <section className="space-y-5">
-                <GraphCard
-                  title={t.graphTitle}
-                  subtitle={t.graphSubtitle}
-                  data={graphData}
-                />
-
-                <div className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex flex-col justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-800 sm:flex-row sm:items-center">
-                    <div>
-                      <h2 className="text-lg font-black">{t.approvedData}</h2>
-                      <p className="text-xs font-semibold text-slate-500">
-                        {t.showing} {showingStart}-{showingEnd} {t.of}{" "}
-                        {filteredStudents.length}
-                      </p>
-                    </div>
-
-                    <div className="relative">
-                      <Search
-                        size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                      />
-                      <input
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                        placeholder={t.searchPlaceholder}
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm font-bold outline-none transition focus:border-[#25C9C8] focus:bg-white focus:ring-4 focus:ring-[#25C9C8]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white sm:w-96"
-                      />
-                    </div>
+              <section className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-col justify-between gap-3 border-b border-slate-200 p-5 dark:border-slate-800 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="text-lg font-black">{t.approvedData}</h2>
+                    <p className="text-xs font-semibold text-slate-500">
+                      {t.showing} {showingStart}-{showingEnd} {t.of}{" "}
+                      {filteredStudents.length}
+                    </p>
                   </div>
 
-                  {fetching ? (
-                    <div className="flex items-center justify-center p-10">
-                      <Loader2 className="h-8 w-8 animate-spin text-[#008B8B]" />
-                    </div>
-                  ) : paginatedStudents.length === 0 ? (
-                    <div className="p-10 text-center text-sm font-bold text-slate-500">
-                      {t.noData}
-                    </div>
-                  ) : (
-                    <>
-                      <div className="overflow-x-auto">
-                        <table className="min-w-full text-left text-sm">
-                          <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-950">
-                            <tr>
-                              <TableHead>{t.name}</TableHead>
-                              <TableHead>{t.fatherName}</TableHead>
-                              <TableHead>{t.rollNumber}</TableHead>
-                              <TableHead>{t.graduatedYear}</TableHead>
-                              <TableHead>{t.nrc}</TableHead>
-                              <TableHead>{t.created}</TableHead>
-                              <TableHead>{t.status}</TableHead>
-                              <TableHead>{t.actions}</TableHead>
-                            </tr>
-                          </thead>
-
-                          <tbody>
-                            {paginatedStudents.map((student) => (
-                              <tr
-                                key={student._id}
-                                className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
-                              >
-                                <td className="px-5 py-4 font-black text-slate-900 dark:text-white">
-                                  {student.name}
-                                </td>
-                                <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
-                                  {student.fatherName}
-                                </td>
-                                <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
-                                  {student.rollNumber}
-                                </td>
-                                <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
-                                  {student.graduatedYear || "-"}
-                                </td>
-                                <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
-                                  {student.nrc}
-                                </td>
-                                <td className="px-5 py-4 font-semibold text-slate-500 dark:text-slate-400">
-                                  {formatDate(student.createdAt)}
-                                </td>
-                                <td className="px-5 py-4">
-                                  <StatusBadge
-                                    approved={student.approved !== false}
-                                    approvedText={t.approved}
-                                    notApprovedText={t.notApproved}
-                                  />
-                                </td>
-                                <td className="px-5 py-4">
-                                  <div className="flex items-center gap-2">
-                                    {student.approved === false && (
-                                      <ActionSmallButton
-                                        color="green"
-                                        disabled={actionId === student._id}
-                                        onClick={() => approveStudent(student._id)}
-                                      >
-                                        <Check className="h-4 w-4" />
-                                        {t.approve}
-                                      </ActionSmallButton>
-                                    )}
-
-                                    <ActionSmallButton
-                                      color="red"
-                                      disabled={actionId === student._id}
-                                      onClick={() => deleteStudent(student._id)}
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                      {t.delete}
-                                    </ActionSmallButton>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {totalPages > 1 && (
-                        <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-                          <Pagination
-                            currentPage={safeCurrentPage}
-                            totalPages={totalPages}
-                            pageNumbers={pageNumbers}
-                            setCurrentPage={setCurrentPage}
-                            t={t}
-                          />
-                        </div>
-                      )}
-                    </>
-                  )}
+                  <div className="relative">
+                    <Search
+                      size={16}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder={t.searchPlaceholder}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm font-bold outline-none transition focus:border-[#25C9C8] focus:bg-white focus:ring-4 focus:ring-[#25C9C8]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white sm:w-96"
+                    />
+                  </div>
                 </div>
+
+                {fetching ? (
+                  <div className="flex items-center justify-center p-10">
+                    <Loader2 className="h-8 w-8 animate-spin text-[#008B8B]" />
+                  </div>
+                ) : paginatedStudents.length === 0 ? (
+                  <div className="p-10 text-center text-sm font-bold text-slate-500">
+                    {t.noData}
+                  </div>
+                ) : (
+                  <>
+                    <div className="overflow-x-auto">
+                      <table className="min-w-full text-left text-sm">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-950">
+                          <tr>
+                            <TableHead>{t.name}</TableHead>
+                            <TableHead>{t.fatherName}</TableHead>
+                            <TableHead>{t.rollNumber}</TableHead>
+                            <TableHead>{t.graduatedYear}</TableHead>
+                            <TableHead>{t.nrc}</TableHead>
+                            <TableHead>{t.created}</TableHead>
+                            <TableHead>{t.actions}</TableHead>
+                          </tr>
+                        </thead>
+
+                        <tbody>
+                          {paginatedStudents.map((student) => (
+                            <tr
+                              key={student._id}
+                              className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                            >
+                              <td className="px-5 py-4 font-black text-slate-900 dark:text-white">
+                                {student.name}
+                              </td>
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.fatherName}
+                              </td>
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.rollNumber}
+                              </td>
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.graduatedYear || "-"}
+                              </td>
+                              <td className="px-5 py-4 font-bold text-slate-700 dark:text-slate-200">
+                                {student.nrc}
+                              </td>
+                              <td className="px-5 py-4 font-semibold text-slate-500 dark:text-slate-400">
+                                {formatDate(student.createdAt)}
+                              </td>
+                              
+                              <td className="px-5 py-4">
+                                <div className="flex items-center gap-2">
+                                  {student.approved === false && (
+                                    <ActionSmallButton
+                                      color="green"
+                                      disabled={actionId === student._id}
+                                      onClick={() => approveStudent(student._id)}
+                                    >
+                                      <Check className="h-4 w-4" />
+                                      {t.approve}
+                                    </ActionSmallButton>
+                                  )}
+
+                                  <ActionSmallButton
+                                    color="red"
+                                    disabled={actionId === student._id}
+                                    onClick={() => deleteStudent(student._id)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                    {t.delete}
+                                  </ActionSmallButton>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {totalPages > 1 && (
+                      <div className="border-t border-slate-200 p-4 dark:border-slate-800">
+                        <Pagination
+                          currentPage={safeCurrentPage}
+                          totalPages={totalPages}
+                          pageNumbers={pageNumbers}
+                          setCurrentPage={setCurrentPage}
+                          t={t}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
               </section>
             </div>
           </div>
         </section>
       </div>
     </main>
-  );
-}
-
-function GraphCard({
-  title,
-  subtitle,
-  data,
-}: {
-  title: string;
-  subtitle: string;
-  data: GraphItem[];
-}) {
-  const max = Math.max(...data.map((item) => item.count), 1);
-
-  return (
-    <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cyan-50 text-[#008B8B] ring-1 ring-cyan-100">
-          <BarChart3 size={20} />
-        </div>
-
-        <div>
-          <h2 className="text-lg font-black">{title}</h2>
-          <p className="text-xs font-semibold text-slate-500">{subtitle}</p>
-        </div>
-      </div>
-
-      {data.length === 0 ? (
-        <p className="text-sm font-bold text-slate-500">No graph data.</p>
-      ) : (
-        <div className="space-y-3">
-          {data.map((item) => {
-            const width = `${Math.max((item.count / max) * 100, 5)}%`;
-
-            return (
-              <div
-                key={item.year}
-                className="grid grid-cols-[70px_1fr_36px] items-center gap-3"
-              >
-                <p className="text-xs font-black text-slate-600 dark:text-slate-300">
-                  {item.year}
-                </p>
-
-                <div className="h-5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#00BFC4] to-[#008B8B]"
-                    style={{ width }}
-                  />
-                </div>
-
-                <p className="text-right text-xs font-black text-slate-800 dark:text-white">
-                  {item.count}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
   );
 }
 
