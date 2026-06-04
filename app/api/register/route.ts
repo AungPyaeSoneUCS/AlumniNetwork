@@ -5,31 +5,39 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 
 import { connectDB } from "@/lib/mongodb";
-import { sendMail } from "@/lib/mail";
-import { otpTemplate } from "@/lib/emailTemplates";
-
 import User from "@/models/User";
-import Otp from "@/models/Otp";
 import ApprovedStudent from "@/models/ApprovedStudent";
 
 type Lang = "en" | "mm";
 
-const PREFIX = "CU(Hinthada)";
-
 const RegisterSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
-  number: z.string().min(1, "University register number is required"),
+  fatherName: z.string().min(2, "Father Name is required"),
+  rollNumber: z.string().min(1, "Roll Number is required"),
+  nrc: z.string().min(5, "NRC is required"),
+  graduatedYear: z.coerce
+    .number()
+    .min(1900, "Invalid graduated year")
+    .max(2100, "Invalid graduated year"),
   email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
   lang: z.enum(["en", "mm"]).optional(),
 });
 
-function generateOtp() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
-
 function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeText(value: string) {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+function normalizeEmail(value: string) {
+  return value.trim().toLowerCase();
+}
+
+function errorText(lang: Lang, en: string, mm: string) {
+  return lang === "mm" ? mm : en;
 }
 
 export async function POST(req: Request) {
@@ -42,104 +50,109 @@ export async function POST(req: Request) {
         {
           error: parsed.error.issues[0]?.message || "Invalid input",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     await connectDB();
 
-    const name = parsed.data.name.trim();
-    const number = parsed.data.number.trim();
-    const studentId = `${PREFIX} ${number}`;
-    const email = parsed.data.email.trim().toLowerCase();
-    const password = parsed.data.password;
     const lang: Lang = parsed.data.lang === "mm" ? "mm" : "en";
 
+    const name = normalizeText(parsed.data.name);
+    const fatherName = normalizeText(parsed.data.fatherName);
+    const rollNumber = normalizeText(parsed.data.rollNumber);
+    const nrc = normalizeText(parsed.data.nrc);
+    const graduatedYear = parsed.data.graduatedYear;
+    const email = normalizeEmail(parsed.data.email);
+    const password = parsed.data.password;
+
     const approvedStudent = await ApprovedStudent.findOne({
-      studentId,
       name: new RegExp(`^${escapeRegex(name)}$`, "i"),
+      fatherName: new RegExp(`^${escapeRegex(fatherName)}$`, "i"),
+      rollNumber: new RegExp(`^${escapeRegex(rollNumber)}$`, "i"),
+      nrc,
+      graduatedYear,
+      approved: true,
     }).lean();
 
     if (!approvedStudent) {
       return NextResponse.json(
         {
-          error:
-            lang === "mm"
-              ? "Register လုပ်၍မရပါ။ သင်၏ တက္ကသိုလ်မှတ်ပုံတင်အမှတ် နှင့် အမည်သည် Admin သတ်မှတ်ထားသော data နှင့် မကိုက်ညီပါ။"
-              : "Cannot register. Your university register number and name are not approved by admin.",
+          error: errorText(
+            lang,
+            "Cannot register. Your Name, Father Name, Roll Number, NRC and Graduated Year are not approved by admin.",
+            "Register လုပ်၍မရပါ။ Name, Father Name, Roll Number, NRC နှင့် Graduated Year သည် Admin အတည်ပြုထားသော data နှင့် မကိုက်ညီပါ။",
+          ),
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const existingUser = await User.findOne({
-      $or: [{ email }, { studentId }],
+      $or: [{ email }, { nrc }],
     });
 
     if (existingUser) {
       return NextResponse.json(
         {
-          error:
-            lang === "mm"
-              ? "ဤ Email သို့မဟုတ် တက္ကသိုလ်မှတ်ပုံတင်အမှတ်သည် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။"
-              : "Email or university register number already registered",
+          error: errorText(
+            lang,
+            "Email or NRC already registered.",
+            "ဤ Email သို့မဟုတ် NRC သည် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။",
+          ),
         },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
-    await Otp.deleteMany({
-      email,
-      purpose: "register",
-    });
-
-    const otp = generateOtp();
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    await Otp.create({
+    const user = await User.create({
       name,
+      fatherName,
+      rollNumber,
+      nrc,
+      graduatedYear,
       email,
       password: hashedPassword,
-      otp,
-      purpose: "register",
-      lang,
-      studentId,
-      registerNumber: number,
-      universityPrefix: PREFIX,
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-    });
-
-    await sendMail({
-      to: email,
-      subject:
-        lang === "mm"
-          ? "Alumni Network Email အတည်ပြုကုဒ်"
-          : "Verify your Alumni Network email",
-      html: otpTemplate({
-        name,
-        otp,
-        lang,
-        title: lang === "mm" ? "Email အတည်ပြုခြင်း" : "Email Verification",
-      }),
+      role: "user",
+      approved: true,
+      isVerified: true,
     });
 
     return NextResponse.json({
-      message:
-        lang === "mm"
-          ? "Admin approved data ကိုက်ညီပါသည်။ OTP ကို သင့် Email သို့ ပို့ပြီးပါပြီ။"
-          : "Admin approved data matched. OTP sent to your email.",
-      email,
-      studentId,
+      success: true,
       approved: true,
+      message: errorText(
+        lang,
+        "Registration successful.",
+        "Register အောင်မြင်ပါသည်။",
+      ),
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        graduatedYear: user.graduatedYear,
+      },
     });
-  } catch (error) {
-    console.error("Register OTP error:", error);
+  } catch (error: any) {
+    console.error("Register error:", error);
+
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        {
+          error: "Email or NRC already registered.",
+        },
+        { status: 409 },
+      );
+    }
 
     return NextResponse.json(
       {
-        error: "Failed to send OTP",
+        error: "Registration failed.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

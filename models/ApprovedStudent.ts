@@ -46,7 +46,6 @@ const ApprovedStudentSchema = new mongoose.Schema(
   },
 );
 
-ApprovedStudentSchema.index({ nrc: 1 }, { unique: true });
 ApprovedStudentSchema.index({ rollNumber: 1 });
 ApprovedStudentSchema.index({ graduatedYear: -1 });
 
