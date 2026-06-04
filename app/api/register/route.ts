@@ -31,15 +31,15 @@ const RegisterSchema = z.object({
   lang: z.enum(["en", "mm"]).optional(),
 });
 
-function looseValue(value: unknown) {
+function loose(value: unknown) {
   return String(value || "").toLowerCase().replace(/\s+/g, "").trim();
 }
 
-function cleanValue(value: unknown) {
+function clean(value: unknown) {
   return String(value || "").trim().replace(/\s+/g, " ");
 }
 
-function message(lang: Lang, en: string, mm: string) {
+function msg(lang: Lang, en: string, mm: string) {
   return lang === "mm" ? mm : en;
 }
 
@@ -51,16 +51,15 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const lang: Lang = body?.lang === "mm" ? "mm" : "en";
-
     const parsed = RegisterSchema.safeParse(body);
 
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error: message(
+          error: msg(
             lang,
-            "Invalid input. Check email format and password strength.",
-            "အချက်အလက်မှားနေသည်။ Email format နှင့် Password strength ကိုစစ်ပါ။",
+            "Invalid input. Check email and password strength.",
+            "အချက်အလက်မှားနေသည်။ Email နှင့် Password ကိုစစ်ပါ။",
           ),
         },
         { status: 400 },
@@ -71,32 +70,7 @@ export async function POST(req: Request) {
 
     const input = parsed.data;
     const email = input.email.trim().toLowerCase();
-    const nrc = cleanValue(input.nrc);
-
-    const approvedStudent = await ApprovedStudent.findOne({
-      nrc,
-      graduatedYear: input.graduatedYear,
-      approved: true,
-    }).lean();
-
-    const matched =
-      approvedStudent &&
-      looseValue(approvedStudent.name) === looseValue(input.name) &&
-      looseValue(approvedStudent.fatherName) === looseValue(input.fatherName) &&
-      looseValue(approvedStudent.rollNumber) === looseValue(input.rollNumber);
-
-    if (!matched || !approvedStudent) {
-      return NextResponse.json(
-        {
-          error: message(
-            lang,
-            "Cannot register. Your information is not approved by admin.",
-            "Register လုပ်၍မရပါ။ သင့်အချက်အလက်များသည် Admin approved data နှင့် မကိုက်ညီပါ။",
-          ),
-        },
-        { status: 400 },
-      );
-    }
+    const nrc = clean(input.nrc);
 
     const existingUser = await User.findOne({
       $or: [{ email }, { nrc }],
@@ -105,7 +79,7 @@ export async function POST(req: Request) {
     if (existingUser) {
       return NextResponse.json(
         {
-          error: message(
+          error: msg(
             lang,
             "Email or NRC already registered.",
             "ဤ Email သို့မဟုတ် NRC သည် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။",
@@ -115,16 +89,41 @@ export async function POST(req: Request) {
       );
     }
 
+    const approvedStudent = await ApprovedStudent.findOne({
+      nrc,
+      graduatedYear: input.graduatedYear,
+      approved: true,
+    }).lean();
+
+    const matched =
+      approvedStudent &&
+      loose(approvedStudent.name) === loose(input.name) &&
+      loose(approvedStudent.fatherName) === loose(input.fatherName) &&
+      loose(approvedStudent.rollNumber) === loose(input.rollNumber);
+
+    if (!matched || !approvedStudent) {
+      return NextResponse.json(
+        {
+          error: msg(
+            lang,
+            "Cannot register. Your information is not approved by admin.",
+            "Register လုပ်၍မရပါ။ သင့်အချက်အလက်များသည် Admin data နှင့် မကိုက်ညီပါ။",
+          ),
+        },
+        { status: 400 },
+      );
+    }
+
     await Otp.deleteMany({ email, purpose: "register" });
 
     const otp = generateOtp();
     const hashedPassword = await bcrypt.hash(input.password, 12);
 
     await Otp.create({
-      name: cleanValue(approvedStudent.name),
-      fatherName: cleanValue(approvedStudent.fatherName),
-      rollNumber: cleanValue(approvedStudent.rollNumber),
-      nrc: cleanValue(approvedStudent.nrc),
+      name: clean(approvedStudent.name),
+      fatherName: clean(approvedStudent.fatherName),
+      rollNumber: clean(approvedStudent.rollNumber),
+      nrc: clean(approvedStudent.nrc),
       graduatedYear: approvedStudent.graduatedYear,
       email,
       password: hashedPassword,
@@ -150,9 +149,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      approved: true,
       email,
-      message: message(
+      message: msg(
         lang,
         "OTP sent to your email.",
         "OTP ကို သင့် Email သို့ ပို့ပြီးပါပြီ။",
