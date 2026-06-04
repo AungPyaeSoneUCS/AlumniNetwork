@@ -25,7 +25,9 @@ export async function POST(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Invalid OTP." },
+        {
+          error: parsed.error.issues[0]?.message || "Invalid OTP.",
+        },
         { status: 400 },
       );
     }
@@ -44,7 +46,9 @@ export async function POST(req: Request) {
 
     if (!record) {
       return NextResponse.json(
-        { error: "Invalid or expired OTP." },
+        {
+          error: "Invalid or expired OTP.",
+        },
         { status: 400 },
       );
     }
@@ -56,14 +60,12 @@ export async function POST(req: Request) {
     });
 
     if (existingUser) {
-      await Otp.deleteMany({ email, purpose: "register" });
-
       return NextResponse.json(
         {
           error: msg(
             lang,
-            "Email or NRC already registered.",
-            "ဤ Email သို့မဟုတ် NRC သည် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။",
+            "Email or NRC already registered. Please login instead.",
+            "ဤ Email သို့မဟုတ် NRC သည် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။ Login ဝင်ပါ။",
           ),
         },
         { status: 409 },
@@ -78,19 +80,25 @@ export async function POST(req: Request) {
       graduatedYear: record.graduatedYear,
       email: record.email,
       password: record.password,
+
       role: "user",
       approved: true,
       isVerified: true,
+
       image: "",
       bio: "",
       languagePreference: lang,
       themePreference: "light",
+
       personalContact: {},
       professionalContact: {},
       socialLinks: {},
     });
 
-    await Otp.deleteMany({ email, purpose: "register" });
+    await Otp.deleteMany({
+      email,
+      purpose: "register",
+    });
 
     return NextResponse.json({
       success: true,
@@ -103,14 +111,30 @@ export async function POST(req: Request) {
       user: {
         id: String(user._id),
         name: user.name,
+        fatherName: user.fatherName,
+        rollNumber: user.rollNumber,
+        nrc: user.nrc,
+        graduatedYear: user.graduatedYear,
         email: user.email,
+        role: user.role,
       },
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Verify OTP error:", error);
 
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        {
+          error: "Email or NRC already registered.",
+        },
+        { status: 409 },
+      );
+    }
+
     return NextResponse.json(
-      { error: "Verification failed." },
+      {
+        error: "Verification failed.",
+      },
       { status: 500 },
     );
   }

@@ -19,7 +19,7 @@ import {
 import { useI18n } from "@/components/providers";
 
 type Lang = "en" | "mm";
-type Step = "approval" | "info" | "otp" | "success";
+type Step = "approval" | "info" | "otp";
 
 type NrcItem = {
   id: string;
@@ -54,12 +54,10 @@ const text = {
     verifyOtp: "Verify OTP",
     verifying: "Verifying...",
     back: "Back",
-    success: "Registration successful.",
-    loginNow: "Login now",
     already: "Already have an account?",
     login: "Login",
     approvalHelp: "Enter the same data that admin added.",
-    accountHelp: "Enter email and password. OTP will be sent to your email.",
+    accountHelp: "Email must not already be registered. OTP will be sent after validation.",
     otpHelp: "Enter the 6-digit OTP sent to your email.",
     approved: "Approved register data found.",
     required: "Please fill all required fields.",
@@ -92,12 +90,10 @@ const text = {
     verifyOtp: "OTP အတည်ပြုမည်",
     verifying: "စစ်ဆေးနေသည်...",
     back: "နောက်သို့",
-    success: "Register အောင်မြင်ပါသည်။",
-    loginNow: "Login ဝင်မည်",
     already: "Account ရှိပြီးသားလား?",
     login: "Login",
     approvalHelp: "Admin ထည့်ထားသည့် data နှင့် တူအောင် ဖြည့်ပါ။",
-    accountHelp: "Email နှင့် password ထည့်ပါ။ OTP ကို email သို့ ပို့ပါမည်။",
+    accountHelp: "Email စာရင်းသွင်းပြီးသား မဖြစ်ရပါ။ Validation မှန်မှ OTP ပို့ပါမည်။",
     otpHelp: "Email သို့ ပို့ထားသော OTP ၆ လုံး ထည့်ပါ။",
     approved: "Admin မှ အတည်ပြုထားသော data တွေ့ပါသည်။",
     required: "လိုအပ်သော အချက်အလက်အားလုံး ဖြည့်ပါ။",
@@ -199,7 +195,9 @@ export default function RegisterPage() {
   });
 
   useEffect(() => {
-    if (status === "authenticated") router.replace("/feeds");
+    if (status === "authenticated") {
+      router.replace("/settings");
+    }
   }, [status, router]);
 
   useEffect(() => {
@@ -248,6 +246,7 @@ export default function RegisterPage() {
 
   useEffect(() => {
     const exists = filteredTownships.some((item) => item.name_mm === nrcCode);
+
     if (!exists && filteredTownships[0]) {
       setNrcCode(filteredTownships[0].name_mm);
     }
@@ -315,19 +314,19 @@ export default function RegisterPage() {
   };
 
   const approvalValid =
-    name.trim() &&
-    fatherName.trim() &&
-    rollNumber.trim() &&
-    nrcValue &&
-    graduatedYear.trim() &&
+    Boolean(name.trim()) &&
+    Boolean(fatherName.trim()) &&
+    Boolean(rollNumber.trim()) &&
+    Boolean(nrcValue) &&
+    Boolean(graduatedYear.trim()) &&
     !fieldErrors.graduatedYear;
 
   const accountValid =
-    email.trim() &&
+    Boolean(email.trim()) &&
     isEmailValid(email) &&
-    password &&
+    Boolean(password) &&
     isPasswordStrong(password) &&
-    confirmPassword &&
+    Boolean(confirmPassword) &&
     password === confirmPassword;
 
   function resetMessages() {
@@ -392,7 +391,7 @@ export default function RegisterPage() {
       setApproved(true);
       setMessage(data.message || t.approved);
 
-      setTimeout(() => {
+      window.setTimeout(() => {
         setStep("info");
         resetMessages();
       }, 600);
@@ -446,7 +445,12 @@ export default function RegisterPage() {
 
       setEmail(email.trim().toLowerCase());
       setOtp(Array(OTP_LENGTH).fill(""));
+      setMessage(data.message || "");
       setStep("otp");
+
+      window.setTimeout(() => {
+        otpRefs.current[0]?.focus();
+      }, 100);
     } catch {
       setError("Registration failed.");
     } finally {
@@ -457,6 +461,7 @@ export default function RegisterPage() {
   function changeOtp(value: string, index: number) {
     const digit = value.replace(/\D/g, "").slice(-1);
     const next = [...otp];
+
     next[index] = digit;
     setOtp(next);
     setTouched((prev) => ({ ...prev, otp: true }));
@@ -507,7 +512,7 @@ export default function RegisterPage() {
         return;
       }
 
-      setStep("success");
+      router.replace(data.redirect || "/settings");
     } catch {
       setError("OTP verification failed.");
     } finally {
@@ -569,9 +574,7 @@ export default function RegisterPage() {
                   label={t.fatherName}
                   value={fatherName}
                   onChange={setFatherName}
-                  onBlur={() =>
-                    setTouched((p) => ({ ...p, fatherName: true }))
-                  }
+                  onBlur={() => setTouched((p) => ({ ...p, fatherName: true }))}
                   error={fieldErrors.fatherName}
                 />
 
@@ -579,9 +582,7 @@ export default function RegisterPage() {
                   label={t.rollNumber}
                   value={rollNumber}
                   onChange={setRollNumber}
-                  onBlur={() =>
-                    setTouched((p) => ({ ...p, rollNumber: true }))
-                  }
+                  onBlur={() => setTouched((p) => ({ ...p, rollNumber: true }))}
                   error={fieldErrors.rollNumber}
                 />
 
@@ -807,34 +808,15 @@ export default function RegisterPage() {
               </form>
             )}
 
-            {step === "success" && (
-              <div className="mt-6 text-center">
-                <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-500" />
-
-                <h2 className="mt-4 text-2xl font-black text-slate-900">
-                  {t.success}
-                </h2>
-
-                <Link
-                  href="/login"
-                  className="ucsh-btn mt-6 w-full py-3 text-sm font-black"
-                >
-                  {t.loginNow}
-                </Link>
-              </div>
-            )}
-
-            {step !== "success" && (
-              <p className="mt-8 text-center text-sm font-bold text-[var(--ucsh-muted)]">
-                {t.already}{" "}
-                <Link
-                  href="/login"
-                  className="font-black text-[var(--ucsh-primary-dark)] hover:underline"
-                >
-                  {t.login}
-                </Link>
-              </p>
-            )}
+            <p className="mt-8 text-center text-sm font-bold text-[var(--ucsh-muted)]">
+              {t.already}{" "}
+              <Link
+                href="/login"
+                className="font-black text-[var(--ucsh-primary-dark)] hover:underline"
+              >
+                {t.login}
+              </Link>
+            </p>
           </div>
         </div>
       </section>
@@ -857,7 +839,7 @@ function Stepper({ step, t }: { step: Step; t: (typeof text)["en"] }) {
         <div className="absolute left-10 right-10 top-5 h-0.5 bg-slate-300" />
 
         {steps.map((item, index) => {
-          const active = index <= currentIndex || step === "success";
+          const active = index <= currentIndex;
 
           return (
             <div
@@ -905,7 +887,6 @@ function Label({ children }: { children: React.ReactNode }) {
 
 function FieldError({ text }: { text?: string }) {
   if (!text) return null;
-
   return <p className="mt-1 text-xs font-bold text-red-600">{text}</p>;
 }
 
