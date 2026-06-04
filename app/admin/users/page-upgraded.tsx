@@ -9,6 +9,7 @@ import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import AdminSidebar from "@/components/admin/admin-sidebar";
 import ExportGraphButtons from "@/components/admin/export-graph-buttons";
+import { exportTableHtml } from "@/components/admin/export-graph-buttons";
 
 type GraphItem = {
   label: string;

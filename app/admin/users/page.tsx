@@ -647,6 +647,7 @@ export default async function AdminUsersPage({
         <section className="min-w-0 flex-1 p-4 pt-20 sm:p-6 sm:pt-20 lg:p-8">
           <div className="mx-auto max-w-[1600px] space-y-5">
             <div className="grid gap-5 xl:grid-cols-2">
+              <div className="xl:col-span-2">
               <VerticalGraphCard
                 title={yearTitle}
                 subtitle={t.subtitleYear}
@@ -685,7 +686,9 @@ export default async function AdminUsersPage({
                   </form>
                 }
               />
+              </div>
 
+              <div className="xl:col-span-2">
               <SalaryGraphCard
                 title={salaryTitle}
                 subtitle={t.subtitleSalary}
@@ -721,6 +724,7 @@ export default async function AdminUsersPage({
                   </form>
                 }
               />
+              </div>
 
               <div className="xl:col-span-2">
                 <EmploymentGraphCard
