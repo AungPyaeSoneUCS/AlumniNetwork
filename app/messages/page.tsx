@@ -31,6 +31,10 @@ type Message = {
   receiver: UserInfo;
 };
 
+const SELECTED_USER_STORAGE_KEY = "ucsh-messages-selected-user-id";
+const SEARCH_STORAGE_KEY = "ucsh-messages-search";
+const DRAFT_STORAGE_KEY = "ucsh-messages-draft";
+
 function getConversationId(userA: string, userB: string) {
   return [userA, userB].sort().join("-");
 }
@@ -45,6 +49,15 @@ function getUserImage(user?: UserInfo | null) {
   );
 }
 
+function formatTime(value?: string) {
+  if (!value) return "";
+
+  return new Date(value).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default function MessagesPage() {
   const [me, setMe] = useState<UserInfo | null>(null);
   const [users, setUsers] = useState<UserInfo[]>([]);
@@ -55,6 +68,7 @@ export default function MessagesPage() {
   const [sending, setSending] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const restoredSelectedUser = useRef(false);
 
   async function loadMe() {
     const res = await fetch("/api/me", { cache: "no-store" });
@@ -67,7 +81,23 @@ export default function MessagesPage() {
     if (res.status === 401) return (window.location.href = "/login");
 
     const data = await res.json();
-    setUsers(Array.isArray(data) ? data : []);
+    const userList: UserInfo[] = Array.isArray(data) ? data : [];
+    setUsers(userList);
+
+    if (restoredSelectedUser.current) return;
+
+    restoredSelectedUser.current = true;
+
+    const savedUserId = sessionStorage.getItem(SELECTED_USER_STORAGE_KEY);
+    if (!savedUserId) return;
+
+    const savedUser = userList.find(
+      (user) => String(user._id) === String(savedUserId),
+    );
+
+    if (savedUser) {
+      setSelectedUser(savedUser);
+    }
   }
 
   async function loadMessages(userId: string) {
@@ -79,14 +109,35 @@ export default function MessagesPage() {
   }
 
   useEffect(() => {
+    const savedSearch = sessionStorage.getItem(SEARCH_STORAGE_KEY);
+    if (savedSearch) setSearch(savedSearch);
+
     loadMe();
     loadUsers();
   }, []);
 
   useEffect(() => {
+    sessionStorage.setItem(SEARCH_STORAGE_KEY, search);
+  }, [search]);
+
+  useEffect(() => {
     if (!selectedUser?._id) return;
+
+    sessionStorage.setItem(SELECTED_USER_STORAGE_KEY, selectedUser._id);
+
+    const savedDraft = sessionStorage.getItem(
+      `${DRAFT_STORAGE_KEY}-${selectedUser._id}`,
+    );
+
+    setText(savedDraft || "");
     loadMessages(selectedUser._id);
   }, [selectedUser?._id]);
+
+  useEffect(() => {
+    if (!selectedUser?._id) return;
+
+    sessionStorage.setItem(`${DRAFT_STORAGE_KEY}-${selectedUser._id}`, text);
+  }, [text, selectedUser?._id]);
 
   useEffect(() => {
     if (!me?._id || !selectedUser?._id) return;
@@ -115,6 +166,22 @@ export default function MessagesPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, sending]);
 
+  function handleSelectUser(user: UserInfo) {
+    setSelectedUser(user);
+    setMessages([]);
+    sessionStorage.setItem(SELECTED_USER_STORAGE_KEY, user._id);
+
+    const savedDraft = sessionStorage.getItem(`${DRAFT_STORAGE_KEY}-${user._id}`);
+    setText(savedDraft || "");
+  }
+
+  function handleBackToList() {
+    setSelectedUser(null);
+    setMessages([]);
+    setText("");
+    sessionStorage.removeItem(SELECTED_USER_STORAGE_KEY);
+  }
+
   async function sendMessage() {
     if (!text.trim() || !selectedUser || sending) return;
 
@@ -132,7 +199,13 @@ export default function MessagesPage() {
         }),
       });
 
-      if (!res.ok) setText(messageText);
+      if (!res.ok) {
+        setText(messageText);
+        return;
+      }
+
+      sessionStorage.removeItem(`${DRAFT_STORAGE_KEY}-${selectedUser._id}`);
+      await loadMessages(selectedUser._id);
     } finally {
       setSending(false);
     }
@@ -151,7 +224,6 @@ export default function MessagesPage() {
 
   return (
     <main className="mm fixed inset-x-0 bottom-0 top-[72px] overflow-hidden bg-[var(--ucsh-bg)] p-2 text-[var(--ucsh-text)] sm:top-[80px] sm:p-3">
-      <BackgroundDecor />
 
       <div className="relative z-10 mx-auto flex h-full w-full max-w-7xl overflow-hidden rounded-2xl border border-[var(--ucsh-border)] bg-white/80 shadow-xl backdrop-blur-xl dark:bg-slate-950/80">
         <aside
@@ -199,10 +271,7 @@ export default function MessagesPage() {
                   <button
                     key={user._id}
                     type="button"
-                    onClick={() => {
-                      setSelectedUser(user);
-                      setMessages([]);
-                    }}
+                    onClick={() => handleSelectUser(user)}
                     className={`mb-1.5 flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition hover:bg-white hover:shadow-sm dark:hover:bg-slate-900 ${
                       active
                         ? "border-cyan-200 bg-cyan-50 shadow-sm dark:border-cyan-900 dark:bg-cyan-950/30"
@@ -244,7 +313,7 @@ export default function MessagesPage() {
               <header className="flex h-[64px] shrink-0 items-center gap-2.5 border-b border-[var(--ucsh-border)] bg-white/85 px-2.5 backdrop-blur-xl dark:bg-slate-950/85 sm:h-[68px] sm:px-4">
                 <button
                   type="button"
-                  onClick={() => setSelectedUser(null)}
+                  onClick={handleBackToList}
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white text-[var(--ucsh-primary-dark)] shadow-sm dark:bg-slate-900 md:hidden"
                 >
                   <ArrowLeft size={18} />
@@ -416,24 +485,5 @@ export default function MessagesPage() {
         </section>
       </div>
     </main>
-  );
-}
-
-function formatTime(value?: string) {
-  if (!value) return "";
-
-  return new Date(value).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function BackgroundDecor() {
-  return (
-    <>
-      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-    </>
   );
 }
