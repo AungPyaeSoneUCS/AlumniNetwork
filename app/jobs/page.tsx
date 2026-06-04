@@ -10,6 +10,8 @@ import {
   ArrowRight,
   Briefcase,
   Building,
+  ChevronDown,
+  ChevronRight,
   DollarSign,
   Filter,
   MapPin,
@@ -80,8 +82,10 @@ const text = {
     type: "Type",
     salary: "Salary",
     notProvided: "Not provided",
-    view: "View",
+    view: "View Profile",
     year: "yr",
+    alumni: "Alumni",
+    experienceNotProvided: "Experience not provided",
   },
   mm: {
     jobTitle: "အလုပ်ရာထူး",
@@ -102,8 +106,10 @@ const text = {
     type: "အမျိုးအစား",
     salary: "လစာ",
     notProvided: "မထည့်ရသေးပါ",
-    view: "ကြည့်မည်",
+    view: "ပရိုဖိုင် ကြည့်မည်",
     year: "နှစ်",
+    alumni: "ဦး",
+    experienceNotProvided: "အတွေ့အကြုံ မထည့်ရသေးပါ",
   },
 };
 
@@ -126,9 +132,7 @@ function getInitialFilters(searchParams: URLSearchParams): SavedFilters {
     maxSalary: searchParams.get("maxSalary") || "",
   };
 
-  const hasQueryFilter = Object.values(queryFilters).some(Boolean);
-
-  if (hasQueryFilter) {
+  if (Object.values(queryFilters).some(Boolean)) {
     return queryFilters;
   }
 
@@ -159,7 +163,6 @@ export default function JobsPage() {
   const currentLang: Lang = lang === "mm" ? "mm" : "en";
   const t = text[currentLang];
 
-  const firstSyncDone = useRef(false);
   const restoredScroll = useRef(false);
 
   const initialFilters = useMemo(
@@ -170,6 +173,7 @@ export default function JobsPage() {
 
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   const [position, setPosition] = useState(initialFilters.position);
   const [employmentType, setEmploymentType] = useState(
@@ -255,10 +259,6 @@ export default function JobsPage() {
 
     const nextUrl = params.toString() ? `${pathname}?${params}` : pathname;
 
-    if (!firstSyncDone.current) {
-      firstSyncDone.current = true;
-    }
-
     router.replace(nextUrl, { scroll: false });
   }, [
     position,
@@ -283,7 +283,6 @@ export default function JobsPage() {
     if (loading || restoredScroll.current) return;
 
     const savedScrollY = sessionStorage.getItem(JOB_SCROLL_STORAGE_KEY);
-
     if (!savedScrollY) return;
 
     restoredScroll.current = true;
@@ -340,12 +339,29 @@ export default function JobsPage() {
     });
   }, [jobs, position, employmentType, location, minSalary, maxSalary]);
 
+  const groupedJobs = useMemo(() => {
+    const groups: Record<string, JobItem[]> = {};
+
+    filteredJobs.forEach((job) => {
+      const title = job.position?.trim() || t.positionNotProvided;
+
+      if (!groups[title]) {
+        groups[title] = [];
+      }
+
+      groups[title].push(job);
+    });
+
+    return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
+  }, [filteredJobs, t.positionNotProvided]);
+
   function clearFilters() {
     setPosition("");
     setEmploymentType("");
     setLocation("");
     setMinSalary("");
     setMaxSalary("");
+    setOpenGroups({});
 
     sessionStorage.removeItem(JOB_FILTER_STORAGE_KEY);
     sessionStorage.removeItem(JOB_SCROLL_STORAGE_KEY);
@@ -353,12 +369,22 @@ export default function JobsPage() {
     router.replace(pathname, { scroll: false });
   }
 
+  function toggleGroup(positionTitle: string) {
+    setOpenGroups((prev) => ({
+      ...prev,
+      [positionTitle]: !prev[positionTitle],
+    }));
+  }
+
   return (
     <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
       <BackgroundDecor />
 
       <section className="ucsh-container relative z-10">
-        <div className="ucsh-card ucsh-animate mb-4 rounded-2xl p-3 sm:mb-5 sm:p-4">
+        <div
+          id="page-search"
+          className="ucsh-card ucsh-animate mb-4 rounded-2xl p-3 sm:mb-5 sm:p-4"
+        >
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.2fr_1.2fr_1fr_1fr_auto]">
             <FilterField label={t.jobTitle}>
               <FilterSelect
@@ -430,16 +456,63 @@ export default function JobsPage() {
             description={t.noJobsText}
           />
         ) : (
-          <div className="grid gap-3 pb-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredJobs.map((job, index) => (
-              <JobCard
-                key={`${job.userId}-${index}`}
-                job={job}
-                index={index}
-                t={t}
-                onViewProfile={saveScrollPosition}
-              />
-            ))}
+          <div className="space-y-3 pb-8">
+            {groupedJobs.map(([positionTitle, groupJobs]) => {
+              const isOpen = Boolean(openGroups[positionTitle]);
+
+              return (
+                <section
+                  key={positionTitle}
+                  className="ucsh-card ucsh-animate overflow-hidden rounded-2xl p-0"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(positionTitle)}
+                    className="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-white/70 dark:hover:bg-slate-900/50"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-[var(--ucsh-shadow-md)]">
+                        <Briefcase size={18} />
+                      </div>
+
+                      <div className="min-w-0">
+                        <h2 className="truncate text-base font-black text-[var(--ucsh-text)] sm:text-lg">
+                          {positionTitle}
+                        </h2>
+
+                        <p className="mt-0.5 text-xs font-bold text-[var(--ucsh-muted)]">
+                          {groupJobs.length} {t.alumni}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="shrink-0 text-[var(--ucsh-primary-dark)]">
+                      {isOpen ? (
+                        <ChevronDown size={22} />
+                      ) : (
+                        <ChevronRight size={22} />
+                      )}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="border-t border-[var(--ucsh-border)] p-3 sm:p-4">
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {groupJobs.map((job, index) => (
+                          <JobCard
+                            key={`${job.userId}-${positionTitle}-${index}`}
+                            job={job}
+                            index={index}
+                            t={t}
+                            onViewProfile={saveScrollPosition}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </section>
+              );
+            })}
           </div>
         )}
       </section>
@@ -504,26 +577,31 @@ function JobCard({
   onViewProfile: () => void;
 }) {
   const experienceLabel = job.experienceYear?.trim()
-    ? ` (${job.experienceYear} ${t.year})`
-    : "";
+    ? `${job.experienceYear} ${t.year}`
+    : t.experienceNotProvided;
 
   return (
     <article
-      className="ucsh-card ucsh-animate group overflow-hidden rounded-2xl p-0"
+      className="ucsh-card ucsh-animate group overflow-hidden rounded-2xl border border-[var(--ucsh-border)] bg-white/90 p-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-slate-950/70"
       style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}
     >
       <div className="border-b border-[var(--ucsh-border)] p-3">
-        <h2 className="truncate text-base font-black text-[var(--ucsh-text)]">
-          {job.position || t.positionNotProvided}
-        </h2>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-black text-[var(--ucsh-text)] sm:text-base">
+              {job.userName}
+            </h3>
 
-        <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-[var(--ucsh-muted)]">
-          <User size={11} />
-          <span className="truncate">
-            {job.userName}
-            {experienceLabel}
-          </span>
-        </p>
+            <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-[var(--ucsh-muted)] sm:text-[11px]">
+              <User size={10} />
+              <span className="truncate">{experienceLabel}</span>
+            </p>
+          </div>
+
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 dark:bg-cyan-950/40 dark:ring-cyan-900">
+            <User size={17} />
+          </div>
+        </div>
       </div>
 
       <div className="p-3">
@@ -655,7 +733,7 @@ function BackgroundDecor() {
     <>
       <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
       <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/3 top-1/3 h-[420px] w-[420px] rounded-full bg-white/25 blur-3xl" />
     </>
   );
 }
