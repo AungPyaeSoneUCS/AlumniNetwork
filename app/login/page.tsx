@@ -16,6 +16,16 @@ type FocusState = {
   password: boolean;
 };
 
+function safeRedirect(value: string | null) {
+  if (!value) return "/feeds";
+
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    return value;
+  }
+
+  return "/feeds";
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -23,7 +33,7 @@ export default function LoginPage() {
   const { lang, t } = useI18n();
 
   const currentLang = lang === "mm" ? "mm" : "en";
-  const callbackUrl = searchParams.get("callbackUrl") || "/feeds";
+  const callbackUrl = safeRedirect(searchParams.get("callbackUrl"));
   const error = searchParams.get("error");
 
   const [checkingSession, setCheckingSession] = useState(true);
@@ -56,13 +66,12 @@ export default function LoginPage() {
     if (status === "loading") return;
 
     if (status === "authenticated") {
-      router.replace("/feeds");
-      router.refresh();
+      window.location.replace("/feeds");
       return;
     }
 
     setCheckingSession(false);
-  }, [status, router]);
+  }, [status]);
 
   useEffect(() => {
     if (error) setMessage(t("loginFailed"));
@@ -97,6 +106,7 @@ export default function LoginPage() {
         email: email.trim().toLowerCase(),
         password,
         redirect: false,
+        callbackUrl,
       });
 
       if (result?.error) {
@@ -108,8 +118,12 @@ export default function LoginPage() {
         return;
       }
 
-      router.replace(callbackUrl);
-      router.refresh();
+      if (result?.ok) {
+        window.location.href = result.url || callbackUrl || "/feeds";
+        return;
+      }
+
+      window.location.href = "/feeds";
     } catch (error) {
       console.error("Login failed:", error);
       setMessage(
