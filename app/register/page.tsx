@@ -194,9 +194,12 @@ export default function RegisterPage() {
     otp: false,
   });
 
+
+  
+
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/settings");
+      router.replace("/login");
     }
   }, [status, router]);
 
