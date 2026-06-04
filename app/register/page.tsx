@@ -1,5 +1,3 @@
-// file: app/register/page.tsx
-
 "use client";
 
 import type React from "react";
@@ -21,6 +19,16 @@ import { useI18n } from "@/components/providers";
 type Lang = "en" | "mm";
 type Step = 1 | 2 | 3;
 
+type NrcItem = {
+  id: string;
+  name_en: string;
+  name_mm: string;
+  nrc_code: string;
+  city_mm?: string;
+};
+
+const mmDigits = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
+
 const text = {
   en: {
     title: "Registration",
@@ -31,6 +39,7 @@ const text = {
     fatherName: "Father Name",
     rollNumber: "Roll Number",
     nrc: "NRC",
+    township: "Township",
     graduatedYear: "Graduated Year",
     email: "Email",
     password: "Password",
@@ -42,14 +51,14 @@ const text = {
     register: "Register",
     registering: "Registering...",
     approved: "Approved register data found.",
-    notApproved: "Your data is not approved by admin.",
     success: "Registration successful.",
     loginNow: "Login now",
     already: "Already have an account?",
     login: "Login",
     required: "Please fill all required fields.",
     invalidEmail: "Please enter a valid email.",
-    weakPassword: "Password must be at least 8 characters.",
+    weakPassword:
+      "Password must be 8+ characters and include uppercase, lowercase, number and symbol.",
     passwordMismatch: "Passwords do not match.",
     checkFirst: "Please check approval first.",
   },
@@ -62,6 +71,7 @@ const text = {
     fatherName: "အဖအမည်",
     rollNumber: "Roll Number",
     nrc: "NRC",
+    township: "Township",
     graduatedYear: "ဘွဲ့ရနှစ်",
     email: "အီးမေးလ်",
     password: "စကားဝှက်",
@@ -73,18 +83,45 @@ const text = {
     register: "Register",
     registering: "Register လုပ်နေသည်...",
     approved: "Admin မှ အတည်ပြုထားသော data တွေ့ပါသည်။",
-    notApproved: "Admin မှ အတည်ပြုထားသော data မတွေ့ပါ။",
     success: "Register အောင်မြင်ပါသည်။",
     loginNow: "Login ဝင်မည်",
     already: "Account ရှိပြီးသားလား?",
     login: "Login",
     required: "လိုအပ်သော အချက်အလက်အားလုံး ဖြည့်ပါ။",
     invalidEmail: "Email မှန်ကန်စွာ ထည့်ပါ။",
-    weakPassword: "Password အနည်းဆုံး 8 လုံး ဖြစ်ရမည်။",
+    weakPassword:
+      "Password သည် 8 လုံးအထက်၊ အကြီးစာလုံး၊ အသေးစာလုံး၊ နံပါတ်၊ symbol ပါရမည်။",
     passwordMismatch: "Password မတူပါ။",
     checkFirst: "အရင်ဆုံး approval စစ်ပါ။",
   },
 };
+
+function enToMmDigit(value: string) {
+  return value.replace(/[0-9]/g, (digit) => mmDigits[Number(digit)]);
+}
+
+function normalizeNrcRow(item: any): NrcItem {
+  const rawName = String(item.name_mm || "").trim();
+  const match = rawName.match(/\((.*?)\)\s*(.*)/);
+
+  return {
+    id: String(item.id || `${item.nrc_code}-${rawName}`),
+    name_en: String(item.name_en || ""),
+    name_mm: match ? match[1] : rawName,
+    nrc_code: String(item.nrc_code || ""),
+    city_mm: String(item.city_mm || (match ? match[2] : "")),
+  };
+}
+
+function passwordIsStrong(value: string) {
+  return (
+    value.length >= 8 &&
+    /[a-z]/.test(value) &&
+    /[A-Z]/.test(value) &&
+    /\d/.test(value) &&
+    /[^A-Za-z0-9]/.test(value)
+  );
+}
 
 export default function RegisterPage() {
   const { lang } = useI18n();
@@ -99,8 +136,13 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [fatherName, setFatherName] = useState("");
   const [rollNumber, setRollNumber] = useState("");
-  const [nrc, setNrc] = useState("");
-  const [graduatedYear, setGraduatedYear] = useState("");
+  const [graduatedYear, setGraduatedYear] = useState("2026");
+
+  const [nrcData, setNrcData] = useState<NrcItem[]>([]);
+  const [nrcRegion, setNrcRegion] = useState("14");
+  const [nrcCode, setNrcCode] = useState("ဟသတ");
+  const [nrcType, setNrcType] = useState("(နိုင်)");
+  const [nrcNumber, setNrcNumber] = useState("");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -118,27 +160,71 @@ export default function RegisterPage() {
   const [registered, setRegistered] = useState(false);
 
   useEffect(() => {
-    if (status === "authenticated") {
-      router.replace("/feeds");
-    }
+    if (status === "authenticated") router.replace("/feeds");
   }, [status, router]);
+
+  useEffect(() => {
+    async function loadNrcData() {
+      try {
+        const res = await fetch("/nrc.json", { cache: "no-store" });
+        const json = await res.json();
+
+        const rows: NrcItem[] = Array.isArray(json)
+          ? json.map(normalizeNrcRow)
+          : Array.isArray(json?.data)
+            ? json.data.map(normalizeNrcRow)
+            : [];
+
+        const validRows = rows.filter((item) => item.name_mm && item.nrc_code);
+        setNrcData(validRows);
+
+        const defaultTownship = validRows.find(
+          (item) => item.nrc_code === "14" && item.name_mm === "ဟသတ",
+        );
+
+        if (defaultTownship) {
+          setNrcRegion("14");
+          setNrcCode(defaultTownship.name_mm);
+        }
+      } catch {
+        setNrcData([]);
+      }
+    }
+
+    loadNrcData();
+  }, []);
 
   useEffect(() => {
     setApproved(false);
     setMessage("");
     setError("");
-  }, [name, fatherName, rollNumber, nrc, graduatedYear]);
+  }, [name, fatherName, rollNumber, nrcRegion, nrcCode, nrcType, nrcNumber, graduatedYear]);
 
-  const canCheck = useMemo(() => {
-    return (
-      name.trim() &&
-      fatherName.trim() &&
-      rollNumber.trim() &&
-      nrc.trim() &&
-      graduatedYear.trim() &&
-      !checking
-    );
-  }, [name, fatherName, rollNumber, nrc, graduatedYear, checking]);
+  const filteredTownships = useMemo(() => {
+    return nrcData.filter((item) => item.nrc_code === nrcRegion);
+  }, [nrcData, nrcRegion]);
+
+  const selectedTownship = filteredTownships.find(
+    (item) => item.name_mm === nrcCode,
+  );
+
+  const nrcValue = useMemo(() => {
+    if (!nrcRegion || !nrcCode || !nrcType || nrcNumber.length !== 6) return "";
+    return `${enToMmDigit(nrcRegion)}/${nrcCode}${nrcType}${nrcNumber}`;
+  }, [nrcRegion, nrcCode, nrcType, nrcNumber]);
+
+  useEffect(() => {
+    const exists = filteredTownships.some((item) => item.name_mm === nrcCode);
+    if (!exists && filteredTownships[0]) setNrcCode(filteredTownships[0].name_mm);
+  }, [filteredTownships, nrcCode]);
+
+  const canCheck =
+    name.trim() &&
+    fatherName.trim() &&
+    rollNumber.trim() &&
+    nrcValue &&
+    graduatedYear.trim() &&
+    !checking;
 
   function resetMessages() {
     setMessage("");
@@ -152,7 +238,7 @@ export default function RegisterPage() {
       !name.trim() ||
       !fatherName.trim() ||
       !rollNumber.trim() ||
-      !nrc.trim() ||
+      !nrcValue ||
       !graduatedYear.trim() ||
       Number.isNaN(year)
     ) {
@@ -174,7 +260,7 @@ export default function RegisterPage() {
       return false;
     }
 
-    if (password.length < 8) {
+    if (!passwordIsStrong(password)) {
       setError(t.weakPassword);
       return false;
     }
@@ -204,25 +290,25 @@ export default function RegisterPage() {
           name: name.trim(),
           fatherName: fatherName.trim(),
           rollNumber: rollNumber.trim(),
-          nrc: nrc.trim(),
+          nrc: nrcValue,
           graduatedYear: Number(graduatedYear),
+          lang: currentLang,
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok || !data.approved) {
-        setError(data.error || data.message || t.notApproved);
+        setError(data.error || data.message || t.required);
         setApproved(false);
         return;
       }
 
       setApproved(true);
       setMessage(data.message || t.approved);
-      setTimeout(() => setStep(2), 450);
+      setTimeout(() => setStep(2), 400);
     } catch {
-      setError(t.notApproved);
-      setApproved(false);
+      setError("Server error.");
     } finally {
       setChecking(false);
     }
@@ -238,7 +324,6 @@ export default function RegisterPage() {
     }
 
     if (!validateAccountInfo()) return;
-
     setStep(3);
   }
 
@@ -267,10 +352,11 @@ export default function RegisterPage() {
           name: name.trim(),
           fatherName: fatherName.trim(),
           rollNumber: rollNumber.trim(),
-          nrc: nrc.trim(),
+          nrc: nrcValue,
           graduatedYear: Number(graduatedYear),
           email: email.trim(),
           password,
+          lang: currentLang,
         }),
       });
 
@@ -295,11 +381,9 @@ export default function RegisterPage() {
       <main className="mm flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-200 to-sky-300 px-4">
         <section className="w-full max-w-md rounded-xl bg-white p-8 text-center shadow-xl">
           <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-500" />
-
           <h1 className="mt-4 text-2xl font-black text-slate-900">
             {t.success}
           </h1>
-
           <Link
             href="/login"
             className="mt-6 inline-flex rounded-lg bg-sky-500 px-6 py-3 text-sm font-black text-white transition hover:bg-sky-600"
@@ -348,20 +432,62 @@ export default function RegisterPage() {
         {step === 1 && (
           <div className="mt-5 space-y-3">
             <Input label={t.name} value={name} onChange={setName} />
+            <Input label={t.fatherName} value={fatherName} onChange={setFatherName} />
+            <Input label={t.rollNumber} value={rollNumber} onChange={setRollNumber} />
 
-            <Input
-              label={t.fatherName}
-              value={fatherName}
-              onChange={setFatherName}
-            />
+            <div>
+              <Label>{t.nrc}</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <Select value={nrcRegion} onChange={setNrcRegion}>
+                  {Array.from({ length: 14 }, (_, i) => String(i + 1)).map(
+                    (region) => (
+                      <option key={region} value={region}>
+                        {enToMmDigit(region)}
+                      </option>
+                    ),
+                  )}
+                </Select>
 
-            <Input
-              label={t.rollNumber}
-              value={rollNumber}
-              onChange={setRollNumber}
-            />
+                <Select value={nrcCode} onChange={setNrcCode}>
+                  {filteredTownships.length === 0 ? (
+                    <option value="">--</option>
+                  ) : (
+                    filteredTownships.map((item) => (
+                      <option key={item.id} value={item.name_mm}>
+                        ({item.name_mm})
+                      </option>
+                    ))
+                  )}
+                </Select>
 
-            <Input label={t.nrc} value={nrc} onChange={setNrc} />
+                <Select value={nrcType} onChange={setNrcType}>
+                  <option value="(နိုင်)">(နိုင်)</option>
+                  <option value="(ဧည့်)">(ဧည့်)</option>
+                  <option value="(ပြု)">(ပြု)</option>
+                </Select>
+
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={nrcNumber}
+                  placeholder="၁၂၃၄၅၆"
+                  onChange={(event) => {
+                    const value = enToMmDigit(event.target.value).replace(
+                      /[^၀-၉]/g,
+                      "",
+                    );
+                    setNrcNumber(value.slice(0, 6));
+                  }}
+                  className="w-full rounded border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+                />
+              </div>
+
+              {selectedTownship?.city_mm && (
+                <p className="mt-2 rounded bg-cyan-50 px-3 py-2 text-sm font-black text-cyan-700">
+                  {t.township} - {selectedTownship.city_mm}
+                </p>
+              )}
+            </div>
 
             <Input
               label={t.graduatedYear}
@@ -384,12 +510,7 @@ export default function RegisterPage() {
 
         {step === 2 && (
           <div className="mt-5 space-y-3">
-            <Input
-              label={t.email}
-              type="email"
-              value={email}
-              onChange={setEmail}
-            />
+            <Input label={t.email} type="email" value={email} onChange={setEmail} />
 
             <PasswordInput
               label={t.password}
@@ -398,6 +519,8 @@ export default function RegisterPage() {
               setShow={setShowPassword}
               onChange={setPassword}
             />
+
+            <PasswordStrength password={password} />
 
             <PasswordInput
               label={t.confirmPassword}
@@ -435,7 +558,7 @@ export default function RegisterPage() {
             <Review label={t.name} value={name} />
             <Review label={t.fatherName} value={fatherName} />
             <Review label={t.rollNumber} value={rollNumber} />
-            <Review label={t.nrc} value={nrc} />
+            <Review label={t.nrc} value={nrcValue} />
             <Review label={t.graduatedYear} value={graduatedYear} />
             <Review label={t.email} value={email} />
 
@@ -491,10 +614,7 @@ function Stepper({ step, t }: { step: Step; t: (typeof text)["en"] }) {
           const active = step >= item.id;
 
           return (
-            <div
-              key={item.id}
-              className="relative z-10 flex w-28 flex-col items-center"
-            >
+            <div key={item.id} className="relative z-10 flex w-28 flex-col items-center">
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-full border-2 bg-white text-sm font-black ${
                   active
@@ -504,7 +624,6 @@ function Stepper({ step, t }: { step: Step; t: (typeof text)["en"] }) {
               >
                 {item.id}
               </div>
-
               <p
                 className={`mt-2 text-center text-xs font-bold ${
                   active ? "text-slate-700" : "text-slate-400"
@@ -520,6 +639,10 @@ function Stepper({ step, t }: { step: Step; t: (typeof text)["en"] }) {
   );
 }
 
+function Label({ children }: { children: React.ReactNode }) {
+  return <p className="mb-1 block text-sm font-bold text-slate-700">{children}</p>;
+}
+
 function Input({
   label,
   value,
@@ -533,10 +656,7 @@ function Input({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-bold text-slate-700">
-        {label}
-      </span>
-
+      <Label>{label}</Label>
       <input
         type={type}
         value={value}
@@ -544,6 +664,26 @@ function Input({
         className="w-full rounded border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
       />
     </label>
+  );
+}
+
+function Select({
+  value,
+  onChange,
+  children,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="w-full rounded border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+    >
+      {children}
+    </select>
   );
 }
 
@@ -562,10 +702,7 @@ function PasswordInput({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-bold text-slate-700">
-        {label}
-      </span>
-
+      <Label>{label}</Label>
       <div className="relative">
         <input
           type={show ? "text" : "password"}
@@ -583,6 +720,29 @@ function PasswordInput({
         </button>
       </div>
     </label>
+  );
+}
+
+function PasswordStrength({ password }: { password: string }) {
+  const rules = [
+    ["8+ characters", password.length >= 8],
+    ["Uppercase", /[A-Z]/.test(password)],
+    ["Lowercase", /[a-z]/.test(password)],
+    ["Number", /\d/.test(password)],
+    ["Symbol", /[^A-Za-z0-9]/.test(password)],
+  ] as const;
+
+  return (
+    <div className="grid grid-cols-2 gap-1 rounded bg-slate-50 p-2">
+      {rules.map(([label, passed]) => (
+        <p
+          key={label}
+          className={`text-xs font-bold ${passed ? "text-emerald-600" : "text-slate-400"}`}
+        >
+          {passed ? "✓" : "•"} {label}
+        </p>
+      ))}
+    </div>
   );
 }
 
