@@ -81,6 +81,7 @@ const text = {
     exportWeb: "Web (.html)",
     exportPdf: "PDF (.pdf)",
     printPdf: "Print PDF",
+    exportWord: "Word (.doc)",
   },
   mm: {
     graduatedYearCount: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
@@ -120,6 +121,7 @@ const text = {
     exportWeb: "Web (.html)",
     exportPdf: "PDF (.pdf)",
     printPdf: "Print PDF",
+    exportWord: "Word (.doc)",
   },
 };
 
@@ -1124,17 +1126,18 @@ function GraphHeader({
         </div>
 
         <ExportGraphButtons
-  title={t.pageTitle}
-  csv={csv}
-  html={html}
-  labels={{
-    export: t.export,
-    exportExcel: t.exportExcel,
-    exportWeb: t.exportWeb,
-    exportPdf: t.exportPdf,
-    printPdf: t.printPdf,
-  }}
-/>
+          title={fileTitle}
+          csv={csvContent}
+          html={exportHtml}
+          labels={{
+            export: t.export,
+            exportExcel: t.exportExcel,
+            exportWeb: t.exportWeb,
+            exportPdf: t.exportPdf,
+            printPdf: t.printPdf,
+            exportWord: t.exportWord,
+          }}
+        />
       </div>
 
       <div className="mt-4 rounded-[24px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">

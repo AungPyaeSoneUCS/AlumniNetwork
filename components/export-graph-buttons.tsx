@@ -10,6 +10,10 @@ type ExportLabels = {
   exportWeb: string;
   exportPdf: string;
   printPdf: string;
+
+  // Keep optional to prevent old TypeScript error.
+  // No Word button is shown.
+  exportWord?: string;
 };
 
 type ExportGraphButtonsProps = {
