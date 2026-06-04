@@ -1,7 +1,9 @@
+// file: app/register/page.tsx
+
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -17,7 +19,7 @@ import {
 import { useI18n } from "@/components/providers";
 
 type Lang = "en" | "mm";
-type Step = 1 | 2 | 3;
+type Step = "approval" | "info" | "otp" | "success";
 
 type NrcItem = {
   id: string;
@@ -27,6 +29,7 @@ type NrcItem = {
   city_mm?: string;
 };
 
+const OTP_LENGTH = 6;
 const mmDigits = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
 
 const text = {
@@ -34,7 +37,7 @@ const text = {
     title: "Registration",
     step1: "Checking State",
     step2: "Account Info",
-    step3: "Review",
+    step3: "OTP",
     name: "Name",
     fatherName: "Father Name",
     rollNumber: "Roll Number",
@@ -44,29 +47,35 @@ const text = {
     email: "Email",
     password: "Password",
     confirmPassword: "Confirm Password",
-    check: "Check",
+    check: "Check Approval",
     checking: "Checking...",
-    next: "Next",
+    sendOtp: "Send OTP",
+    sending: "Sending...",
+    verifyOtp: "Verify OTP",
+    verifying: "Verifying...",
     back: "Back",
-    register: "Register",
-    registering: "Registering...",
-    approved: "Approved register data found.",
     success: "Registration successful.",
     loginNow: "Login now",
     already: "Already have an account?",
     login: "Login",
+    approvalHelp: "Enter the same data that admin added.",
+    accountHelp: "Enter email and password. OTP will be sent to your email.",
+    otpHelp: "Enter the 6-digit OTP sent to your email.",
+    approved: "Approved register data found.",
     required: "Please fill all required fields.",
-    invalidEmail: "Please enter a valid email.",
+    invalidEmail: "Invalid email format. Example: example@gmail.com",
     weakPassword:
-      "Password must be 8+ characters and include uppercase, lowercase, number and symbol.",
+      "Password needs uppercase, lowercase, number, symbol and 8+ characters.",
     passwordMismatch: "Passwords do not match.",
+    passwordMatched: "Passwords match.",
     checkFirst: "Please check approval first.",
+    otpInvalid: "OTP must be 6 digits.",
   },
   mm: {
     title: "မှတ်ပုံတင်ရန်",
     step1: "ဒေတာစစ်ဆေးရန်",
     step2: "Account အချက်အလက်",
-    step3: "ပြန်စစ်ဆေးရန်",
+    step3: "OTP",
     name: "အမည်",
     fatherName: "အဖအမည်",
     rollNumber: "Roll Number",
@@ -76,23 +85,29 @@ const text = {
     email: "အီးမေးလ်",
     password: "စကားဝှက်",
     confirmPassword: "စကားဝှက် အတည်ပြု",
-    check: "စစ်ဆေးမည်",
+    check: "Approval စစ်မည်",
     checking: "စစ်ဆေးနေသည်...",
-    next: "ရှေ့သို့",
+    sendOtp: "OTP ပို့မည်",
+    sending: "ပို့နေသည်...",
+    verifyOtp: "OTP အတည်ပြုမည်",
+    verifying: "စစ်ဆေးနေသည်...",
     back: "နောက်သို့",
-    register: "Register",
-    registering: "Register လုပ်နေသည်...",
-    approved: "Admin မှ အတည်ပြုထားသော data တွေ့ပါသည်။",
     success: "Register အောင်မြင်ပါသည်။",
     loginNow: "Login ဝင်မည်",
     already: "Account ရှိပြီးသားလား?",
     login: "Login",
+    approvalHelp: "Admin ထည့်ထားသည့် data နှင့် တူအောင် ဖြည့်ပါ။",
+    accountHelp: "Email နှင့် password ထည့်ပါ။ OTP ကို email သို့ ပို့ပါမည်။",
+    otpHelp: "Email သို့ ပို့ထားသော OTP ၆ လုံး ထည့်ပါ။",
+    approved: "Admin မှ အတည်ပြုထားသော data တွေ့ပါသည်။",
     required: "လိုအပ်သော အချက်အလက်အားလုံး ဖြည့်ပါ။",
-    invalidEmail: "Email မှန်ကန်စွာ ထည့်ပါ။",
+    invalidEmail: "Email format မမှန်ပါ။ example@gmail.com ပုံစံဖြစ်ရမည်။",
     weakPassword:
-      "Password သည် 8 လုံးအထက်၊ အကြီးစာလုံး၊ အသေးစာလုံး၊ နံပါတ်၊ symbol ပါရမည်။",
+      "Password တွင် အကြီးစာလုံး၊ အသေးစာလုံး၊ နံပါတ်၊ symbol နှင့် 8 လုံးအထက် ပါရမည်။",
     passwordMismatch: "Password မတူပါ။",
+    passwordMatched: "Password တူညီပါသည်။",
     checkFirst: "အရင်ဆုံး approval စစ်ပါ။",
+    otpInvalid: "OTP သည် ဂဏန်း ၆ လုံး ဖြစ်ရမည်။",
   },
 };
 
@@ -113,14 +128,22 @@ function normalizeNrcRow(item: any): NrcItem {
   };
 }
 
-function passwordIsStrong(value: string) {
-  return (
-    value.length >= 8 &&
-    /[a-z]/.test(value) &&
-    /[A-Z]/.test(value) &&
-    /\d/.test(value) &&
-    /[^A-Za-z0-9]/.test(value)
-  );
+function isEmailValid(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+function passwordRules(password: string) {
+  return [
+    { label: "8+ characters", valid: password.length >= 8 },
+    { label: "Uppercase", valid: /[A-Z]/.test(password) },
+    { label: "Lowercase", valid: /[a-z]/.test(password) },
+    { label: "Number", valid: /\d/.test(password) },
+    { label: "Symbol", valid: /[^A-Za-z0-9]/.test(password) },
+  ];
+}
+
+function isPasswordStrong(password: string) {
+  return passwordRules(password).every((rule) => rule.valid);
 }
 
 export default function RegisterPage() {
@@ -131,7 +154,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { status } = useSession();
 
-  const [step, setStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>("approval");
 
   const [name, setName] = useState("");
   const [fatherName, setFatherName] = useState("");
@@ -148,16 +171,32 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(""));
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
+
   const [approved, setApproved] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [registering, setRegistering] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [registered, setRegistered] = useState(false);
+  const [showMatchSuccess, setShowMatchSuccess] = useState(false);
+
+  const [touched, setTouched] = useState({
+    name: false,
+    fatherName: false,
+    rollNumber: false,
+    nrc: false,
+    graduatedYear: false,
+    email: false,
+    password: false,
+    confirmPassword: false,
+    otp: false,
+  });
 
   useEffect(() => {
     if (status === "authenticated") router.replace("/feeds");
@@ -194,12 +233,6 @@ export default function RegisterPage() {
     loadNrcData();
   }, []);
 
-  useEffect(() => {
-    setApproved(false);
-    setMessage("");
-    setError("");
-  }, [name, fatherName, rollNumber, nrcRegion, nrcCode, nrcType, nrcNumber, graduatedYear]);
-
   const filteredTownships = useMemo(() => {
     return nrcData.filter((item) => item.nrc_code === nrcRegion);
   }, [nrcData, nrcRegion]);
@@ -215,69 +248,122 @@ export default function RegisterPage() {
 
   useEffect(() => {
     const exists = filteredTownships.some((item) => item.name_mm === nrcCode);
-    if (!exists && filteredTownships[0]) setNrcCode(filteredTownships[0].name_mm);
+    if (!exists && filteredTownships[0]) {
+      setNrcCode(filteredTownships[0].name_mm);
+    }
   }, [filteredTownships, nrcCode]);
 
-  const canCheck =
+  useEffect(() => {
+    setApproved(false);
+    setMessage("");
+    setError("");
+  }, [
+    name,
+    fatherName,
+    rollNumber,
+    nrcRegion,
+    nrcCode,
+    nrcType,
+    nrcNumber,
+    graduatedYear,
+  ]);
+
+  useEffect(() => {
+    if (
+      touched.confirmPassword &&
+      confirmPassword &&
+      password &&
+      password === confirmPassword
+    ) {
+      setShowMatchSuccess(true);
+      const timer = window.setTimeout(() => setShowMatchSuccess(false), 5000);
+      return () => window.clearTimeout(timer);
+    }
+
+    setShowMatchSuccess(false);
+  }, [password, confirmPassword, touched.confirmPassword]);
+
+  const fieldErrors = {
+    name: touched.name && !name.trim() ? t.required : "",
+    fatherName: touched.fatherName && !fatherName.trim() ? t.required : "",
+    rollNumber: touched.rollNumber && !rollNumber.trim() ? t.required : "",
+    nrc: touched.nrc && !nrcValue ? t.required : "",
+    graduatedYear:
+      touched.graduatedYear &&
+      (!graduatedYear.trim() ||
+        Number.isNaN(Number(graduatedYear)) ||
+        Number(graduatedYear) < 1900 ||
+        Number(graduatedYear) > 2100)
+        ? t.required
+        : "",
+    email:
+      touched.email && email.trim() && !isEmailValid(email)
+        ? t.invalidEmail
+        : "",
+    password:
+      touched.password && password && !isPasswordStrong(password)
+        ? t.weakPassword
+        : "",
+    confirmPassword:
+      touched.confirmPassword && confirmPassword && password !== confirmPassword
+        ? t.passwordMismatch
+        : "",
+    otp:
+      touched.otp && otp.join("").length > 0 && otp.join("").length !== OTP_LENGTH
+        ? t.otpInvalid
+        : "",
+  };
+
+  const approvalValid =
     name.trim() &&
     fatherName.trim() &&
     rollNumber.trim() &&
     nrcValue &&
     graduatedYear.trim() &&
-    !checking;
+    !fieldErrors.graduatedYear;
+
+  const accountValid =
+    email.trim() &&
+    isEmailValid(email) &&
+    password &&
+    isPasswordStrong(password) &&
+    confirmPassword &&
+    password === confirmPassword;
 
   function resetMessages() {
     setMessage("");
     setError("");
   }
 
-  function validateCheckFields() {
-    const year = Number(graduatedYear);
-
-    if (
-      !name.trim() ||
-      !fatherName.trim() ||
-      !rollNumber.trim() ||
-      !nrcValue ||
-      !graduatedYear.trim() ||
-      Number.isNaN(year)
-    ) {
-      setError(t.required);
-      return false;
-    }
-
-    return true;
+  function markApprovalTouched() {
+    setTouched((prev) => ({
+      ...prev,
+      name: true,
+      fatherName: true,
+      rollNumber: true,
+      nrc: true,
+      graduatedYear: true,
+    }));
   }
 
-  function validateAccountInfo() {
-    if (!email.trim() || !password || !confirmPassword) {
-      setError(t.required);
-      return false;
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError(t.invalidEmail);
-      return false;
-    }
-
-    if (!passwordIsStrong(password)) {
-      setError(t.weakPassword);
-      return false;
-    }
-
-    if (password !== confirmPassword) {
-      setError(t.passwordMismatch);
-      return false;
-    }
-
-    return true;
+  function markAccountTouched() {
+    setTouched((prev) => ({
+      ...prev,
+      email: true,
+      password: true,
+      confirmPassword: true,
+    }));
   }
 
   async function checkApproval() {
     resetMessages();
+    markApprovalTouched();
     setApproved(false);
 
-    if (!validateCheckFields()) return;
+    if (!approvalValid) {
+      setError(t.required);
+      return;
+    }
 
     setChecking(true);
 
@@ -300,13 +386,16 @@ export default function RegisterPage() {
 
       if (!res.ok || !data.approved) {
         setError(data.error || data.message || t.required);
-        setApproved(false);
         return;
       }
 
       setApproved(true);
       setMessage(data.message || t.approved);
-      setTimeout(() => setStep(2), 400);
+
+      setTimeout(() => {
+        setStep("info");
+        resetMessages();
+      }, 600);
     } catch {
       setError("Server error.");
     } finally {
@@ -314,34 +403,22 @@ export default function RegisterPage() {
     }
   }
 
-  function nextFromAccount() {
+  async function sendOtp() {
     resetMessages();
+    markAccountTouched();
 
     if (!approved) {
+      setStep("approval");
       setError(t.checkFirst);
-      setStep(1);
       return;
     }
 
-    if (!validateAccountInfo()) return;
-    setStep(3);
-  }
-
-  async function submitRegister() {
-    resetMessages();
-
-    if (!approved) {
-      setError(t.checkFirst);
-      setStep(1);
+    if (!accountValid) {
+      setError(t.required);
       return;
     }
 
-    if (!validateAccountInfo()) {
-      setStep(2);
-      return;
-    }
-
-    setRegistering(true);
+    setSendingOtp(true);
 
     try {
       const res = await fetch("/api/register", {
@@ -367,232 +444,399 @@ export default function RegisterPage() {
         return;
       }
 
-      setRegistered(true);
-      setMessage(data.message || t.success);
+      setEmail(email.trim().toLowerCase());
+      setOtp(Array(OTP_LENGTH).fill(""));
+      setStep("otp");
     } catch {
       setError("Registration failed.");
     } finally {
-      setRegistering(false);
+      setSendingOtp(false);
     }
   }
 
-  if (registered) {
-    return (
-      <main className="mm flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-200 to-sky-300 px-4">
-        <section className="w-full max-w-md rounded-xl bg-white p-8 text-center shadow-xl">
-          <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-500" />
-          <h1 className="mt-4 text-2xl font-black text-slate-900">
-            {t.success}
-          </h1>
-          <Link
-            href="/login"
-            className="mt-6 inline-flex rounded-lg bg-sky-500 px-6 py-3 text-sm font-black text-white transition hover:bg-sky-600"
-          >
-            {t.loginNow}
-          </Link>
-        </section>
-      </main>
-    );
+  function changeOtp(value: string, index: number) {
+    const digit = value.replace(/\D/g, "").slice(-1);
+    const next = [...otp];
+    next[index] = digit;
+    setOtp(next);
+    setTouched((prev) => ({ ...prev, otp: true }));
+
+    if (digit && index < OTP_LENGTH - 1) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  }
+
+  function handleOtpKeyDown(
+    event: React.KeyboardEvent<HTMLInputElement>,
+    index: number,
+  ) {
+    if (event.key === "Backspace" && !otp[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    }
+  }
+
+  async function verifyOtp(event: React.FormEvent) {
+    event.preventDefault();
+    resetMessages();
+    setTouched((prev) => ({ ...prev, otp: true }));
+
+    const code = otp.join("");
+
+    if (code.length !== OTP_LENGTH) {
+      setError(t.otpInvalid);
+      return;
+    }
+
+    setVerifyingOtp(true);
+
+    try {
+      const res = await fetch("/api/register/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          otp: code,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.error || data.message || "Invalid OTP.");
+        return;
+      }
+
+      setStep("success");
+    } catch {
+      setError("OTP verification failed.");
+    } finally {
+      setVerifyingOtp(false);
+    }
   }
 
   return (
-    <main className="mm flex min-h-screen items-center justify-center bg-gradient-to-br from-cyan-200 to-sky-300 px-4 py-8">
-      <section className="w-full max-w-xl rounded bg-white p-7 shadow-xl">
-        <div className="mb-5 flex items-center justify-between">
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-sky-600"
-          >
-            <ArrowLeft size={16} />
-            {t.login}
-          </Link>
+    <main className="mm page-wrapper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[var(--ucsh-text)]">
+      <BackgroundDecor />
 
-          <h1 className="text-center text-2xl font-black tracking-widest text-slate-800">
-            {t.title}
-          </h1>
+      <section className="relative z-10 w-full max-w-md">
+        <div className="ucsh-card ucsh-animate overflow-hidden p-0">
+          <div className="h-1.5 bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)]" />
 
-          <span className="w-14" />
-        </div>
+          <div className="relative p-6 sm:p-8">
+            <div className="mb-6 flex items-center justify-between">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 text-sm font-bold text-[var(--ucsh-muted)] hover:text-[var(--ucsh-primary-dark)]"
+              >
+                <ArrowLeft size={16} />
+                {t.login}
+              </Link>
 
-        <Stepper step={step} t={t} />
+              <h1 className="text-xl font-black">{t.title}</h1>
 
-        {(message || error) && (
-          <div
-            className={`mt-5 flex items-start gap-2 rounded-lg px-4 py-3 text-sm font-bold ${
-              error
-                ? "bg-red-50 text-red-700 ring-1 ring-red-100"
-                : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"
-            }`}
-          >
-            {error ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
-            <span>{error || message}</span>
-          </div>
-        )}
+              <span className="w-14" />
+            </div>
 
-        {step === 1 && (
-          <div className="mt-5 space-y-3">
-            <Input label={t.name} value={name} onChange={setName} />
-            <Input label={t.fatherName} value={fatherName} onChange={setFatherName} />
-            <Input label={t.rollNumber} value={rollNumber} onChange={setRollNumber} />
+            <Stepper step={step} t={t} />
 
-            <div>
-              <Label>{t.nrc}</Label>
-              <div className="grid grid-cols-2 gap-2">
-                <Select value={nrcRegion} onChange={setNrcRegion}>
-                  {Array.from({ length: 14 }, (_, i) => String(i + 1)).map(
-                    (region) => (
-                      <option key={region} value={region}>
-                        {enToMmDigit(region)}
-                      </option>
-                    ),
-                  )}
-                </Select>
-
-                <Select value={nrcCode} onChange={setNrcCode}>
-                  {filteredTownships.length === 0 ? (
-                    <option value="">--</option>
-                  ) : (
-                    filteredTownships.map((item) => (
-                      <option key={item.id} value={item.name_mm}>
-                        ({item.name_mm})
-                      </option>
-                    ))
-                  )}
-                </Select>
-
-                <Select value={nrcType} onChange={setNrcType}>
-                  <option value="(နိုင်)">(နိုင်)</option>
-                  <option value="(ဧည့်)">(ဧည့်)</option>
-                  <option value="(ပြု)">(ပြု)</option>
-                </Select>
-
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={nrcNumber}
-                  placeholder="၁၂၃၄၅၆"
-                  onChange={(event) => {
-                    const value = enToMmDigit(event.target.value).replace(
-                      /[^၀-၉]/g,
-                      "",
-                    );
-                    setNrcNumber(value.slice(0, 6));
-                  }}
-                  className="w-full rounded border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-                />
+            {(message || error) && (
+              <div
+                className={`mt-5 flex items-start gap-2 rounded-xl px-4 py-3 text-sm font-bold ${
+                  error
+                    ? "bg-red-50 text-red-700 ring-1 ring-red-100"
+                    : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"
+                }`}
+              >
+                {error ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
+                <span>{error || message}</span>
               </div>
+            )}
 
-              {selectedTownship?.city_mm && (
-                <p className="mt-2 rounded bg-cyan-50 px-3 py-2 text-sm font-black text-cyan-700">
-                  {t.township} - {selectedTownship.city_mm}
+            {step === "approval" && (
+              <div className="mt-6 space-y-4">
+                <Help>{t.approvalHelp}</Help>
+
+                <Input
+                  label={t.name}
+                  value={name}
+                  onChange={setName}
+                  onBlur={() => setTouched((p) => ({ ...p, name: true }))}
+                  error={fieldErrors.name}
+                />
+
+                <Input
+                  label={t.fatherName}
+                  value={fatherName}
+                  onChange={setFatherName}
+                  onBlur={() =>
+                    setTouched((p) => ({ ...p, fatherName: true }))
+                  }
+                  error={fieldErrors.fatherName}
+                />
+
+                <Input
+                  label={t.rollNumber}
+                  value={rollNumber}
+                  onChange={setRollNumber}
+                  onBlur={() =>
+                    setTouched((p) => ({ ...p, rollNumber: true }))
+                  }
+                  error={fieldErrors.rollNumber}
+                />
+
+                <div>
+                  <Label>{t.nrc}</Label>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <Select
+                      value={nrcRegion}
+                      onChange={(value) => {
+                        setNrcRegion(value);
+                        setTouched((p) => ({ ...p, nrc: true }));
+                      }}
+                    >
+                      {Array.from({ length: 14 }, (_, i) => String(i + 1)).map(
+                        (region) => (
+                          <option key={region} value={region}>
+                            {enToMmDigit(region)}
+                          </option>
+                        ),
+                      )}
+                    </Select>
+
+                    <Select
+                      value={nrcCode}
+                      onChange={(value) => {
+                        setNrcCode(value);
+                        setTouched((p) => ({ ...p, nrc: true }));
+                      }}
+                    >
+                      {filteredTownships.length === 0 ? (
+                        <option value="">--</option>
+                      ) : (
+                        filteredTownships.map((item) => (
+                          <option key={item.id} value={item.name_mm}>
+                            ({item.name_mm})
+                          </option>
+                        ))
+                      )}
+                    </Select>
+
+                    <Select
+                      value={nrcType}
+                      onChange={(value) => {
+                        setNrcType(value);
+                        setTouched((p) => ({ ...p, nrc: true }));
+                      }}
+                    >
+                      <option value="(နိုင်)">(နိုင်)</option>
+                      <option value="(ဧည့်)">(ဧည့်)</option>
+                      <option value="(ပြု)">(ပြု)</option>
+                    </Select>
+
+                    <input
+                      type="text"
+                      maxLength={6}
+                      value={nrcNumber}
+                      placeholder="၁၂၃၄၅၆"
+                      onBlur={() => setTouched((p) => ({ ...p, nrc: true }))}
+                      onChange={(event) => {
+                        const value = enToMmDigit(event.target.value).replace(
+                          /[^၀-၉]/g,
+                          "",
+                        );
+                        setNrcNumber(value.slice(0, 6));
+                      }}
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+                    />
+                  </div>
+
+                  {selectedTownship?.city_mm && (
+                    <p className="mt-2 rounded-xl bg-cyan-50 px-3 py-2 text-sm font-black text-cyan-700">
+                      {t.township} - {selectedTownship.city_mm}
+                    </p>
+                  )}
+
+                  <FieldError text={fieldErrors.nrc} />
+                </div>
+
+                <Input
+                  label={t.graduatedYear}
+                  type="number"
+                  value={graduatedYear}
+                  onChange={setGraduatedYear}
+                  onBlur={() =>
+                    setTouched((p) => ({ ...p, graduatedYear: true }))
+                  }
+                  error={fieldErrors.graduatedYear}
+                />
+
+                <button
+                  type="button"
+                  disabled={!approvalValid || checking}
+                  onClick={checkApproval}
+                  className="ucsh-btn h-13 w-full text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {checking && <Loader2 size={18} className="animate-spin" />}
+                  {checking ? t.checking : t.check}
+                </button>
+              </div>
+            )}
+
+            {step === "info" && (
+              <div className="mt-6 space-y-4">
+                <Help>{t.accountHelp}</Help>
+
+                <Input
+                  label={t.email}
+                  type="email"
+                  value={email}
+                  onChange={setEmail}
+                  onBlur={() => setTouched((p) => ({ ...p, email: true }))}
+                  error={fieldErrors.email}
+                />
+
+                <PasswordInput
+                  label={t.password}
+                  value={password}
+                  onChange={setPassword}
+                  show={showPassword}
+                  setShow={setShowPassword}
+                  onBlur={() => setTouched((p) => ({ ...p, password: true }))}
+                  error={fieldErrors.password}
+                />
+
+                {touched.password && password && !isPasswordStrong(password) && (
+                  <PasswordStrength password={password} />
+                )}
+
+                <PasswordInput
+                  label={t.confirmPassword}
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  show={showConfirmPassword}
+                  setShow={setShowConfirmPassword}
+                  onBlur={() =>
+                    setTouched((p) => ({ ...p, confirmPassword: true }))
+                  }
+                  error={fieldErrors.confirmPassword}
+                />
+
+                {showMatchSuccess && (
+                  <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700">
+                    {t.passwordMatched}
+                  </p>
+                )}
+
+                <div className="flex justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetMessages();
+                      setStep("approval");
+                    }}
+                    className="rounded-xl border border-slate-300 px-6 py-3 text-sm font-black text-slate-600 hover:bg-slate-50"
+                  >
+                    {t.back}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!accountValid || sendingOtp}
+                    onClick={sendOtp}
+                    className="ucsh-btn px-8 py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {sendingOtp && <Loader2 size={18} className="animate-spin" />}
+                    {sendingOtp ? t.sending : t.sendOtp}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {step === "otp" && (
+              <form onSubmit={verifyOtp} className="mt-6 space-y-5">
+                <Help>{t.otpHelp}</Help>
+
+                <p className="rounded-xl bg-slate-50 px-4 py-3 text-center text-sm font-black text-slate-700">
+                  {email}
                 </p>
-              )}
-            </div>
 
-            <Input
-              label={t.graduatedYear}
-              type="number"
-              value={graduatedYear}
-              onChange={setGraduatedYear}
-            />
+                <div className="flex justify-center gap-2">
+                  {otp.map((digit, index) => (
+                    <input
+                      key={index}
+                      ref={(el) => {
+                        otpRefs.current[index] = el;
+                      }}
+                      value={digit}
+                      inputMode="numeric"
+                      maxLength={1}
+                      onChange={(event) => changeOtp(event.target.value, index)}
+                      onKeyDown={(event) => handleOtpKeyDown(event, index)}
+                      className="h-12 w-11 rounded-xl border border-slate-300 text-center text-lg font-black outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+                    />
+                  ))}
+                </div>
 
-            <button
-              type="button"
-              disabled={!canCheck}
-              onClick={checkApproval}
-              className="mx-auto mt-4 flex w-40 items-center justify-center gap-2 rounded-md bg-sky-500 px-6 py-3 text-sm font-black text-white transition hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {checking && <Loader2 size={16} className="animate-spin" />}
-              {checking ? t.checking : t.check}
-            </button>
+                <FieldError text={fieldErrors.otp} />
+
+                <div className="flex justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetMessages();
+                      setStep("info");
+                    }}
+                    className="rounded-xl border border-slate-300 px-6 py-3 text-sm font-black text-slate-600 hover:bg-slate-50"
+                  >
+                    {t.back}
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={otp.join("").length !== OTP_LENGTH || verifyingOtp}
+                    className="ucsh-btn px-8 py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {verifyingOtp && (
+                      <Loader2 size={18} className="animate-spin" />
+                    )}
+                    {verifyingOtp ? t.verifying : t.verifyOtp}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {step === "success" && (
+              <div className="mt-6 text-center">
+                <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-500" />
+
+                <h2 className="mt-4 text-2xl font-black text-slate-900">
+                  {t.success}
+                </h2>
+
+                <Link
+                  href="/login"
+                  className="ucsh-btn mt-6 w-full py-3 text-sm font-black"
+                >
+                  {t.loginNow}
+                </Link>
+              </div>
+            )}
+
+            {step !== "success" && (
+              <p className="mt-8 text-center text-sm font-bold text-[var(--ucsh-muted)]">
+                {t.already}{" "}
+                <Link
+                  href="/login"
+                  className="font-black text-[var(--ucsh-primary-dark)] hover:underline"
+                >
+                  {t.login}
+                </Link>
+              </p>
+            )}
           </div>
-        )}
-
-        {step === 2 && (
-          <div className="mt-5 space-y-3">
-            <Input label={t.email} type="email" value={email} onChange={setEmail} />
-
-            <PasswordInput
-              label={t.password}
-              value={password}
-              show={showPassword}
-              setShow={setShowPassword}
-              onChange={setPassword}
-            />
-
-            <PasswordStrength password={password} />
-
-            <PasswordInput
-              label={t.confirmPassword}
-              value={confirmPassword}
-              show={showConfirmPassword}
-              setShow={setShowConfirmPassword}
-              onChange={setConfirmPassword}
-            />
-
-            <div className="mt-4 flex justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  resetMessages();
-                  setStep(1);
-                }}
-                className="rounded-md border border-slate-300 px-6 py-2.5 text-sm font-black text-slate-600 transition hover:bg-slate-50"
-              >
-                {t.back}
-              </button>
-
-              <button
-                type="button"
-                onClick={nextFromAccount}
-                className="rounded-md bg-sky-500 px-8 py-2.5 text-sm font-black text-white transition hover:bg-sky-600"
-              >
-                {t.next}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="mt-5 space-y-3">
-            <Review label={t.name} value={name} />
-            <Review label={t.fatherName} value={fatherName} />
-            <Review label={t.rollNumber} value={rollNumber} />
-            <Review label={t.nrc} value={nrcValue} />
-            <Review label={t.graduatedYear} value={graduatedYear} />
-            <Review label={t.email} value={email} />
-
-            <div className="mt-4 flex justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  resetMessages();
-                  setStep(2);
-                }}
-                className="rounded-md border border-slate-300 px-6 py-2.5 text-sm font-black text-slate-600 transition hover:bg-slate-50"
-              >
-                {t.back}
-              </button>
-
-              <button
-                type="button"
-                disabled={registering}
-                onClick={submitRegister}
-                className="flex items-center justify-center gap-2 rounded-md bg-sky-500 px-8 py-2.5 text-sm font-black text-white transition hover:bg-sky-600 disabled:opacity-60"
-              >
-                {registering && <Loader2 size={16} className="animate-spin" />}
-                {registering ? t.registering : t.register}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <p className="mt-6 text-center text-sm font-bold text-slate-500">
-          {t.already}{" "}
-          <Link href="/login" className="text-sky-600 hover:underline">
-            {t.login}
-          </Link>
-        </p>
+        </div>
       </section>
     </main>
   );
@@ -600,21 +844,26 @@ export default function RegisterPage() {
 
 function Stepper({ step, t }: { step: Step; t: (typeof text)["en"] }) {
   const steps = [
-    { id: 1, label: t.step1 },
-    { id: 2, label: t.step2 },
-    { id: 3, label: t.step3 },
+    { id: "approval", number: 1, label: t.step1 },
+    { id: "info", number: 2, label: t.step2 },
+    { id: "otp", number: 3, label: t.step3 },
   ] as const;
+
+  const currentIndex = steps.findIndex((item) => item.id === step);
 
   return (
     <div className="mx-auto max-w-md">
       <div className="relative flex items-start justify-between">
         <div className="absolute left-10 right-10 top-5 h-0.5 bg-slate-300" />
 
-        {steps.map((item) => {
-          const active = step >= item.id;
+        {steps.map((item, index) => {
+          const active = index <= currentIndex || step === "success";
 
           return (
-            <div key={item.id} className="relative z-10 flex w-28 flex-col items-center">
+            <div
+              key={item.id}
+              className="relative z-10 flex w-28 flex-col items-center"
+            >
               <div
                 className={`flex h-10 w-10 items-center justify-center rounded-full border-2 bg-white text-sm font-black ${
                   active
@@ -622,8 +871,9 @@ function Stepper({ step, t }: { step: Step; t: (typeof text)["en"] }) {
                     : "border-slate-300 text-slate-300"
                 }`}
               >
-                {item.id}
+                {item.number}
               </div>
+
               <p
                 className={`mt-2 text-center text-xs font-bold ${
                   active ? "text-slate-700" : "text-slate-400"
@@ -639,30 +889,54 @@ function Stepper({ step, t }: { step: Step; t: (typeof text)["en"] }) {
   );
 }
 
+function Help({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm font-bold text-sky-700">
+      {children}
+    </p>
+  );
+}
+
 function Label({ children }: { children: React.ReactNode }) {
-  return <p className="mb-1 block text-sm font-bold text-slate-700">{children}</p>;
+  return (
+    <p className="mb-1 block text-sm font-bold text-slate-700">{children}</p>
+  );
+}
+
+function FieldError({ text }: { text?: string }) {
+  if (!text) return null;
+
+  return <p className="mt-1 text-xs font-bold text-red-600">{text}</p>;
 }
 
 function Input({
   label,
   value,
   onChange,
+  onBlur,
+  error,
   type = "text",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
+  error?: string;
   type?: string;
 }) {
   return (
     <label className="block">
       <Label>{label}</Label>
+
       <input
         type={type}
         value={value}
+        onBlur={onBlur}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
       />
+
+      <FieldError text={error} />
     </label>
   );
 }
@@ -680,7 +954,7 @@ function Select({
     <select
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="w-full rounded border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
     >
       {children}
     </select>
@@ -693,22 +967,28 @@ function PasswordInput({
   onChange,
   show,
   setShow,
+  onBlur,
+  error,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   show: boolean;
   setShow: (value: boolean) => void;
+  onBlur?: () => void;
+  error?: string;
 }) {
   return (
     <label className="block">
       <Label>{label}</Label>
+
       <div className="relative">
         <input
           type={show ? "text" : "password"}
           value={value}
+          onBlur={onBlur}
           onChange={(event) => onChange(event.target.value)}
-          className="w-full rounded border border-slate-300 px-3 py-2 pr-10 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+          className="w-full rounded-xl border border-slate-300 px-3 py-2 pr-10 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
         />
 
         <button
@@ -719,42 +999,37 @@ function PasswordInput({
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
+
+      <FieldError text={error} />
     </label>
   );
 }
 
 function PasswordStrength({ password }: { password: string }) {
-  const rules = [
-    ["8+ characters", password.length >= 8],
-    ["Uppercase", /[A-Z]/.test(password)],
-    ["Lowercase", /[a-z]/.test(password)],
-    ["Number", /\d/.test(password)],
-    ["Symbol", /[^A-Za-z0-9]/.test(password)],
-  ] as const;
+  const rules = passwordRules(password);
 
   return (
-    <div className="grid grid-cols-2 gap-1 rounded bg-slate-50 p-2">
-      {rules.map(([label, passed]) => (
+    <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-50 p-3">
+      {rules.map((rule) => (
         <p
-          key={label}
-          className={`text-xs font-bold ${passed ? "text-emerald-600" : "text-slate-400"}`}
+          key={rule.label}
+          className={`text-xs font-bold ${
+            rule.valid ? "text-emerald-600" : "text-red-500"
+          }`}
         >
-          {passed ? "✓" : "•"} {label}
+          {rule.valid ? "✓" : "•"} {rule.label}
         </p>
       ))}
     </div>
   );
 }
 
-function Review({ label, value }: { label: string; value: string }) {
+function BackgroundDecor() {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg bg-slate-50 px-4 py-3 ring-1 ring-slate-100">
-      <p className="text-xs font-black uppercase tracking-wider text-slate-500">
-        {label}
-      </p>
-      <p className="break-all text-right text-sm font-black text-slate-800">
-        {value || "-"}
-      </p>
-    </div>
+    <>
+      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
+    </>
   );
 }
