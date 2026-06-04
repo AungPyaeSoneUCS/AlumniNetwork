@@ -124,61 +124,59 @@ export default function ContactPage() {
   const mapSrc = useMemo(() => satelliteMapUrl(contact.mapUrl), [contact.mapUrl]);
 
   return (
-    <main className="mm relative flex min-h-[calc(100vh-160px)] items-center overflow-hidden px-3 py-4 text-[var(--ucsh-text)] sm:px-4 lg:py-6">
+    <main className="mm relative flex min-h-[calc(100vh-150px)] items-center overflow-hidden px-3 py-4 text-[var(--ucsh-text)] sm:px-4 lg:py-6">
       <BackgroundDecor />
 
-      <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-4 lg:h-[70vh] lg:grid-cols-2">
+      <section className="relative z-10 mx-auto grid w-full max-w-7xl gap-4 lg:min-h-[70vh] lg:grid-cols-2">
         <div className="ucsh-card ucsh-animate flex h-full flex-col p-3 sm:p-4">
-          <div className="grid flex-1 gap-3 sm:grid-cols-2">
+          <div className="grid flex-1 gap-4 sm:grid-cols-2">
             <InfoCard
-              icon={<Mail size={16} />}
+              icon={<Mail size={20} />}
               label={t.email}
               value={contact.email}
               href={`mailto:${contact.email}`}
             />
 
             <InfoCard
-              icon={<Globe size={16} />}
+              icon={<Globe size={20} />}
               label={t.website}
               value={contact.website}
               href={normalizeUrl(contact.website)}
             />
 
             <InfoCard
-              icon={<FaFacebookF size={13} />}
+              icon={<FaFacebookF size={16} />}
               label={t.facebook}
               value={contact.facebookName}
               href={normalizeUrl(contact.facebookUrl)}
             />
 
             <InfoCard
-              icon={<MapPin size={16} />}
+              icon={<MapPin size={20} />}
               label={t.location}
               value={contact.address}
             />
           </div>
 
-          <div className="mt-3 shrink-0 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 shadow-sm backdrop-blur dark:bg-slate-950/70">
-            <div className="flex items-start gap-3">
-              <IconBox size="sm">
-                <Phone size={15} />
-              </IconBox>
+          <div className="mt-4 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/70 p-4 text-center shadow-sm backdrop-blur transition hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
+              <Phone size={18} />
+            </div>
 
-              <div className="min-w-0">
-                <LabelText>{t.phone}</LabelText>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--ucsh-muted)]">
+              {t.phone}
+            </p>
 
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {phones.map((phone) => (
-                    <a
-                      key={phone}
-                      href={phoneHref(phone)}
-                      className="inline-flex min-h-9 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/80 px-3 py-1.5 text-xs font-black text-[var(--ucsh-text)] shadow-sm transition hover:border-[var(--ucsh-primary)] hover:bg-cyan-50 hover:text-[var(--ucsh-primary-dark)] dark:bg-slate-950/70"
-                    >
-                      {phone}
-                    </a>
-                  ))}
-                </div>
-              </div>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {phones.map((phone) => (
+                <a
+                  key={phone}
+                  href={phoneHref(phone)}
+                  className="rounded-xl border border-[var(--ucsh-border)] bg-white px-4 py-2 text-sm font-black text-[var(--ucsh-text)] shadow-sm transition hover:border-[var(--ucsh-primary)] hover:bg-cyan-50 hover:text-[var(--ucsh-primary-dark)] dark:bg-slate-900"
+                >
+                  {phone}
+                </a>
+              ))}
             </div>
           </div>
         </div>
@@ -197,7 +195,7 @@ export default function ContactPage() {
             </span>
           </div>
 
-          <div className="min-h-[240px] flex-1 overflow-hidden rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-slate-100 shadow-sm dark:bg-slate-950">
+          <div className="min-h-[260px] flex-1 overflow-hidden rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-slate-100 shadow-sm dark:bg-slate-950">
             <iframe
               src={mapSrc}
               width="100%"
@@ -205,7 +203,7 @@ export default function ContactPage() {
               loading="lazy"
               allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-full min-h-[240px] w-full border-0"
+              className="h-full min-h-[260px] w-full border-0"
             />
           </div>
 
@@ -232,24 +230,6 @@ function LabelText({ children }: { children: React.ReactNode }) {
   );
 }
 
-function IconBox({
-  children,
-  size = "md",
-}: {
-  children: React.ReactNode;
-  size?: "sm" | "md";
-}) {
-  return (
-    <span
-      className={`flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md ${
-        size === "sm" ? "h-8 w-8" : "h-9 w-9"
-      }`}
-    >
-      {children}
-    </span>
-  );
-}
-
 function InfoCard({
   icon,
   label,
@@ -261,25 +241,27 @@ function InfoCard({
   value: string;
   href?: string;
 }) {
-  const card = (
-    <div className="group flex h-full min-h-[105px] items-start gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-3 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:hover:bg-slate-900">
-      <IconBox>{icon}</IconBox>
-
-      <div className="min-w-0">
-        <LabelText>{label}</LabelText>
-
-        <p className="mt-1 break-words text-xs font-black leading-5 text-[var(--ucsh-text)] sm:text-sm">
-          {value}
-        </p>
+  const content = (
+    <div className="group flex h-full min-h-[140px] flex-col items-center justify-center rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/70 p-4 text-center shadow-sm backdrop-blur transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-lg dark:bg-slate-950/70 dark:hover:bg-slate-900">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
+        {icon}
       </div>
+
+      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--ucsh-muted)]">
+        {label}
+      </p>
+
+      <p className="mt-2 break-words text-center text-sm font-black leading-6 text-[var(--ucsh-text)]">
+        {value}
+      </p>
     </div>
   );
 
-  if (!href) return card;
+  if (!href) return content;
 
   return (
     <a href={href} target="_blank" rel="noreferrer" className="block h-full">
-      {card}
+      {content}
     </a>
   );
 }
