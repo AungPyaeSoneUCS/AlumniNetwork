@@ -41,7 +41,6 @@ const navText = {
     search: "Search",
     notifications: "Notifications",
   },
-
   mm: {
     brand: "ကျောင်းသားဟောင်းများ ကွန်ယက်",
     feeds: "Feed",
@@ -170,44 +169,35 @@ export default function Nav() {
     }
   }
 
-  if (hideNav) {
-    return null;
-  }
+  if (hideNav) return null;
 
   return (
     <>
-      <nav className="fixed left-0 right-0 top-0 z-50 border-b border-white/50 bg-[#94EFEE]/90 px-3 py-3 shadow-lg backdrop-blur-2xl sm:px-4">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center justify-between gap-3">
+      <nav className="fixed left-0 right-0 top-0 z-50 px-2 py-2 sm:px-3">
+        <div className="mx-auto max-w-7xl rounded-2xl border border-white/60 bg-[#94EFEE]/90 px-3 py-2 shadow-md backdrop-blur-2xl">
+          <div className="flex items-center justify-between gap-2">
             <Link
               href={data?.user ? "/feeds" : "/"}
-              className="flex min-w-0 items-center gap-3 px-3 py-1 transition"
+              className="flex min-w-0 items-center gap-2"
             >
-              {/* 
-                LOGO SIZE CONTROL:
-                Logo ကြီးချင်ရင် h-12 w-12 ကို h-14 w-14 / h-16 w-16 လို့ပြောင်းပါ။
-                Logo သေးချင်ရင် h-10 w-10 / h-8 w-8 လို့ပြောင်းပါ။
-                Logo ကို circle ပုံစံဖြစ်အောင် rounded-full, border, bg-white, p-1 ထည့်ပါ။
-
-              */}
-              <span className="relative h-11 w-11 shrink-0 rounded-full border-1 overflow-hidden sm:h-14 sm:w-14">
+              <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/70 bg-white sm:h-10 sm:w-10">
                 <Image
                   src="/logo/logo-250.png"
                   alt={t.brand}
                   fill
-                  sizes="56px"
-                  className="object-contain"
+                  sizes="40px"
+                  className="object-contain p-0.5"
                   priority
                 />
               </span>
 
-              <span className="hidden truncate text-base font-black text-[#008B8B] sm:inline md:text-lg">
+              <span className="hidden max-w-[170px] truncate text-sm font-black text-[#008B8B] sm:inline md:max-w-[210px]">
                 {t.brand}
               </span>
             </Link>
 
             {data?.user && (
-              <div className="hidden items-center gap-1 rounded-2xl border border-white/60 bg-white/70 p-1 shadow-sm backdrop-blur-xl lg:flex">
+              <div className="hidden items-center gap-1 rounded-xl border border-white/60 bg-white/65 p-0.5 shadow-sm backdrop-blur-xl lg:flex">
                 {links.map((link) => {
                   const Icon = link.icon;
                   const active =
@@ -218,13 +208,13 @@ export default function Nav() {
                     <Link
                       key={link.href}
                       href={link.href}
-                      className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-black transition xl:px-4 ${
+                      className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-black transition xl:px-3 ${
                         active
-                          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
+                          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-sm"
                           : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
                       }`}
                     >
-                      <Icon size={16} />
+                      <Icon size={14} />
                       {link.label}
                     </Link>
                   );
@@ -232,16 +222,16 @@ export default function Nav() {
               </div>
             )}
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {data?.user && showPageSearch && (
                 <button
                   type="button"
                   onClick={togglePageSearch}
                   title={t.search}
                   aria-label={t.search}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md active:scale-95"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white active:scale-95"
                 >
-                  <Search size={19} />
+                  <Search size={17} />
                 </button>
               )}
 
@@ -252,16 +242,16 @@ export default function Nav() {
                   type="button"
                   title={t.notifications}
                   aria-label={t.notifications}
-                  className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm"
                 >
-                  <Bell size={19} />
+                  <Bell size={17} />
                 </button>
               )}
 
               <button
                 type="button"
                 onClick={toggleLang}
-                className="rounded-xl border border-[#25C9C8]/30 bg-white/80 px-3 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white"
+                className="rounded-lg border border-[#25C9C8]/30 bg-white/80 px-2.5 py-1.5 text-xs font-black text-[#008B8B] shadow-sm transition hover:bg-white"
               >
                 {currentLang === "en" ? "မြန်မာ" : "EN"}
               </button>
@@ -270,18 +260,18 @@ export default function Nav() {
                 <Link
                   href={profileHref}
                   title={t.profile}
-                  className="hidden h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white text-[#008B8B] shadow-md transition hover:scale-105 sm:flex"
+                  className="hidden h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white text-[#008B8B] shadow-sm transition hover:scale-105 sm:flex"
                 >
                   {me?.image || data.user.image ? (
                     <Image
                       src={me?.image || data.user.image || "/avatar.png"}
                       alt={me?.name || data.user.name || t.profile}
-                      width={40}
-                      height={40}
+                      width={36}
+                      height={36}
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <UserCircle size={26} />
+                    <UserCircle size={23} />
                   )}
                 </Link>
               )}
@@ -292,7 +282,7 @@ export default function Nav() {
                     type="button"
                     onClick={handleLogout}
                     disabled={loggingOut}
-                    className="hidden rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 md:inline-flex"
+                    className="hidden rounded-lg bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-1.5 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 md:inline-flex"
                   >
                     {loggingOut ? t.pleaseWait : t.logout}
                   </button>
@@ -300,24 +290,24 @@ export default function Nav() {
                   <button
                     type="button"
                     onClick={() => setOpen((value) => !value)}
-                    className="rounded-xl border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm lg:hidden"
+                    className="rounded-lg border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm lg:hidden"
                     aria-label="Open menu"
                   >
-                    {open ? <X size={20} /> : <Menu size={20} />}
+                    {open ? <X size={18} /> : <Menu size={18} />}
                   </button>
                 </>
               ) : (
                 <>
                   <Link
                     href="/register"
-                    className="hidden rounded-xl border border-[#25C9C8]/30 bg-white/80 px-4 py-2 text-sm font-black text-[#008B8B] shadow-sm transition hover:bg-white sm:inline-flex"
+                    className="hidden rounded-lg border border-[#25C9C8]/30 bg-white/80 px-3 py-1.5 text-xs font-black text-[#008B8B] shadow-sm transition hover:bg-white sm:inline-flex"
                   >
                     {t.register}
                   </Link>
 
                   <Link
                     href="/login"
-                    className="rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-2 text-sm font-black text-white shadow-lg transition hover:scale-[1.02]"
+                    className="rounded-lg bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-1.5 text-xs font-black text-white shadow-sm transition hover:scale-[1.02]"
                   >
                     {t.login}
                   </Link>
@@ -327,8 +317,8 @@ export default function Nav() {
           </div>
 
           {open && data?.user && (
-            <div className="mt-4 rounded-[2rem] border border-white/60 bg-white/95 p-4 shadow-xl backdrop-blur-xl lg:hidden">
-              <div className="space-y-2">
+            <div className="mt-2 rounded-2xl border border-white/60 bg-white/95 p-2 shadow-lg backdrop-blur-xl lg:hidden">
+              <div className="space-y-1">
                 {links.map((link) => {
                   const Icon = link.icon;
                   const active =
@@ -340,13 +330,13 @@ export default function Nav() {
                       key={link.href}
                       href={link.href}
                       onClick={() => setOpen(false)}
-                      className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition ${
+                      className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-black transition ${
                         active
                           ? "bg-[#94EFEE]/70 text-[#008B8B]"
                           : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
                       }`}
                     >
-                      <Icon size={20} />
+                      <Icon size={18} />
                       {link.label}
                     </Link>
                   );
@@ -359,9 +349,9 @@ export default function Nav() {
                       togglePageSearch();
                       setOpen(false);
                     }}
-                    className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
                   >
-                    <Search size={20} />
+                    <Search size={18} />
                     {t.search}
                   </button>
                 )}
@@ -369,18 +359,18 @@ export default function Nav() {
                 <Link
                   href={profileHref}
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
                 >
-                  <UserCircle size={20} />
+                  <UserCircle size={18} />
                   {t.profile}
                 </Link>
 
                 <Link
                   href="/settings"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
                 >
-                  <Settings size={20} />
+                  <Settings size={18} />
                   {t.settings}
                 </Link>
 
@@ -388,7 +378,7 @@ export default function Nav() {
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="mt-3 w-full rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 py-3 text-sm font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mt-2 w-full rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-2 text-sm font-black text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loggingOut ? t.pleaseWait : t.logout}
                 </button>
@@ -398,7 +388,7 @@ export default function Nav() {
         </div>
       </nav>
 
-      <div className="h-[86px] sm:h-[92px]" />
+      <div className="h-[66px] sm:h-[70px]" />
     </>
   );
 }
