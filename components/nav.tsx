@@ -180,12 +180,12 @@ export default function Nav() {
               href={data?.user ? "/feeds" : "/"}
               className="flex min-w-0 items-center gap-2"
             >
-              <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-white/70 bg-white sm:h-10 sm:w-10">
+              <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/70 bg-white sm:h-10 sm:w-10">
                 <Image
                   src="/logo/logo-250.png"
                   alt={t.brand}
                   fill
-                  sizes="40px"
+                  sizes="60px"
                   className="object-contain p-0.5"
                   priority
                 />
