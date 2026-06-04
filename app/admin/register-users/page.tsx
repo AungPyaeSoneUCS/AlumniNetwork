@@ -227,7 +227,6 @@ function exportHtml(students: Student[], t: typeof text.en) {
         <th>${escapeHtml(t.graduatedYear)}</th>
         <th>${escapeHtml(t.nrc)}</th>
         <th>${escapeHtml(t.created)}</th>
-        <th>${escapeHtml(t.status)}</th>
       </tr>
     </thead>
     <tbody>${rows}</tbody>
