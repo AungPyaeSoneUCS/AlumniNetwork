@@ -6,6 +6,7 @@ import { z } from "zod";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import Otp from "@/models/Otp";
+import ApprovedStudent from "@/models/ApprovedStudent";
 
 type Lang = "en" | "mm";
 
@@ -13,6 +14,19 @@ const VerifySchema = z.object({
   email: z.string().email("Invalid email address"),
   otp: z.string().regex(/^\d{6}$/, "OTP must be 6 digits"),
 });
+
+function loose(value: unknown) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .trim();
+}
+
+function clean(value: unknown) {
+  return String(value || "")
+    .trim()
+    .replace(/\s+/g, " ");
+}
 
 function msg(lang: Lang, en: string, mm: string) {
   return lang === "mm" ? mm : en;
@@ -55,17 +69,57 @@ export async function POST(req: Request) {
 
     const lang: Lang = record.lang === "mm" ? "mm" : "en";
 
-    const existingUser = await User.findOne({
-      $or: [{ email }, { nrc: record.nrc }],
-    });
+    const approvedStudent = await ApprovedStudent.findOne({
+      nrc: clean(record.nrc),
+      graduatedYear: record.graduatedYear,
+      approved: true,
+    }).lean();
 
-    if (existingUser) {
+    const approvedMatched =
+      approvedStudent &&
+      loose(approvedStudent.name) === loose(record.name) &&
+      loose(approvedStudent.fatherName) === loose(record.fatherName) &&
+      loose(approvedStudent.rollNumber) === loose(record.rollNumber);
+
+    if (!approvedMatched || !approvedStudent) {
       return NextResponse.json(
         {
           error: msg(
             lang,
-            "Email or NRC already registered. Please login instead.",
-            "ဤ Email သို့မဟုတ် NRC သည် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။ Login ဝင်ပါ။",
+            "Register data no longer matches admin approved data.",
+            "Register data သည် Admin approved data နှင့် မကိုက်ညီတော့ပါ။",
+          ),
+        },
+        { status: 400 },
+      );
+    }
+
+    const emailUser = await User.findOne({ email }).select("_id email").lean();
+
+    if (emailUser) {
+      return NextResponse.json(
+        {
+          error: msg(
+            lang,
+            "This email is already registered. Please login instead.",
+            "ဤ Email သည် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။ Login ဝင်ပါ။",
+          ),
+        },
+        { status: 409 },
+      );
+    }
+
+    const nrcUser = await User.findOne({ nrc: clean(record.nrc) })
+      .select("_id nrc")
+      .lean();
+
+    if (nrcUser) {
+      return NextResponse.json(
+        {
+          error: msg(
+            lang,
+            "This NRC already has an account. Please login instead.",
+            "ဤ NRC ဖြင့် account ပြုလုပ်ပြီးသား ဖြစ်ပါသည်။ Login ဝင်ပါ။",
           ),
         },
         { status: 409 },
@@ -73,12 +127,12 @@ export async function POST(req: Request) {
     }
 
     const user = await User.create({
-      name: record.name,
-      fatherName: record.fatherName,
-      rollNumber: record.rollNumber,
-      nrc: record.nrc,
-      graduatedYear: record.graduatedYear,
-      email: record.email,
+      name: clean(approvedStudent.name),
+      fatherName: clean(approvedStudent.fatherName),
+      rollNumber: clean(approvedStudent.rollNumber),
+      nrc: clean(approvedStudent.nrc),
+      graduatedYear: approvedStudent.graduatedYear,
+      email,
       password: record.password,
 
       role: "user",
