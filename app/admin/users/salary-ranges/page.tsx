@@ -648,6 +648,8 @@ export default async function AdminUsersPage({
           <div className="mx-auto max-w-[1600px] space-y-5">
             <div className="grid gap-5 xl:grid-cols-2">
              
+                           <div className="xl:col-span-2">
+
 
               <SalaryGraphCard
                 title={salaryTitle}
@@ -684,6 +686,8 @@ export default async function AdminUsersPage({
                   </form>
                 }
               />
+
+              </div>
 
               
               
