@@ -3,8 +3,9 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Briefcase,
@@ -47,6 +48,17 @@ type JobItem = Experience & {
   userName: string;
   userEmail?: string;
 };
+
+type SavedFilters = {
+  position: string;
+  employmentType: string;
+  location: string;
+  minSalary: string;
+  maxSalary: string;
+};
+
+const JOB_FILTER_STORAGE_KEY = "ucsh-jobs-filters";
+const JOB_SCROLL_STORAGE_KEY = "ucsh-jobs-scroll-y";
 
 const text = {
   en: {
@@ -95,19 +107,82 @@ const text = {
   },
 };
 
+function getInitialFilters(searchParams: URLSearchParams): SavedFilters {
+  if (typeof window === "undefined") {
+    return {
+      position: "",
+      employmentType: "",
+      location: "",
+      minSalary: "",
+      maxSalary: "",
+    };
+  }
+
+  const queryFilters: SavedFilters = {
+    position: searchParams.get("position") || "",
+    employmentType: searchParams.get("employmentType") || "",
+    location: searchParams.get("location") || "",
+    minSalary: searchParams.get("minSalary") || "",
+    maxSalary: searchParams.get("maxSalary") || "",
+  };
+
+  const hasQueryFilter = Object.values(queryFilters).some(Boolean);
+
+  if (hasQueryFilter) {
+    return queryFilters;
+  }
+
+  try {
+    const saved = sessionStorage.getItem(JOB_FILTER_STORAGE_KEY);
+    if (!saved) return queryFilters;
+
+    const parsed = JSON.parse(saved) as Partial<SavedFilters>;
+
+    return {
+      position: parsed.position || "",
+      employmentType: parsed.employmentType || "",
+      location: parsed.location || "",
+      minSalary: parsed.minSalary || "",
+      maxSalary: parsed.maxSalary || "",
+    };
+  } catch {
+    return queryFilters;
+  }
+}
+
 export default function JobsPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const { lang } = useI18n();
   const currentLang: Lang = lang === "mm" ? "mm" : "en";
   const t = text[currentLang];
 
+  const firstSyncDone = useRef(false);
+  const restoredScroll = useRef(false);
+
+  const initialFilters = useMemo(
+    () => getInitialFilters(new URLSearchParams(searchParams.toString())),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [position, setPosition] = useState("");
-  const [employmentType, setEmploymentType] = useState("");
-  const [location, setLocation] = useState("");
-  const [minSalary, setMinSalary] = useState("");
-  const [maxSalary, setMaxSalary] = useState("");
+  const [position, setPosition] = useState(initialFilters.position);
+  const [employmentType, setEmploymentType] = useState(
+    initialFilters.employmentType,
+  );
+  const [location, setLocation] = useState(initialFilters.location);
+  const [minSalary, setMinSalary] = useState(initialFilters.minSalary);
+  const [maxSalary, setMaxSalary] = useState(initialFilters.maxSalary);
+
+  const saveScrollPosition = useCallback(() => {
+    if (typeof window === "undefined") return;
+    sessionStorage.setItem(JOB_SCROLL_STORAGE_KEY, String(window.scrollY));
+  }, []);
 
   useEffect(() => {
     async function loadJobs() {
@@ -159,6 +234,68 @@ export default function JobsPage() {
     loadJobs();
   }, [t.unknownAlumni]);
 
+  useEffect(() => {
+    const filters: SavedFilters = {
+      position,
+      employmentType,
+      location,
+      minSalary,
+      maxSalary,
+    };
+
+    sessionStorage.setItem(JOB_FILTER_STORAGE_KEY, JSON.stringify(filters));
+
+    const params = new URLSearchParams();
+
+    if (position) params.set("position", position);
+    if (employmentType) params.set("employmentType", employmentType);
+    if (location) params.set("location", location);
+    if (minSalary) params.set("minSalary", minSalary);
+    if (maxSalary) params.set("maxSalary", maxSalary);
+
+    const nextUrl = params.toString() ? `${pathname}?${params}` : pathname;
+
+    if (!firstSyncDone.current) {
+      firstSyncDone.current = true;
+    }
+
+    router.replace(nextUrl, { scroll: false });
+  }, [
+    position,
+    employmentType,
+    location,
+    minSalary,
+    maxSalary,
+    pathname,
+    router,
+  ]);
+
+  useEffect(() => {
+    window.addEventListener("beforeunload", saveScrollPosition);
+
+    return () => {
+      saveScrollPosition();
+      window.removeEventListener("beforeunload", saveScrollPosition);
+    };
+  }, [saveScrollPosition]);
+
+  useEffect(() => {
+    if (loading || restoredScroll.current) return;
+
+    const savedScrollY = sessionStorage.getItem(JOB_SCROLL_STORAGE_KEY);
+
+    if (!savedScrollY) return;
+
+    restoredScroll.current = true;
+
+    window.requestAnimationFrame(() => {
+      window.scrollTo({
+        top: Number(savedScrollY) || 0,
+        behavior: "auto",
+      });
+    });
+  }, [loading, jobs.length]);
+
   const positions = useMemo(() => {
     return getUniqueValues(jobs.map((job) => job.position));
   }, [jobs]);
@@ -209,6 +346,11 @@ export default function JobsPage() {
     setLocation("");
     setMinSalary("");
     setMaxSalary("");
+
+    sessionStorage.removeItem(JOB_FILTER_STORAGE_KEY);
+    sessionStorage.removeItem(JOB_SCROLL_STORAGE_KEY);
+
+    router.replace(pathname, { scroll: false });
   }
 
   return (
@@ -295,6 +437,7 @@ export default function JobsPage() {
                 job={job}
                 index={index}
                 t={t}
+                onViewProfile={saveScrollPosition}
               />
             ))}
           </div>
@@ -353,10 +496,12 @@ function JobCard({
   job,
   index,
   t,
+  onViewProfile,
 }: {
   job: JobItem;
   index: number;
   t: (typeof text)["en"];
+  onViewProfile: () => void;
 }) {
   const experienceLabel = job.experienceYear?.trim()
     ? ` (${job.experienceYear} ${t.year})`
@@ -416,6 +561,7 @@ function JobCard({
 
         <Link
           href={`/profile/${job.userId}`}
+          onClick={onViewProfile}
           className="ucsh-btn mt-3 w-full rounded-xl px-3 py-2 text-xs"
         >
           {t.view}
