@@ -78,7 +78,6 @@ const text = {
 
     export: "Export",
     exportExcel: "Excel (.csv)",
-    exportWord: "Word (.doc)",
     exportWeb: "Web (.html)",
     exportPdf: "PDF (.pdf)",
     printPdf: "Print PDF",
@@ -118,7 +117,6 @@ const text = {
 
     export: "Export",
     exportExcel: "Excel (.csv)",
-    exportWord: "Word (.doc)",
     exportWeb: "Web (.html)",
     exportPdf: "PDF (.pdf)",
     printPdf: "Print PDF",
@@ -376,7 +374,7 @@ function exportGraphHtml(
     table{width:100%;border-collapse:collapse;background:#fff;margin-top:16px}
     th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
     th{background:#eef2f7;font-weight:900}tr:nth-child(even){background:#f8fafc}
-    @media print{body{background:#fff;padding:0}.sheet{border:0;border-radius:0}.chart-wrap{break-inside:avoid}button{display:none}}
+    @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{background:#fff;padding:0}.sheet{border:0;border-radius:0}.chart-wrap{break-inside:avoid}button{display:none}}
   </style>
 </head>
 <body>
@@ -712,6 +710,130 @@ export default async function AdminUsersPage({
                   }
                 />
               </div>
+
+              <SalaryGraphCard
+                title={salaryTitle}
+                subtitle={t.subtitleSalary}
+                items={salaryItems}
+                emptyText={t.noSalary}
+                csvContent={exportCsv(salaryItems, salaryTitle, t)}
+                exportHtml={exportGraphHtml(
+                  salaryItems,
+                  salaryTitle,
+                  t.subtitleSalary,
+                  "salary",
+                  t,
+                )}
+                fileTitle={salaryTitle}
+                t={t}
+                selectBox={
+                  <form className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                    <input type="hidden" name="lang" value={lang} />
+                    {selectedDegree ? (
+                      <input type="hidden" name="degree" value={selectedDegree} />
+                    ) : null}
+                    {selectedJobStartYear ? (
+                      <input
+                        type="hidden"
+                        name="jobStartYear"
+                        value={selectedJobStartYear}
+                      />
+                    ) : null}
+                    {selectedJobEndYear ? (
+                      <input
+                        type="hidden"
+                        name="jobEndYear"
+                        value={selectedJobEndYear}
+                      />
+                    ) : null}
+
+                    <AutoSubmitSelect
+                      name="experience"
+                      defaultValue={selectedExperience}
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
+                    >
+                      <option value="">{t.anyExperience}</option>
+                      {experienceOptions.map((experience) => (
+                        <option key={experience} value={experience}>
+                          {experience}
+                        </option>
+                      ))}
+                    </AutoSubmitSelect>
+
+                    <Link
+                      href={`/admin/users/graduated-years?lang=${lang}`}
+                      className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      {t.reset}
+                    </Link>
+                  </form>
+                }
+              />
+
+              <EmploymentGraphCard
+                title={jobTitle}
+                subtitle={t.subtitleJob}
+                items={employmentItems}
+                emptyText={t.noJob}
+                csvContent={exportCsv(employmentItems, jobTitle, t)}
+                exportHtml={exportGraphHtml(
+                  employmentItems,
+                  jobTitle,
+                  t.subtitleJob,
+                  "employment",
+                  t,
+                )}
+                fileTitle={jobTitle}
+                t={t}
+                selectBox={
+                  <form className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                    <input type="hidden" name="lang" value={lang} />
+                    {selectedDegree ? (
+                      <input type="hidden" name="degree" value={selectedDegree} />
+                    ) : null}
+                    {selectedExperience ? (
+                      <input
+                        type="hidden"
+                        name="experience"
+                        value={selectedExperience}
+                      />
+                    ) : null}
+
+                    <AutoSubmitSelect
+                      name="jobStartYear"
+                      defaultValue={selectedJobStartYear}
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
+                    >
+                      <option value="">{t.startYear}</option>
+                      {yearOptions.map((year) => (
+                        <option key={year} value={year}>
+                          {year}
+                        </option>
+                      ))}
+                    </AutoSubmitSelect>
+
+                    <AutoSubmitSelect
+                      name="jobEndYear"
+                      defaultValue={selectedJobEndYear}
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
+                    >
+                      <option value="">{t.endYear}</option>
+                      {yearOptions.map((year) => (
+                        <option key={year} value={year}>
+                          {year}
+                        </option>
+                      ))}
+                    </AutoSubmitSelect>
+
+                    <Link
+                      href={`/admin/users/graduated-years?lang=${lang}`}
+                      className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      {t.reset}
+                    </Link>
+                  </form>
+                }
+              />
             </div>
           </div>
         </section>
@@ -1002,18 +1124,17 @@ function GraphHeader({
         </div>
 
         <ExportGraphButtons
-          title={fileTitle}
-          csv={csvContent}
-          html={exportHtml}
-          labels={{
-            export: t.export,
-            exportExcel: t.exportExcel,
-            exportWord: t.exportWord,
-            exportWeb: t.exportWeb,
-            exportPdf: t.exportPdf,
-            printPdf: t.printPdf,
-          }}
-        />
+  title={t.pageTitle}
+  csv={csv}
+  html={html}
+  labels={{
+    export: t.export,
+    exportExcel: t.exportExcel,
+    exportWeb: t.exportWeb,
+    exportPdf: t.exportPdf,
+    printPdf: t.printPdf,
+  }}
+/>
       </div>
 
       <div className="mt-4 rounded-[24px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
