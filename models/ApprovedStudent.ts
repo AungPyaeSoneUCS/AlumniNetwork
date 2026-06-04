@@ -46,12 +46,10 @@ const ApprovedStudentSchema = new mongoose.Schema(
   },
 );
 
-ApprovedStudentSchema.index(
-  { rollNumber: 1, graduatedYear: 1 },
-  { unique: true },
-);
+ApprovedStudentSchema.index({ nrc: 1 }, { unique: true });
+ApprovedStudentSchema.index({ rollNumber: 1 });
+ApprovedStudentSchema.index({ graduatedYear: -1 });
 
-// Force Next.js dev server to use updated schema
 if (mongoose.models.ApprovedStudent) {
   delete mongoose.models.ApprovedStudent;
 }
