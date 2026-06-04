@@ -194,7 +194,6 @@ function exportHtml(students: Student[], t: typeof text.en) {
           <td>${escapeHtml(student.graduatedYear || "")}</td>
           <td>${escapeHtml(student.nrc)}</td>
           <td>${escapeHtml(formatDate(student.createdAt))}</td>
-          <td>${escapeHtml(student.approved === false ? t.notApproved : t.approved)}</td>
         </tr>`,
     )
     .join("");
