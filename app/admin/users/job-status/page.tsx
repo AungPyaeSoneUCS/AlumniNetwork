@@ -723,7 +723,7 @@ export default async function AdminUsersPage({
                     </AutoSubmitSelect>
 
                     <Link
-                      href={`/admin/users/graduated-years?lang=${lang}`}
+                      href={`/admin/users/job-status?lang=${lang}`}
                       className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       {t.reset}
