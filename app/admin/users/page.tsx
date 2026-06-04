@@ -9,6 +9,7 @@ import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import AdminSidebar from "@/components/admin/admin-sidebar";
 import ExportGraphButtons from "@/components/admin/export-graph-buttons";
+import AutoSubmitSelect from "@/components/admin/auto-submit-select";
 
 type GraphItem = {
   label: string;
@@ -659,10 +660,10 @@ export default async function AdminUsersPage({
                 fileTitle={yearTitle}
                 t={t}
                 selectBox={
-                  <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+                  <form className="grid gap-2 sm:grid-cols-[1fr_auto]">
                     <input type="hidden" name="lang" value={lang} />
 
-                    <select
+                    <AutoSubmitSelect
                       name="degree"
                       defaultValue={selectedDegree}
                       className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
@@ -673,11 +674,7 @@ export default async function AdminUsersPage({
                           {degree}
                         </option>
                       ))}
-                    </select>
-
-                    <button className="rounded-2xl bg-[#0b67a3] px-4 py-3 text-sm font-black text-white transition hover:opacity-90">
-                      {t.apply}
-                    </button>
+                    </AutoSubmitSelect>
 
                     <Link
                       href={`/admin/users?lang=${lang}`}
@@ -699,10 +696,10 @@ export default async function AdminUsersPage({
                 fileTitle={salaryTitle}
                 t={t}
                 selectBox={
-                  <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+                  <form className="grid gap-2 sm:grid-cols-[1fr_auto]">
                     <input type="hidden" name="lang" value={lang} />
 
-                    <select
+                    <AutoSubmitSelect
                       name="experience"
                       defaultValue={selectedExperience}
                       className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35ea25] dark:border-slate-800 dark:bg-slate-950"
@@ -713,11 +710,7 @@ export default async function AdminUsersPage({
                           {position}
                         </option>
                       ))}
-                    </select>
-
-                    <button className="rounded-2xl bg-[#35a4df] px-4 py-3 text-sm font-black text-white transition hover:opacity-90">
-                      {t.apply}
-                    </button>
+                    </AutoSubmitSelect>
 
                     <Link
                       href={`/admin/users?lang=${lang}`}
@@ -740,10 +733,10 @@ export default async function AdminUsersPage({
                   fileTitle={jobTitle}
                   t={t}
                   selectBox={
-                    <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+                    <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                       <input type="hidden" name="lang" value={lang} />
 
-                      <select
+                      <AutoSubmitSelect
                         name="jobStartYear"
                         defaultValue={selectedJobStartYear}
                         className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35a4df] dark:border-slate-800 dark:bg-slate-950"
@@ -754,9 +747,9 @@ export default async function AdminUsersPage({
                             {year}
                           </option>
                         ))}
-                      </select>
+                      </AutoSubmitSelect>
 
-                      <select
+                      <AutoSubmitSelect
                         name="jobEndYear"
                         defaultValue={selectedJobEndYear}
                         className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35a4df] dark:border-slate-800 dark:bg-slate-950"
@@ -767,11 +760,7 @@ export default async function AdminUsersPage({
                             {year}
                           </option>
                         ))}
-                      </select>
-
-                      <button className="rounded-2xl bg-[#0b67a3] px-5 py-3 text-sm font-black text-white transition hover:opacity-90">
-                        {t.apply}
-                      </button>
+                      </AutoSubmitSelect>
 
                       <Link
                         href={`/admin/users?lang=${lang}`}
