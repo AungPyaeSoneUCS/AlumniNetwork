@@ -1,3 +1,5 @@
+// file: models/Otp.ts
+
 import { Schema, model, models } from "mongoose";
 
 const OtpSchema = new Schema(
@@ -7,11 +9,38 @@ const OtpSchema = new Schema(
       required: true,
       lowercase: true,
       index: true,
+      trim: true,
     },
 
-    name: String,
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
-    password: String,
+    fatherName: {
+      type: String,
+      trim: true,
+    },
+
+    rollNumber: {
+      type: String,
+      trim: true,
+    },
+
+    nrc: {
+      type: String,
+      trim: true,
+    },
+
+    graduatedYear: {
+      type: Number,
+    },
+
+    password: {
+      type: String,
+      required: true,
+    },
 
     otp: {
       type: String,
@@ -24,13 +53,21 @@ const OtpSchema = new Schema(
       required: true,
     },
 
+    lang: {
+      type: String,
+      enum: ["en", "mm"],
+      default: "en",
+    },
+
     expiresAt: {
       type: Date,
       required: true,
       index: { expires: 0 },
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  },
 );
 
 export default models.Otp || model("Otp", OtpSchema);

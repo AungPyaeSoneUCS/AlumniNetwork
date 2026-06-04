@@ -15,17 +15,8 @@ const VerifySchema = z.object({
   otp: z.string().regex(/^\d{6}$/, "OTP must be 6 digits"),
 });
 
-function loose(value: unknown) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/\s+/g, "")
-    .trim();
-}
-
 function clean(value: unknown) {
-  return String(value || "")
-    .trim()
-    .replace(/\s+/g, " ");
+  return String(value || "").trim().replace(/\s+/g, " ");
 }
 
 function msg(lang: Lang, en: string, mm: string) {
@@ -39,9 +30,7 @@ export async function POST(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          error: parsed.error.issues[0]?.message || "Invalid OTP.",
-        },
+        { error: parsed.error.issues[0]?.message || "Invalid OTP." },
         { status: 400 },
       );
     }
@@ -60,41 +49,48 @@ export async function POST(req: Request) {
 
     if (!record) {
       return NextResponse.json(
-        {
-          error: "Invalid or expired OTP.",
-        },
+        { error: "Invalid or expired OTP." },
         { status: 400 },
       );
     }
 
     const lang: Lang = record.lang === "mm" ? "mm" : "en";
+    const recordNrc = clean(record.nrc);
+    const recordGraduatedYear = Number(record.graduatedYear);
 
-    const approvedStudent = await ApprovedStudent.findOne({
-      nrc: clean(record.nrc),
-      graduatedYear: record.graduatedYear,
-      approved: true,
-    }).lean();
-
-    const approvedMatched =
-      approvedStudent &&
-      loose(approvedStudent.name) === loose(record.name) &&
-      loose(approvedStudent.fatherName) === loose(record.fatherName) &&
-      loose(approvedStudent.rollNumber) === loose(record.rollNumber);
-
-    if (!approvedMatched || !approvedStudent) {
+    if (!recordNrc || !Number.isFinite(recordGraduatedYear)) {
       return NextResponse.json(
         {
           error: msg(
             lang,
-            "Register data no longer matches admin approved data.",
-            "Register data သည် Admin approved data နှင့် မကိုက်ညီတော့ပါ။",
+            "OTP record is missing NRC or Graduated Year. Please register again.",
+            "OTP record တွင် NRC သို့မဟုတ် Graduated Year မပါပါ။ Register ပြန်လုပ်ပါ။",
           ),
         },
         { status: 400 },
       );
     }
 
-    const emailUser = await User.findOne({ email }).select("_id email").lean();
+    const approvedStudent = await ApprovedStudent.findOne({
+      nrc: recordNrc,
+      graduatedYear: recordGraduatedYear,
+      approved: true,
+    }).lean();
+
+    if (!approvedStudent) {
+      return NextResponse.json(
+        {
+          error: msg(
+            lang,
+            "Approved register data was not found. Please contact admin.",
+            "Approved register data မတွေ့ပါ။ Admin ကို ဆက်သွယ်ပါ။",
+          ),
+        },
+        { status: 400 },
+      );
+    }
+
+    const emailUser = await User.findOne({ email }).select("_id").lean();
 
     if (emailUser) {
       return NextResponse.json(
@@ -109,9 +105,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const nrcUser = await User.findOne({ nrc: clean(record.nrc) })
-      .select("_id nrc")
-      .lean();
+    const nrcUser = await User.findOne({ nrc: recordNrc }).select("_id").lean();
 
     if (nrcUser) {
       return NextResponse.json(
@@ -134,25 +128,19 @@ export async function POST(req: Request) {
       graduatedYear: approvedStudent.graduatedYear,
       email,
       password: record.password,
-
       role: "user",
       approved: true,
       isVerified: true,
-
       image: "",
       bio: "",
       languagePreference: lang,
       themePreference: "light",
-
       personalContact: {},
       professionalContact: {},
       socialLinks: {},
     });
 
-    await Otp.deleteMany({
-      email,
-      purpose: "register",
-    });
+    await Otp.deleteMany({ email, purpose: "register" });
 
     return NextResponse.json({
       success: true,
@@ -165,30 +153,14 @@ export async function POST(req: Request) {
       user: {
         id: String(user._id),
         name: user.name,
-        fatherName: user.fatherName,
-        rollNumber: user.rollNumber,
-        nrc: user.nrc,
-        graduatedYear: user.graduatedYear,
         email: user.email,
-        role: user.role,
       },
     });
   } catch (error: any) {
     console.error("Verify OTP error:", error);
 
-    if (error?.code === 11000) {
-      return NextResponse.json(
-        {
-          error: "Email or NRC already registered.",
-        },
-        { status: 409 },
-      );
-    }
-
     return NextResponse.json(
-      {
-        error: "Verification failed.",
-      },
+      { error: "Verification failed." },
       { status: 500 },
     );
   }
