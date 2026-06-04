@@ -19,12 +19,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="bg-neutral-100">
+      <body>
         <Providers>
           <div className="flex min-h-screen flex-col">
             <Nav />
 
-            <main className="flex-1 bg-neutral-100 p-1">
+            <main className="flex-1 ">
               {children}
             </main>
 
