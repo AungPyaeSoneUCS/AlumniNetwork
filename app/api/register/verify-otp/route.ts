@@ -4,10 +4,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { connectDB } from "@/lib/mongodb";
-import { sendMail } from "@/lib/mail";
-import { registerSuccessTemplate } from "@/lib/emailTemplates";
-import { getRequestInfo } from "@/lib/requestInfo";
-
 import User from "@/models/User";
 import Otp from "@/models/Otp";
 
@@ -18,7 +14,7 @@ const VerifySchema = z.object({
   otp: z.string().regex(/^\d{6}$/, "OTP must be 6 digits"),
 });
 
-function message(lang: Lang, en: string, mm: string) {
+function msg(lang: Lang, en: string, mm: string) {
   return lang === "mm" ? mm : en;
 }
 
@@ -29,9 +25,7 @@ export async function POST(req: Request) {
 
     if (!parsed.success) {
       return NextResponse.json(
-        {
-          error: parsed.error.issues[0]?.message || "Invalid OTP input.",
-        },
+        { error: parsed.error.issues[0]?.message || "Invalid OTP." },
         { status: 400 },
       );
     }
@@ -50,9 +44,7 @@ export async function POST(req: Request) {
 
     if (!record) {
       return NextResponse.json(
-        {
-          error: "Invalid or expired OTP.",
-        },
+        { error: "Invalid or expired OTP." },
         { status: 400 },
       );
     }
@@ -64,14 +56,11 @@ export async function POST(req: Request) {
     });
 
     if (existingUser) {
-      await Otp.deleteMany({
-        email,
-        purpose: "register",
-      });
+      await Otp.deleteMany({ email, purpose: "register" });
 
       return NextResponse.json(
         {
-          error: message(
+          error: msg(
             lang,
             "Email or NRC already registered.",
             "ဤ Email သို့မဟုတ် NRC သည် စာရင်းသွင်းပြီးသား ဖြစ်ပါသည်။",
@@ -89,50 +78,24 @@ export async function POST(req: Request) {
       graduatedYear: record.graduatedYear,
       email: record.email,
       password: record.password,
-
       role: "user",
       approved: true,
       isVerified: true,
-
       image: "",
       bio: "",
       languagePreference: lang,
       themePreference: "light",
-
       personalContact: {},
       professionalContact: {},
       socialLinks: {},
     });
 
-    await Otp.deleteMany({
-      email,
-      purpose: "register",
-    });
-
-    try {
-      const info = getRequestInfo();
-
-      await sendMail({
-        to: user.email,
-        subject:
-          lang === "mm"
-            ? "Alumni Network မှ ကြိုဆိုပါတယ်"
-            : "Welcome to Alumni Network",
-        html: registerSuccessTemplate(user.name, lang, {
-          email: user.email,
-          date: info.date,
-          time: info.time,
-          device: info.device,
-          ip: info.ip,
-        }),
-      });
-    } catch (error) {
-      console.error("Register success email failed:", error);
-    }
+    await Otp.deleteMany({ email, purpose: "register" });
 
     return NextResponse.json({
       success: true,
-      message: message(
+      redirect: "/settings",
+      message: msg(
         lang,
         "Account verified and created successfully.",
         "အကောင့် အတည်ပြုပြီး ဖန်တီးပြီးပါပြီ။",
@@ -140,21 +103,14 @@ export async function POST(req: Request) {
       user: {
         id: String(user._id),
         name: user.name,
-        fatherName: user.fatherName,
-        rollNumber: user.rollNumber,
-        nrc: user.nrc,
-        graduatedYear: user.graduatedYear,
         email: user.email,
-        role: user.role,
       },
     });
   } catch (error) {
     console.error("Verify OTP error:", error);
 
     return NextResponse.json(
-      {
-        error: "Verification failed.",
-      },
+      { error: "Verification failed." },
       { status: 500 },
     );
   }
