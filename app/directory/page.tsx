@@ -52,16 +52,6 @@ type SavedFilters = {
 const DIRECTORY_FILTER_STORAGE_KEY = "ucsh-directory-filters";
 const DIRECTORY_SCROLL_STORAGE_KEY = "ucsh-directory-scroll-y";
 
-const degrees = [
-  "B.C.Sc",
-  "B.C.Tech",
-  "M.C.Sc",
-  "M.C.Tech",
-  "D.C.Sc",
-  "M.I.Sc",
-  "Ph.D",
-];
-
 const socialPrefixes = {
   facebook: "facebook.com/",
   linkedin: "linkedin.com/in/",
@@ -74,35 +64,35 @@ type SocialType = keyof typeof socialPrefixes;
 const text = {
   en: {
     search: "Search name or email...",
-    allDegrees: "All Degrees",
+    allDegrees: "Registered Degrees",
     allYears: "All Years",
     loading: "Loading alumni directory...",
     empty: "No alumni found",
     emptyText: "Try another search or filter.",
     classOf: "Class of",
-    viewProfile: "View",
+    viewProfile: "Profile View",
     clear: "Clear",
+    call: "Call",
+    email: "Email",
   },
   mm: {
     search: "အမည် သို့မဟုတ် Email ဖြင့် ရှာမည်...",
-    allDegrees: "Degree အားလုံး",
+    allDegrees: "Register လုပ်ထားသော Degree များ",
     allYears: "ဘွဲ့ရနှစ် အားလုံး",
     loading: "ကျောင်းသားဟောင်းစာရင်း ဖွင့်နေသည်...",
     empty: "ကျောင်းသားဟောင်း မတွေ့ပါ",
     emptyText: "အခြားရှာဖွေမှု သို့မဟုတ် Filter ဖြင့် ထပ်စမ်းပါ။",
     classOf: "ဘွဲ့ရနှစ်",
-    viewProfile: "ကြည့်မည်",
+    viewProfile: "Profile ကြည့်မည်",
     clear: "ရှင်းမည်",
+    call: "ဖုန်း",
+    email: "အီးမေးလ်",
   },
 };
 
 function getInitialFilters(searchParams: URLSearchParams): SavedFilters {
   if (typeof window === "undefined") {
-    return {
-      search: "",
-      degree: "",
-      year: "",
-    };
+    return { search: "", degree: "", year: "" };
   }
 
   const queryFilters: SavedFilters = {
@@ -111,11 +101,7 @@ function getInitialFilters(searchParams: URLSearchParams): SavedFilters {
     year: searchParams.get("year") || "",
   };
 
-  const hasQueryFilter = Object.values(queryFilters).some(Boolean);
-
-  if (hasQueryFilter) {
-    return queryFilters;
-  }
+  if (Object.values(queryFilters).some(Boolean)) return queryFilters;
 
   try {
     const saved = sessionStorage.getItem(DIRECTORY_FILTER_STORAGE_KEY);
@@ -151,7 +137,7 @@ export default function DirectoryPage() {
   );
 
   const [users, setUsers] = useState<User[]>([]);
-  const [allYears, setAllYears] = useState<number[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState(initialFilters.search);
@@ -163,13 +149,19 @@ export default function DirectoryPage() {
     sessionStorage.setItem(DIRECTORY_SCROLL_STORAGE_KEY, String(window.scrollY));
   }, []);
 
+  const registeredDegrees = useMemo(() => {
+    return getUniqueValues(
+      allUsers.map((user) => user.degree || user.department),
+    );
+  }, [allUsers]);
+
   const registeredYears = useMemo(() => {
-    const yearsFromUsers = users
+    const years = allUsers
       .map((user) => user.graduatedYear)
       .filter(Boolean) as number[];
 
-    return [...new Set([...allYears, ...yearsFromUsers])].sort((a, b) => b - a);
-  }, [allYears, users]);
+    return [...new Set(years)].sort((a, b) => b - a);
+  }, [allUsers]);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -201,35 +193,24 @@ export default function DirectoryPage() {
   }, [search, degree, year]);
 
   useEffect(() => {
-    async function loadRegisteredYears() {
+    async function loadAllUsers() {
       try {
         const res = await fetch("/api/users", { cache: "no-store" });
-
         if (!res.ok) return;
 
         const data = await res.json();
-        if (!Array.isArray(data)) return;
-
-        const years = data
-          .map((user: User) => user.graduatedYear)
-          .filter(Boolean) as number[];
-
-        setAllYears([...new Set(years)].sort((a, b) => b - a));
+        setAllUsers(Array.isArray(data) ? data : []);
       } catch (error) {
-        console.error("Load years failed:", error);
-        setAllYears([]);
+        console.error("Load all users failed:", error);
+        setAllUsers([]);
       }
     }
 
-    loadRegisteredYears();
+    loadAllUsers();
   }, []);
 
   useEffect(() => {
-    const filters: SavedFilters = {
-      search,
-      degree,
-      year,
-    };
+    const filters: SavedFilters = { search, degree, year };
 
     sessionStorage.setItem(
       DIRECTORY_FILTER_STORAGE_KEY,
@@ -242,9 +223,9 @@ export default function DirectoryPage() {
     if (degree) params.set("degree", degree);
     if (year) params.set("year", year);
 
-    const nextUrl = params.toString() ? `${pathname}?${params}` : pathname;
-
-    router.replace(nextUrl, { scroll: false });
+    router.replace(params.toString() ? `${pathname}?${params}` : pathname, {
+      scroll: false,
+    });
   }, [search, degree, year, pathname, router]);
 
   useEffect(() => {
@@ -300,7 +281,7 @@ export default function DirectoryPage() {
               placeholder={t.search}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm lg:col-span-1"
+              className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
             />
 
             <select
@@ -310,7 +291,7 @@ export default function DirectoryPage() {
             >
               <option value="">{t.allDegrees}</option>
 
-              {degrees.map((item) => (
+              {registeredDegrees.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
@@ -347,80 +328,97 @@ export default function DirectoryPage() {
           <EmptyState title={t.empty} description={t.emptyText} />
         ) : (
           <div className="grid gap-3 pb-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {users.map((user, index) => {
-              const email = user.contactInfo?.email || user.email || "";
-              const phone = user.contactInfo?.phone || "";
-              const image = getUserImage(user);
-              const userDegree = user.degree || user.department || "";
-
-              return (
-                <article
-                  key={user._id}
-                  className="ucsh-card ucsh-animate group overflow-hidden rounded-2xl p-0"
-                  style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}
-                >
-                  <div className="flex items-center gap-3 border-b border-[var(--ucsh-border)] p-3">
-                    <Image
-                      src={image}
-                      alt={user.name || "Alumni"}
-                      width={46}
-                      height={46}
-                      className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-sm ring-2 ring-white dark:ring-slate-900"
-                    />
-
-                    <div className="min-w-0 flex-1">
-                      <h2 className="truncate text-base font-black text-[var(--ucsh-text)]">
-                        {user.name || "Alumni"}
-                      </h2>
-
-                      <p className="mt-0.5 truncate text-[11px] font-bold text-[var(--ucsh-muted)]">
-                        {user.email}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="p-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      {userDegree && <Tag>{userDegree}</Tag>}
-
-                      {user.graduatedYear && (
-                        <Tag>
-                          {t.classOf} {user.graduatedYear}
-                        </Tag>
-                      )}
-                    </div>
-
-                    <SocialIcons links={user.socialLinks} />
-
-                    <div className="mt-3 grid grid-cols-[38px_38px_1fr] gap-2">
-                      <IconAction
-                        href={phone ? `tel:${phone}` : ""}
-                        icon={<FaPhone />}
-                        label="Call"
-                      />
-
-                      <IconAction
-                        href={email ? `mailto:${email}` : ""}
-                        icon={<FaEnvelope />}
-                        label="Email"
-                      />
-
-                      <Link
-                        href={`/profile/${user._id}`}
-                        onClick={saveScrollPosition}
-                        className="ucsh-btn rounded-xl px-3 py-2 text-xs"
-                      >
-                        {t.viewProfile}
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {users.map((user, index) => (
+              <DirectoryCard
+                key={user._id}
+                user={user}
+                index={index}
+                t={t}
+                onViewProfile={saveScrollPosition}
+              />
+            ))}
           </div>
         )}
       </section>
     </main>
+  );
+}
+
+function DirectoryCard({
+  user,
+  index,
+  t,
+  onViewProfile,
+}: {
+  user: User;
+  index: number;
+  t: (typeof text)["en"];
+  onViewProfile: () => void;
+}) {
+  const email = user.contactInfo?.email || user.email || "";
+  const phone = user.contactInfo?.phone || "";
+  const image = getUserImage(user);
+  const userDegree = user.degree || user.department || "";
+
+  return (
+    <article
+      className="ucsh-card ucsh-animate group overflow-hidden rounded-2xl p-4 text-center"
+      style={{ animationDelay: `${Math.min(index, 12) * 35}ms` }}
+    >
+      <div className="flex flex-col items-center">
+        <Image
+          src={image}
+          alt={user.name || "Alumni"}
+          width={78}
+          height={78}
+          className="h-[78px] w-[78px] rounded-full object-cover shadow-md ring-4 ring-white dark:ring-slate-900"
+        />
+
+        <h2 className="mt-3 line-clamp-1 text-base font-black text-[var(--ucsh-text)]">
+          {user.name || "Alumni"}
+        </h2>
+
+        <p className="mt-1 line-clamp-1 max-w-full text-[11px] font-bold text-[var(--ucsh-muted)]">
+          {user.email}
+        </p>
+
+        <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+          {userDegree && <Tag>{userDegree}</Tag>}
+
+          {user.graduatedYear && (
+            <Tag>
+              {t.classOf} {user.graduatedYear}
+            </Tag>
+          )}
+        </div>
+      </div>
+
+      <SocialIcons links={user.socialLinks} />
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <IconAction
+          href={phone ? `tel:${phone}` : ""}
+          icon={<FaPhone />}
+          label={t.call}
+          text={t.call}
+        />
+
+        <IconAction
+          href={email ? `mailto:${email}` : ""}
+          icon={<FaEnvelope />}
+          label={t.email}
+          text={t.email}
+        />
+      </div>
+
+      <Link
+        href={`/profile/${user._id}`}
+        onClick={onViewProfile}
+        className="ucsh-btn mt-3 w-full rounded-xl px-3 py-2 text-xs"
+      >
+        {t.viewProfile}
+      </Link>
+    </article>
   );
 }
 
@@ -446,18 +444,24 @@ function IconAction({
   href,
   icon,
   label,
+  text,
 }: {
   href: string;
   icon: React.ReactNode;
   label: string;
+  text: string;
 }) {
+  const className =
+    "flex h-10 items-center justify-center gap-2 rounded-xl border border-[var(--ucsh-border)] px-3 text-xs font-black shadow-sm transition";
+
   if (!href) {
     return (
       <div
         aria-label={label}
-        className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-sm text-slate-400 dark:bg-slate-800"
+        className={`${className} bg-slate-100 text-slate-400 dark:bg-slate-800`}
       >
         {icon}
+        <span>{text}</span>
       </div>
     );
   }
@@ -466,9 +470,10 @@ function IconAction({
     <a
       href={href}
       aria-label={label}
-      className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/70 text-sm text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
+      className={`${className} bg-white/70 text-[var(--ucsh-primary-dark)] hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70`}
     >
       {icon}
+      <span>{text}</span>
     </a>
   );
 }
@@ -507,17 +512,15 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
   ];
 
   return (
-    <div className="mt-3 flex flex-wrap gap-1.5">
+    <div className="mt-3 grid grid-cols-4 gap-2">
       {items.map((item) => {
-        const active = Boolean(item.href);
-
-        if (!active) {
+        if (!item.href) {
           return (
             <span
               key={item.label}
               aria-label={item.label}
               title={item.label}
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-xs text-slate-300 dark:border-slate-800 dark:bg-slate-900"
+              className="flex h-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-xs text-slate-300 dark:border-slate-800 dark:bg-slate-900"
             >
               {item.icon}
             </span>
@@ -527,12 +530,12 @@ function SocialIcons({ links }: { links?: User["socialLinks"] }) {
         return (
           <a
             key={item.label}
-            href={socialUrl(item.type, item.href || "")}
+            href={socialUrl(item.type, item.href)}
             target="_blank"
             rel="noreferrer"
             aria-label={item.label}
             title={item.label}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/70 text-xs text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
+            className="flex h-9 items-center justify-center rounded-xl border border-[var(--ucsh-border)] bg-white/70 text-xs text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70"
           >
             {item.icon}
           </a>
@@ -562,6 +565,16 @@ function EmptyState({
       )}
     </div>
   );
+}
+
+function getUniqueValues(values: Array<string | undefined>) {
+  return [
+    ...new Set(
+      values
+        .map((value) => value?.trim())
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
 }
 
 function cleanUsername(value: string) {
