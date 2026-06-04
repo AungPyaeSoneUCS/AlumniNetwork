@@ -1,22 +1,23 @@
 // file: app/messages/[userId]/page.tsx
+
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import {
-  ArrowLeft,
-  CalendarDays,
-  Send,
-  Trash2,
-  UserRound,
-} from "lucide-react";
+import { ArrowLeft, Send, Trash2, UserRound } from "lucide-react";
+
+import { getPusherClient } from "@/lib/pusher-client";
 
 type UserInfo = {
   _id: string;
   name?: string;
   email?: string;
   image?: string;
+  profileImage?: string;
+  googleImage?: string;
+  googleProfileImage?: string;
   department?: string;
   graduatedYear?: number | null;
 };
@@ -30,6 +31,23 @@ type Message = {
   sender: UserInfo;
   receiver: UserInfo;
 };
+
+const MESSAGE_DRAFT_KEY = "ucsh-message-draft";
+const MESSAGE_SCROLL_KEY = "ucsh-message-scroll";
+
+function getConversationId(userA: string, userB: string) {
+  return [userA, userB].sort().join("-");
+}
+
+function getUserImage(user?: UserInfo | null) {
+  return (
+    user?.profileImage ||
+    user?.image ||
+    user?.googleImage ||
+    user?.googleProfileImage ||
+    "/avatar.png"
+  );
+}
 
 function isSameDay(a?: string, b?: string) {
   if (!a || !b) return false;
@@ -47,17 +65,14 @@ function isSameDay(a?: string, b?: string) {
 function formatDateLabel(dateString?: string) {
   if (!dateString) return "";
 
-  const date = new Date(dateString);
   const today = new Date();
-
   const yesterday = new Date();
   yesterday.setDate(today.getDate() - 1);
 
   if (isSameDay(dateString, today.toISOString())) return "Today";
   if (isSameDay(dateString, yesterday.toISOString())) return "Yesterday";
 
-  return date.toLocaleDateString("en-US", {
-    weekday: "short",
+  return new Date(dateString).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -84,7 +99,12 @@ export default function ChatPage() {
   const [sending, setSending] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const chatBodyRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const restoredScroll = useRef(false);
+
+  const draftKey = `${MESSAGE_DRAFT_KEY}-${userId}`;
+  const scrollKey = `${MESSAGE_SCROLL_KEY}-${userId}`;
 
   const groupedMessages = useMemo(() => {
     return messages.map((message, index) => {
@@ -97,6 +117,13 @@ export default function ChatPage() {
     });
   }, [messages]);
 
+  const saveScrollPosition = useCallback(() => {
+    const body = chatBodyRef.current;
+    if (!body) return;
+
+    sessionStorage.setItem(scrollKey, String(body.scrollTop));
+  }, [scrollKey]);
+
   async function loadMe() {
     const res = await fetch("/api/me", { cache: "no-store" });
 
@@ -107,8 +134,7 @@ export default function ChatPage() {
 
     if (!res.ok) return;
 
-    const data = await res.json();
-    setMe(data);
+    setMe(await res.json());
   }
 
   async function loadReceiver() {
@@ -145,20 +171,76 @@ export default function ChatPage() {
   useEffect(() => {
     if (!userId) return;
 
+    const savedDraft = sessionStorage.getItem(draftKey);
+    if (savedDraft) setText(savedDraft);
+
     loadMe();
     loadReceiver();
     loadMessages();
-  }, [userId]);
+  }, [userId, draftKey]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, sending]);
+    sessionStorage.setItem(draftKey, text);
+  }, [text, draftKey]);
+
+  useEffect(() => {
+    const body = chatBodyRef.current;
+    if (!body) return;
+
+    body.addEventListener("scroll", saveScrollPosition);
+
+    return () => {
+      body.removeEventListener("scroll", saveScrollPosition);
+    };
+  }, [saveScrollPosition]);
+
+  useEffect(() => {
+    if (!me?._id || !userId) return;
+
+    const pusherClient = getPusherClient();
+    if (!pusherClient) return;
+
+    const conversationId = getConversationId(me._id, userId);
+    const channelName = `chat-${conversationId}`;
+    const channel = pusherClient.subscribe(channelName);
+
+    channel.bind("new-message", (newMessage: Message) => {
+      setMessages((prev) => {
+        const exists = prev.some((item) => item._id === newMessage._id);
+        return exists ? prev : [...prev, newMessage];
+      });
+    });
+
+    return () => {
+      channel.unbind_all();
+      pusherClient.unsubscribe(channelName);
+    };
+  }, [me?._id, userId]);
+
+  useEffect(() => {
+    if (restoredScroll.current) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+
+    const body = chatBodyRef.current;
+    const savedScroll = sessionStorage.getItem(scrollKey);
+
+    restoredScroll.current = true;
+
+    window.requestAnimationFrame(() => {
+      if (body && savedScroll) {
+        body.scrollTop = Number(savedScroll) || 0;
+      } else {
+        bottomRef.current?.scrollIntoView({ behavior: "auto" });
+      }
+    });
+  }, [messages.length, scrollKey]);
 
   async function sendMessage() {
     if (!text.trim() || sending) return;
 
     const messageText = text.trim();
-
     setSending(true);
 
     try {
@@ -176,6 +258,7 @@ export default function ChatPage() {
       if (!res.ok) return;
 
       setText("");
+      sessionStorage.removeItem(draftKey);
       await loadMessages();
     } finally {
       setSending(false);
@@ -210,30 +293,30 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="mm fixed inset-x-0 bottom-0 top-[88px] overflow-hidden bg-[var(--ucsh-bg)] px-3 py-4 text-[var(--ucsh-text)] sm:px-5">
-      <BackgroundDecor />
-
-      <div className="ucsh-card relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden p-0">
-        <header className="flex items-center gap-3 border-b border-[var(--ucsh-border)] bg-white/90 px-3 py-3 shadow-sm backdrop-blur-xl dark:bg-slate-950/90 sm:px-5">
+    <main className="mm fixed inset-x-0 bottom-0 top-[72px] overflow-hidden bg-white text-[var(--ucsh-text)] sm:top-[80px]">
+      <div className="flex h-full w-full flex-col overflow-hidden bg-white">
+        <header className="flex h-[56px] shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 sm:h-[60px] sm:px-3">
           <Link
             href="/messages"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--ucsh-border)] bg-white/70 text-[var(--ucsh-primary-dark)] shadow-sm transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-900"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
           >
             <ArrowLeft size={20} />
           </Link>
 
-          <img
-            src={receiver?.image || "/avatar.png"}
+          <Image
+            src={getUserImage(receiver)}
             alt={receiver?.name || "Alumni"}
-            className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white dark:ring-slate-900"
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0 rounded-full object-cover"
           />
 
           <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-1 font-black text-[var(--ucsh-text)]">
+            <h1 className="line-clamp-1 text-sm font-black text-slate-900 sm:text-base">
               {receiver?.name || "Alumni"}
             </h1>
 
-            <p className="line-clamp-1 text-xs font-bold text-[var(--ucsh-muted)]">
+            <p className="line-clamp-1 text-[11px] font-semibold text-slate-500">
               {receiver?.department || "Alumni"}
               {receiver?.graduatedYear ? ` • ${receiver.graduatedYear}` : ""}
             </p>
@@ -241,84 +324,82 @@ export default function ChatPage() {
 
           <Link
             href={`/profile/${userId}`}
-            className="ucsh-btn hidden px-4 py-2 text-sm sm:flex"
+            className="flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-black text-slate-600 transition hover:bg-slate-100 sm:px-3"
           >
-            <UserRound size={17} />
-            Profile
+            <UserRound size={16} />
+            <span className="hidden sm:inline">Profile</span>
           </Link>
         </header>
 
-        <section className="flex-1 overflow-y-auto bg-cyan-50/40 px-3 py-5 dark:bg-slate-950/40 sm:px-5">
+        <section
+          ref={chatBodyRef}
+          className="flex-1 overflow-y-auto bg-white px-2 py-3 sm:px-4"
+        >
           {messages.length === 0 ? (
-            <div className="flex h-full items-center justify-center">
-              <div className="ucsh-card p-8 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md">
-                  <Send size={24} />
+            <div className="flex h-full items-center justify-center text-center">
+              <div>
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                  <Send size={22} />
                 </div>
 
-                <h2 className="mt-4 text-lg font-black text-[var(--ucsh-text)]">
+                <h2 className="mt-3 text-base font-black text-slate-900">
                   No messages yet
                 </h2>
 
-                <p className="mt-1 text-sm font-bold text-[var(--ucsh-muted)]">
+                <p className="mt-1 text-xs font-semibold text-slate-500">
                   Start the conversation with {receiver?.name || "this alumni"}.
                 </p>
               </div>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1">
               {groupedMessages.map(({ message, showDate }) => {
                 const mine = String(message.sender?._id) === String(me?._id);
 
                 return (
                   <div key={message._id}>
                     {showDate && (
-                      <div className="sticky top-2 z-10 my-5 flex justify-center">
-                        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--ucsh-border)] bg-white/90 px-4 py-2 text-xs font-black text-[var(--ucsh-muted)] shadow-md backdrop-blur-xl dark:bg-slate-900/90">
-                          <CalendarDays size={14} />
+                      <div className="my-4 flex justify-center">
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">
                           {formatDateLabel(message.createdAt)}
-                        </div>
+                        </span>
                       </div>
                     )}
 
                     <div
-                      className={`group flex ${
+                      className={`group flex items-end gap-2 ${
                         mine ? "justify-end" : "justify-start"
                       }`}
                     >
+                      {!mine && (
+                        <Image
+                          src={getUserImage(message.sender)}
+                          alt={message.sender?.name || "User"}
+                          width={34}
+                          height={34}
+                          className="mb-4 h-[34px] w-[34px] rounded-full object-cover"
+                        />
+                      )}
+
                       <div
-                        className={`flex max-w-[82%] items-end gap-2 sm:max-w-[70%] ${
-                          mine ? "flex-row-reverse" : "flex-row"
+                        className={`flex max-w-[82%] items-end gap-1.5 sm:max-w-[62%] ${
+                          mine ? "flex-row" : "flex-row-reverse"
                         }`}
                       >
-                        {!mine && (
-                          <img
-                            src={message.sender?.image || "/avatar.png"}
-                            alt={message.sender?.name || "User"}
-                            className="mb-1 h-8 w-8 rounded-xl object-cover shadow-sm"
-                          />
-                        )}
+                        <span className="mb-1 shrink-0 text-[11px] font-semibold text-slate-400">
+                          {formatTime(message.createdAt)}
+                        </span>
 
                         <div
-                          className={`relative rounded-[22px] px-4 py-3 shadow-md ${
+                          className={`relative rounded-2xl px-3.5 py-2 text-sm leading-6 shadow-sm ${
                             mine
-                              ? "rounded-br-md bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white"
-                              : "rounded-bl-md border border-[var(--ucsh-border)] bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                              ? "rounded-br-sm bg-[#baf59f] text-slate-900"
+                              : "rounded-bl-sm bg-slate-100 text-slate-900"
                           }`}
                         >
-                          <p className="whitespace-pre-wrap break-words text-sm font-semibold leading-6">
+                          <p className="whitespace-pre-wrap break-words">
                             {message.text}
                           </p>
-
-                          <div
-                            className={`mt-1 text-right text-[10px] font-black ${
-                              mine
-                                ? "text-white/75"
-                                : "text-[var(--ucsh-muted)]"
-                            }`}
-                          >
-                            {formatTime(message.createdAt)}
-                          </div>
 
                           {mine && (
                             <button
@@ -326,9 +407,9 @@ export default function ChatPage() {
                               onClick={() => deleteMessage(message._id)}
                               disabled={deletingId === message._id}
                               title="Delete message"
-                              className="absolute -left-10 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-xl bg-white text-red-500 shadow-md transition hover:bg-red-50 disabled:opacity-50 group-hover:flex dark:bg-slate-900"
+                              className="absolute -left-9 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg bg-white text-red-500 shadow transition hover:bg-red-50 disabled:opacity-50 group-hover:flex"
                             >
-                              <Trash2 size={15} />
+                              <Trash2 size={14} />
                             </button>
                           )}
                         </div>
@@ -340,11 +421,11 @@ export default function ChatPage() {
 
               {sending && (
                 <div className="flex justify-end">
-                  <div className="rounded-[22px] rounded-br-md bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] px-4 py-3 text-white shadow-md">
+                  <div className="rounded-2xl rounded-br-sm bg-[#baf59f] px-4 py-3 shadow-sm">
                     <div className="flex items-center gap-1">
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-white/80" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:120ms]" />
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:240ms]" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-slate-500/70" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-slate-500/70 [animation-delay:120ms]" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-slate-500/70 [animation-delay:240ms]" />
                     </div>
                   </div>
                 </div>
@@ -355,8 +436,8 @@ export default function ChatPage() {
           )}
         </section>
 
-        <footer className="border-t border-[var(--ucsh-border)] bg-white/90 px-3 py-3 shadow-[0_-10px_30px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:bg-slate-950/90 sm:px-5">
-          <div className="flex items-end gap-2 rounded-[1.7rem] border border-[var(--ucsh-border)] bg-white/70 p-2 shadow-inner dark:bg-slate-900/70">
+        <footer className="shrink-0 border-t border-slate-200 bg-white p-2">
+          <div className="flex items-end gap-2">
             <textarea
               value={text}
               onChange={(event) => setText(event.target.value)}
@@ -366,16 +447,16 @@ export default function ChatPage() {
                   sendMessage();
                 }
               }}
-              placeholder="Write a message..."
+              placeholder="Enter a message"
               rows={1}
-              className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-4 py-3 text-sm font-bold text-[var(--ucsh-text)] outline-none placeholder:text-slate-400"
+              className="max-h-28 min-h-[40px] flex-1 resize-none border-0 bg-transparent px-2 py-2.5 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
             />
 
             <button
               type="button"
               onClick={sendMessage}
               disabled={!text.trim() || sending}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#00bfc4] text-white transition hover:bg-[#0b9fa4] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {sending ? (
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -387,15 +468,5 @@ export default function ChatPage() {
         </footer>
       </div>
     </main>
-  );
-}
-
-function BackgroundDecor() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -left-24 top-16 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
-      <div className="absolute -right-24 bottom-16 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/30 blur-3xl" />
-      <div className="absolute left-1/2 top-1/3 h-64 w-64 -translate-x-1/2 rounded-full bg-white/50 blur-3xl" />
-    </div>
   );
 }
