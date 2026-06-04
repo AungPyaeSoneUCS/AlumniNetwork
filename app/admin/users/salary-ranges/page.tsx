@@ -1,4 +1,4 @@
-// file: app/admin/users/salary-ranges/page.tsx
+// file: app/admin/users/graduated-years/page.tsx
 
 import type React from "react";
 import Link from "next/link";
@@ -78,10 +78,10 @@ const text = {
 
     export: "Export",
     exportExcel: "Excel (.csv)",
-    exportWord: "Word (.doc)",
     exportWeb: "Web (.html)",
     exportPdf: "PDF (.pdf)",
     printPdf: "Print PDF",
+    exportWord: "Word (.doc)",
   },
   mm: {
     graduatedYearCount: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
@@ -118,10 +118,10 @@ const text = {
 
     export: "Export",
     exportExcel: "Excel (.csv)",
-    exportWord: "Word (.doc)",
     exportWeb: "Web (.html)",
     exportPdf: "PDF (.pdf)",
     printPdf: "Print PDF",
+    exportWord: "Word (.doc)",
   },
 };
 
@@ -207,7 +207,6 @@ function csvCell(value: any) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
-
 type ExportKind = "year" | "salary" | "employment";
 
 function exportCsv(
@@ -259,7 +258,6 @@ function exportCsv(
 
   return `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
 }
-
 
 function exportTableHtml(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
@@ -378,7 +376,7 @@ function exportGraphHtml(
     table{width:100%;border-collapse:collapse;background:#fff;margin-top:16px}
     th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
     th{background:#eef2f7;font-weight:900}tr:nth-child(even){background:#f8fafc}
-    @media print{body{background:#fff;padding:0}.sheet{border:0;border-radius:0}.chart-wrap{break-inside:avoid}button{display:none}}
+    @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{background:#fff;padding:0}.sheet{border:0;border-radius:0}.chart-wrap{break-inside:avoid}button{display:none}}
   </style>
 </head>
 <body>
@@ -409,8 +407,14 @@ function renderExportGraph(
       <div class="chart">
         ${salaryItems
           .map((item) => {
-            const minHeight = Math.max((item.minSalary / max) * 245, item.minSalary ? 26 : 6);
-            const maxHeight = Math.max((item.maxSalary / max) * 245, item.maxSalary ? 26 : 6);
+            const minHeight = Math.max(
+              (item.minSalary / max) * 245,
+              item.minSalary ? 26 : 6,
+            );
+            const maxHeight = Math.max(
+              (item.maxSalary / max) * 245,
+              item.maxSalary ? 26 : 6,
+            );
             return `<div class="bar-group">
               <div class="bar-box"><div class="value">${escapeHtml(item.minSalary.toLocaleString())}</div><div class="bar slim" style="height:${minHeight}px;background:#f4762d"></div></div>
               <div class="bar-box"><div class="value">${escapeHtml(item.maxSalary.toLocaleString())}</div><div class="bar slim" style="height:${maxHeight}px;background:#35ea25"></div></div>
@@ -430,14 +434,29 @@ function renderExportGraph(
         ${employmentItems
           .map((item) => {
             const values = [
-              { value: item.totalPercent, count: item.totalCount, color: "#0b67a3" },
-              { value: item.employedPercent, count: item.employedCount, color: "#35a4df" },
-              { value: item.unemployedPercent, count: item.unemployedCount, color: "#86e4f5" },
+              {
+                value: item.totalPercent,
+                count: item.totalCount,
+                color: "#0b67a3",
+              },
+              {
+                value: item.employedPercent,
+                count: item.employedCount,
+                color: "#35a4df",
+              },
+              {
+                value: item.unemployedPercent,
+                count: item.unemployedCount,
+                color: "#86e4f5",
+              },
             ];
             return `<div class="bar-group">
               ${values
                 .map((bar) => {
-                  const height = Math.max((bar.value / 100) * 245, bar.value ? 22 : 6);
+                  const height = Math.max(
+                    (bar.value / 100) * 245,
+                    bar.value ? 22 : 6,
+                  );
                   return `<div class="bar-box"><div class="value">${bar.value}%</div><div class="bar percent" style="height:${height}px;background:${bar.color}"></div><div class="value">${bar.count}</div></div>`;
                 })
                 .join("")}
@@ -647,38 +666,58 @@ export default async function AdminUsersPage({
         <section className="min-w-0 flex-1 p-4 pt-20 sm:p-6 sm:pt-20 lg:p-8">
           <div className="mx-auto max-w-[1600px] space-y-5">
             <div className="grid gap-5 xl:grid-cols-2">
-             
-                           <div className="xl:col-span-2">
-
-
-              <SalaryGraphCard
+              <div className="xl:col-span-2">
+                <SalaryGraphCard
                 title={salaryTitle}
                 subtitle={t.subtitleSalary}
                 items={salaryItems}
                 emptyText={t.noSalary}
                 csvContent={exportCsv(salaryItems, salaryTitle, t)}
-                exportHtml={exportGraphHtml(salaryItems, salaryTitle, t.subtitleSalary, "salary", t)}
+                exportHtml={exportGraphHtml(
+                  salaryItems,
+                  salaryTitle,
+                  t.subtitleSalary,
+                  "salary",
+                  t,
+                )}
                 fileTitle={salaryTitle}
                 t={t}
                 selectBox={
                   <form className="grid gap-2 sm:grid-cols-[1fr_auto]">
                     <input type="hidden" name="lang" value={lang} />
+                    {selectedDegree ? (
+                      <input type="hidden" name="degree" value={selectedDegree} />
+                    ) : null}
+                    {selectedJobStartYear ? (
+                      <input
+                        type="hidden"
+                        name="jobStartYear"
+                        value={selectedJobStartYear}
+                      />
+                    ) : null}
+                    {selectedJobEndYear ? (
+                      <input
+                        type="hidden"
+                        name="jobEndYear"
+                        value={selectedJobEndYear}
+                      />
+                    ) : null}
 
                     <AutoSubmitSelect
                       name="experience"
                       defaultValue={selectedExperience}
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35ea25] dark:border-slate-800 dark:bg-slate-950"
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
                     >
                       <option value="">{t.anyExperience}</option>
-                      {experienceOptions.map((position) => (
-                        <option key={position} value={position}>
-                          {position}
+                      {experienceOptions.map((experience) => (
+                        <option key={experience} value={experience}>
+                          {experience}
                         </option>
                       ))}
                     </AutoSubmitSelect>
 
                     <Link
-                      href={`/admin/users/salary-ranges?lang=${lang}`}
+                      href={`/admin/users/graduated-years?lang=${lang}`}
                       className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       {t.reset}
@@ -686,10 +725,10 @@ export default async function AdminUsersPage({
                   </form>
                 }
               />
-
               </div>
 
               
+
               
             </div>
           </div>
@@ -987,18 +1026,16 @@ function GraphHeader({
           labels={{
             export: t.export,
             exportExcel: t.exportExcel,
-            exportWord: t.exportWord,
             exportWeb: t.exportWeb,
             exportPdf: t.exportPdf,
             printPdf: t.printPdf,
+            exportWord: t.exportWord,
           }}
         />
       </div>
 
       <div className="mt-4 rounded-[24px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-        <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400">
-          
-        </div>
+        <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400"></div>
         {selectBox}
       </div>
     </div>
