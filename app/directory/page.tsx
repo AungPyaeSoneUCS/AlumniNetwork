@@ -1,10 +1,12 @@
 // file: app/directory/page.tsx
+
 "use client";
 
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   FaEnvelope,
   FaFacebook,
@@ -40,6 +42,15 @@ type User = {
     tiktok?: string;
   };
 };
+
+type SavedFilters = {
+  search: string;
+  degree: string;
+  year: string;
+};
+
+const DIRECTORY_FILTER_STORAGE_KEY = "ucsh-directory-filters";
+const DIRECTORY_SCROLL_STORAGE_KEY = "ucsh-directory-scroll-y";
 
 const degrees = [
   "B.C.Sc",
@@ -85,18 +96,72 @@ const text = {
   },
 };
 
+function getInitialFilters(searchParams: URLSearchParams): SavedFilters {
+  if (typeof window === "undefined") {
+    return {
+      search: "",
+      degree: "",
+      year: "",
+    };
+  }
+
+  const queryFilters: SavedFilters = {
+    search: searchParams.get("q") || "",
+    degree: searchParams.get("degree") || "",
+    year: searchParams.get("year") || "",
+  };
+
+  const hasQueryFilter = Object.values(queryFilters).some(Boolean);
+
+  if (hasQueryFilter) {
+    return queryFilters;
+  }
+
+  try {
+    const saved = sessionStorage.getItem(DIRECTORY_FILTER_STORAGE_KEY);
+    if (!saved) return queryFilters;
+
+    const parsed = JSON.parse(saved) as Partial<SavedFilters>;
+
+    return {
+      search: parsed.search || "",
+      degree: parsed.degree || "",
+      year: parsed.year || "",
+    };
+  } catch {
+    return queryFilters;
+  }
+}
+
 export default function DirectoryPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const { lang } = useI18n();
   const currentLang = lang === "mm" ? "mm" : "en";
   const t = text[currentLang];
+
+  const restoredScroll = useRef(false);
+
+  const initialFilters = useMemo(
+    () => getInitialFilters(new URLSearchParams(searchParams.toString())),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const [users, setUsers] = useState<User[]>([]);
   const [allYears, setAllYears] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [search, setSearch] = useState("");
-  const [degree, setDegree] = useState("");
-  const [year, setYear] = useState("");
+  const [search, setSearch] = useState(initialFilters.search);
+  const [degree, setDegree] = useState(initialFilters.degree);
+  const [year, setYear] = useState(initialFilters.year);
+
+  const saveScrollPosition = useCallback(() => {
+    if (typeof window === "undefined") return;
+    sessionStorage.setItem(DIRECTORY_SCROLL_STORAGE_KEY, String(window.scrollY));
+  }, []);
 
   const registeredYears = useMemo(() => {
     const yearsFromUsers = users
@@ -106,7 +171,7 @@ export default function DirectoryPage() {
     return [...new Set([...allYears, ...yearsFromUsers])].sort((a, b) => b - a);
   }, [allYears, users]);
 
-  async function loadUsers() {
+  const loadUsers = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -133,41 +198,94 @@ export default function DirectoryPage() {
     } finally {
       setLoading(false);
     }
-  }
-
-  async function loadRegisteredYears() {
-    try {
-      const res = await fetch("/api/users", { cache: "no-store" });
-
-      if (!res.ok) return;
-
-      const data = await res.json();
-      if (!Array.isArray(data)) return;
-
-      const years = data
-        .map((user: User) => user.graduatedYear)
-        .filter(Boolean) as number[];
-
-      setAllYears([...new Set(years)].sort((a, b) => b - a));
-    } catch (error) {
-      console.error("Load years failed:", error);
-      setAllYears([]);
-    }
-  }
+  }, [search, degree, year]);
 
   useEffect(() => {
+    async function loadRegisteredYears() {
+      try {
+        const res = await fetch("/api/users", { cache: "no-store" });
+
+        if (!res.ok) return;
+
+        const data = await res.json();
+        if (!Array.isArray(data)) return;
+
+        const years = data
+          .map((user: User) => user.graduatedYear)
+          .filter(Boolean) as number[];
+
+        setAllYears([...new Set(years)].sort((a, b) => b - a));
+      } catch (error) {
+        console.error("Load years failed:", error);
+        setAllYears([]);
+      }
+    }
+
     loadRegisteredYears();
   }, []);
 
   useEffect(() => {
+    const filters: SavedFilters = {
+      search,
+      degree,
+      year,
+    };
+
+    sessionStorage.setItem(
+      DIRECTORY_FILTER_STORAGE_KEY,
+      JSON.stringify(filters),
+    );
+
+    const params = new URLSearchParams();
+
+    if (search.trim()) params.set("q", search.trim());
+    if (degree) params.set("degree", degree);
+    if (year) params.set("year", year);
+
+    const nextUrl = params.toString() ? `${pathname}?${params}` : pathname;
+
+    router.replace(nextUrl, { scroll: false });
+  }, [search, degree, year, pathname, router]);
+
+  useEffect(() => {
     const timer = window.setTimeout(loadUsers, 300);
     return () => window.clearTimeout(timer);
-  }, [search, degree, year]);
+  }, [loadUsers]);
+
+  useEffect(() => {
+    window.addEventListener("beforeunload", saveScrollPosition);
+
+    return () => {
+      saveScrollPosition();
+      window.removeEventListener("beforeunload", saveScrollPosition);
+    };
+  }, [saveScrollPosition]);
+
+  useEffect(() => {
+    if (loading || restoredScroll.current) return;
+
+    const savedScrollY = sessionStorage.getItem(DIRECTORY_SCROLL_STORAGE_KEY);
+    if (!savedScrollY) return;
+
+    restoredScroll.current = true;
+
+    window.requestAnimationFrame(() => {
+      window.scrollTo({
+        top: Number(savedScrollY) || 0,
+        behavior: "auto",
+      });
+    });
+  }, [loading, users.length]);
 
   function clearFilters() {
     setSearch("");
     setDegree("");
     setYear("");
+
+    sessionStorage.removeItem(DIRECTORY_FILTER_STORAGE_KEY);
+    sessionStorage.removeItem(DIRECTORY_SCROLL_STORAGE_KEY);
+
+    router.replace(pathname, { scroll: false });
   }
 
   return (
@@ -289,6 +407,7 @@ export default function DirectoryPage() {
 
                       <Link
                         href={`/profile/${user._id}`}
+                        onClick={saveScrollPosition}
                         className="ucsh-btn rounded-xl px-3 py-2 text-xs"
                       >
                         {t.viewProfile}
