@@ -207,7 +207,6 @@ function csvCell(value: any) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
-
 type ExportKind = "year" | "salary" | "employment";
 
 function exportCsv(
@@ -259,7 +258,6 @@ function exportCsv(
 
   return `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
 }
-
 
 function exportTableHtml(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
@@ -409,8 +407,14 @@ function renderExportGraph(
       <div class="chart">
         ${salaryItems
           .map((item) => {
-            const minHeight = Math.max((item.minSalary / max) * 245, item.minSalary ? 26 : 6);
-            const maxHeight = Math.max((item.maxSalary / max) * 245, item.maxSalary ? 26 : 6);
+            const minHeight = Math.max(
+              (item.minSalary / max) * 245,
+              item.minSalary ? 26 : 6,
+            );
+            const maxHeight = Math.max(
+              (item.maxSalary / max) * 245,
+              item.maxSalary ? 26 : 6,
+            );
             return `<div class="bar-group">
               <div class="bar-box"><div class="value">${escapeHtml(item.minSalary.toLocaleString())}</div><div class="bar slim" style="height:${minHeight}px;background:#f4762d"></div></div>
               <div class="bar-box"><div class="value">${escapeHtml(item.maxSalary.toLocaleString())}</div><div class="bar slim" style="height:${maxHeight}px;background:#35ea25"></div></div>
@@ -430,14 +434,29 @@ function renderExportGraph(
         ${employmentItems
           .map((item) => {
             const values = [
-              { value: item.totalPercent, count: item.totalCount, color: "#0b67a3" },
-              { value: item.employedPercent, count: item.employedCount, color: "#35a4df" },
-              { value: item.unemployedPercent, count: item.unemployedCount, color: "#86e4f5" },
+              {
+                value: item.totalPercent,
+                count: item.totalCount,
+                color: "#0b67a3",
+              },
+              {
+                value: item.employedPercent,
+                count: item.employedCount,
+                color: "#35a4df",
+              },
+              {
+                value: item.unemployedPercent,
+                count: item.unemployedCount,
+                color: "#86e4f5",
+              },
             ];
             return `<div class="bar-group">
               ${values
                 .map((bar) => {
-                  const height = Math.max((bar.value / 100) * 245, bar.value ? 22 : 6);
+                  const height = Math.max(
+                    (bar.value / 100) * 245,
+                    bar.value ? 22 : 6,
+                  );
                   return `<div class="bar-box"><div class="value">${bar.value}%</div><div class="bar percent" style="height:${height}px;background:${bar.color}"></div><div class="value">${bar.count}</div></div>`;
                 })
                 .join("")}
@@ -647,47 +666,52 @@ export default async function AdminUsersPage({
         <section className="min-w-0 flex-1 p-4 pt-20 sm:p-6 sm:pt-20 lg:p-8">
           <div className="mx-auto max-w-[1600px] space-y-5">
             <div className="grid gap-5 xl:grid-cols-2">
-              <VerticalGraphCard
-                title={yearTitle}
-                subtitle={t.subtitleYear}
-                items={graduatedYearGraph}
-                barClassName={COLORS.yearBar}
-                emptyText={t.noYear}
-                axisY={t.count}
-                axisX={t.graduatedYear}
-                csvContent={exportCsv(graduatedYearGraph, yearTitle, t)}
-                exportHtml={exportGraphHtml(graduatedYearGraph, yearTitle, t.subtitleYear, "year", t)}
-                fileTitle={yearTitle}
-                t={t}
-                selectBox={
-                  <form className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                    <input type="hidden" name="lang" value={lang} />
+              <div className="xl:col-span-2">
+                <VerticalGraphCard
+                  title={yearTitle}
+                  subtitle={t.subtitleYear}
+                  items={graduatedYearGraph}
+                  barClassName={COLORS.yearBar}
+                  emptyText={t.noYear}
+                  axisY={t.count}
+                  axisX={t.graduatedYear}
+                  csvContent={exportCsv(graduatedYearGraph, yearTitle, t)}
+                  exportHtml={exportGraphHtml(
+                    graduatedYearGraph,
+                    yearTitle,
+                    t.subtitleYear,
+                    "year",
+                    t,
+                  )}
+                  fileTitle={yearTitle}
+                  t={t}
+                  selectBox={
+                    <form className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                      <input type="hidden" name="lang" value={lang} />
 
-                    <AutoSubmitSelect
-                      name="degree"
-                      defaultValue={selectedDegree}
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
-                    >
-                      <option value="">{t.anyDegree}</option>
-                      {degreeOptions.map((degree) => (
-                        <option key={degree} value={degree}>
-                          {degree}
-                        </option>
-                      ))}
-                    </AutoSubmitSelect>
+                      <AutoSubmitSelect
+                        name="degree"
+                        defaultValue={selectedDegree}
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
+                      >
+                        <option value="">{t.anyDegree}</option>
+                        {degreeOptions.map((degree) => (
+                          <option key={degree} value={degree}>
+                            {degree}
+                          </option>
+                        ))}
+                      </AutoSubmitSelect>
 
-                    <Link
-                      href={`/admin/users?lang=${lang}`}
-                      className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                    >
-                      {t.reset}
-                    </Link>
-                  </form>
-                }
-              />
-
-              
-              
+                      <Link
+                        href={`/admin/users?lang=${lang}`}
+                        className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        {t.reset}
+                      </Link>
+                    </form>
+                  }
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -993,9 +1017,7 @@ function GraphHeader({
       </div>
 
       <div className="mt-4 rounded-[24px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-        <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400">
-          
-        </div>
+        <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400"></div>
         {selectBox}
       </div>
     </div>
