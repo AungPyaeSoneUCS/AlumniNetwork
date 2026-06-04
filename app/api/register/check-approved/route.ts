@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { connectDB } from "@/lib/mongodb";
 import ApprovedStudent from "@/models/ApprovedStudent";
+import User from "@/models/User";
 
 type Lang = "en" | "mm";
 
@@ -17,6 +18,7 @@ const CheckApprovedSchema = z.object({
     .number()
     .min(1900, "Invalid graduated year")
     .max(2100, "Invalid graduated year"),
+  email: z.string().email("Invalid email address").optional().or(z.literal("")),
   lang: z.enum(["en", "mm"]).optional(),
 });
 
@@ -31,15 +33,27 @@ function cleanValue(value: unknown) {
   return String(value || "").trim().replace(/\s+/g, " ");
 }
 
+function normalizeEmail(value: unknown) {
+  return String(value || "").trim().toLowerCase();
+}
+
 function message(lang: Lang, en: string, mm: string) {
   return lang === "mm" ? mm : en;
+}
+
+function getRequiredMessage(lang: Lang) {
+  return message(
+    lang,
+    "Please fill Name, Father Name, Roll Number, NRC and Graduated Year.",
+    "Name, Father Name, Roll Number, NRC နှင့် Graduated Year ဖြည့်ပါ။",
+  );
 }
 
 function getMismatchMessage(lang: Lang) {
   return message(
     lang,
-    "Not approved. Name, Father Name, Roll Number, NRC and Graduated Year do not match admin data.",
-    "အတည်ပြုမထားပါ။ Name, Father Name, Roll Number, NRC နှင့် Graduated Year သည် Admin data နှင့် မကိုက်ညီပါ။",
+    "Not approved. Register data and admin approved data do not match.",
+    "အတည်ပြုမထားပါ။ Register data နှင့် Admin approved data မကိုက်ညီပါ။",
   );
 }
 
@@ -56,13 +70,8 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           approved: false,
-          message:
-            parsed.error.issues[0]?.message ||
-            message(
-              lang,
-              "Please fill Name, Father Name, Roll Number, NRC and Graduated Year.",
-              "Name, Father Name, Roll Number, NRC နှင့် Graduated Year ဖြည့်ပါ။",
-            ),
+          emailAvailable: false,
+          message: parsed.error.issues[0]?.message || getRequiredMessage(lang),
         },
         { status: 400 },
       );
@@ -73,13 +82,8 @@ export async function POST(req: Request) {
     const inputRollNumber = cleanValue(parsed.data.rollNumber);
     const inputNrc = cleanValue(parsed.data.nrc);
     const inputGraduatedYear = parsed.data.graduatedYear;
+    const inputEmail = normalizeEmail(parsed.data.email);
 
-    /*
-      NRC is unique and exact.
-      Name, Father Name and Roll Number are compared loosely:
-      AungPyaeSone = Aung Pyae Sone = A u n g P y a e S o n e = aungpyaesone
-      U Soe  Thaung = u soe thaung
-    */
     const approvedStudent = await ApprovedStudent.findOne({
       nrc: inputNrc,
       graduatedYear: inputGraduatedYear,
@@ -89,11 +93,20 @@ export async function POST(req: Request) {
     if (!approvedStudent) {
       return NextResponse.json({
         approved: false,
+        emailAvailable: false,
         message: getMismatchMessage(lang),
+        mismatch: {
+          name: false,
+          fatherName: false,
+          rollNumber: false,
+          nrc: true,
+          graduatedYear: true,
+        },
       });
     }
 
-    const isNameMatched = looseValue(approvedStudent.name) === looseValue(inputName);
+    const isNameMatched =
+      looseValue(approvedStudent.name) === looseValue(inputName);
     const isFatherNameMatched =
       looseValue(approvedStudent.fatherName) === looseValue(inputFatherName);
     const isRollNumberMatched =
@@ -102,6 +115,7 @@ export async function POST(req: Request) {
     if (!isNameMatched || !isFatherNameMatched || !isRollNumberMatched) {
       return NextResponse.json({
         approved: false,
+        emailAvailable: false,
         message: getMismatchMessage(lang),
         mismatch: {
           name: !isNameMatched,
@@ -113,12 +127,63 @@ export async function POST(req: Request) {
       });
     }
 
+    const nrcUser = await User.findOne({ nrc: inputNrc })
+      .select("_id nrc email")
+      .lean();
+
+    if (nrcUser) {
+      return NextResponse.json({
+        approved: false,
+        emailAvailable: false,
+        message: message(
+          lang,
+          "This approved register data is already registered with an account.",
+          "ဤ approved register data ဖြင့် account ပြုလုပ်ပြီးသား ဖြစ်ပါသည်။",
+        ),
+        duplicate: {
+          email: false,
+          nrc: true,
+        },
+      });
+    }
+
+    if (inputEmail) {
+      const emailUser = await User.findOne({ email: inputEmail })
+        .select("_id email")
+        .lean();
+
+      if (emailUser) {
+        return NextResponse.json({
+          approved: true,
+          emailAvailable: false,
+          message: message(
+            lang,
+            "Approved data matched, but this email is already registered.",
+            "Approved data ကိုက်ညီပါသည်။ သို့သော် ဤ Email သည် register လုပ်ပြီးသား ဖြစ်ပါသည်။",
+          ),
+          duplicate: {
+            email: true,
+            nrc: false,
+          },
+          student: {
+            id: String(approvedStudent._id),
+            name: approvedStudent.name,
+            fatherName: approvedStudent.fatherName,
+            rollNumber: approvedStudent.rollNumber,
+            nrc: approvedStudent.nrc,
+            graduatedYear: approvedStudent.graduatedYear,
+          },
+        });
+      }
+    }
+
     return NextResponse.json({
       approved: true,
+      emailAvailable: true,
       message: message(
         lang,
-        "Approved. You can register now.",
-        "အတည်ပြုပြီးပါပြီ။ Register လုပ်နိုင်ပါပြီ။",
+        "Approved. Register data matches admin approved data.",
+        "အတည်ပြုပြီးပါပြီ။ Register data သည် Admin approved data နှင့် ကိုက်ညီပါသည်။",
       ),
       student: {
         id: String(approvedStudent._id),
@@ -135,6 +200,7 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         approved: false,
+        emailAvailable: false,
         message: "Server error.",
       },
       { status: 500 },
