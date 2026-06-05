@@ -13,7 +13,7 @@ export default async function HomePage() {
         <div
           className="absolute inset-0 h-full w-full bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: "url('/imgaes/background/background-1.jpg')",
+            backgroundImage: "url('/imgaes/background/006.png')",
           }}
         />
 
