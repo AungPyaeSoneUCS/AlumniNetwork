@@ -76,7 +76,7 @@ export default async function HomePage() {
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: "url('/imgaes/background/background-1.jpg')",
+            backgroundImage: "url('/imgaes/background/background-3.jpg')",
           }}
         />
 
@@ -90,7 +90,7 @@ export default async function HomePage() {
               Alumni Network
             </div>
 
-            <h1 className="text-[40px] font-black leading-[0.98] tracking-tight drop-shadow-xl sm:text-[56px] md:text-[72px] lg:text-[82px]">
+            <h1 className="text-[20px] font-black leading-[0.98] tracking-tight drop-shadow-xl sm:text-[56px] md:text-[72px] lg:text-[82px]">
               <span className="text-[#f1cd72]">Hinthada Computer</span>
               <br />
               <span className="text-white">Science & Technology</span>
