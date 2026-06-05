@@ -174,7 +174,7 @@ export default function Nav() {
   return (
     <>
       <nav className="fixed left-0 right-0 top-0 z-50 px-2 py-2 sm:px-3">
-        <div className="mx-auto max-w-7xl rounded-2xl border border-white/60 bg-[#94EFEE]/90 px-2 py-2 shadow-md backdrop-blur-2xl">
+        <div className="mx-auto max-w-7xl rounded-2xl border border-white/60 bg-[#94EFEE]/90 px-5 py-3 shadow-md backdrop-blur-2xl">
           <div className="flex items-center justify-between gap-2">
             <Link
               href={data?.user ? "/feeds" : "/"}
