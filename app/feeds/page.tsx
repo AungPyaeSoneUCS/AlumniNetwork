@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ArrowUp,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -110,8 +111,8 @@ const text = {
     clearSelectedDate: "Clear selected date",
     calendar: "Calendar",
     recentPosts: "Recent Posts",
-    recentPostsText: "Top 2 posts within this month",
-    noRecentPosts: "No recent posts this month.",
+    recentPostsText: "Top News posts this month",
+    noRecentPosts: "No News posts this month.",
     all: "All",
   },
   mm: {
@@ -156,8 +157,8 @@ const text = {
     clearSelectedDate: "ရွေးထားသောနေ့စွဲ ရှင်းမည်",
     calendar: "ပြက္ခဒိန်",
     recentPosts: "လတ်တလော Posts",
-    recentPostsText: "ဒီလအတွင်း top 2 posts",
-    noRecentPosts: "ဒီလအတွင်း post မရှိသေးပါ။",
+    recentPostsText: "ဒီလအတွင်း News posts များ",
+    noRecentPosts: "ဒီလအတွင်း News post မရှိသေးပါ။",
     all: "အားလုံး",
   },
 };
@@ -203,7 +204,10 @@ function isWithinCurrentMonth(value?: string) {
   if (Number.isNaN(date.getTime())) return false;
 
   const now = new Date();
-  return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  return (
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth()
+  );
 }
 
 export default function FeedsPage() {
@@ -329,9 +333,15 @@ export default function FeedsPage() {
         .toLowerCase();
 
       const matchSearch = keyword ? searchable.includes(keyword) : true;
-      const matchCategory = filterCategory ? post.category === filterCategory : true;
-      const matchAuthor = filterAuthor ? post.author?._id === filterAuthor : true;
-      const matchDate = selectedDate ? toDateKey(post.createdAt) === selectedDate : true;
+      const matchCategory = filterCategory
+        ? post.category === filterCategory
+        : true;
+      const matchAuthor = filterAuthor
+        ? post.author?._id === filterAuthor
+        : true;
+      const matchDate = selectedDate
+        ? toDateKey(post.createdAt) === selectedDate
+        : true;
 
       return matchSearch && matchCategory && matchAuthor && matchDate;
     });
@@ -339,10 +349,14 @@ export default function FeedsPage() {
 
   const recentPosts = useMemo(() => {
     return posts
-      .filter((post) => isWithinCurrentMonth(post.createdAt))
+      .filter(
+        (post) =>
+          post.category === "News" && isWithinCurrentMonth(post.createdAt),
+      )
       .sort(
         (a, b) =>
-          new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime(),
       )
       .slice(0, 2);
   }, [posts]);
@@ -517,15 +531,30 @@ export default function FeedsPage() {
     }, 80);
   }
 
-  const hasActiveFilter = Boolean(search || filterCategory || filterAuthor || selectedDate);
+  function scrollFeedToTop() {
+    const feed = document.getElementById("feeds-scroll-area");
+
+    if (feed) {
+      feed.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const hasActiveFilter = Boolean(
+    search || filterCategory || filterAuthor || selectedDate,
+  );
 
   return (
     <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
       <BackgroundDecor />
 
-      <section className="ucsh-container relative z-10 max-w-7xl">
-        <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)_310px]">
-          <aside id="page-search" className="scroll-mt-28 lg:sticky lg:top-24 lg:self-start">
+      <section className="ucsh-container relative z-10 max-w-7xl lg:h-[calc(100vh-96px)] lg:overflow-hidden">
+        <div className="grid gap-5 lg:h-full lg:grid-cols-[260px_minmax(0,1fr)_310px]">
+          <aside
+            id="page-search"
+            className="scroll-mt-28 lg:h-full lg:overflow-hidden"
+          >
             <FeedFilters
               search={search}
               filterAuthor={filterAuthor}
@@ -544,7 +573,10 @@ export default function FeedsPage() {
             />
           </aside>
 
-          <div className="min-w-0 space-y-5">
+          <div
+            id="feeds-scroll-area"
+            className="min-w-0 space-y-5 lg:h-full lg:overflow-y-auto lg:pr-2"
+          >
             <PostComposer
               content={content}
               postCategory={postCategory}
@@ -584,7 +616,7 @@ export default function FeedsPage() {
             )}
           </div>
 
-          <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+          <aside className="space-y-5 lg:h-full lg:overflow-hidden">
             <PostCalendar
               month={calendarMonth}
               selectedDate={selectedDate}
@@ -604,6 +636,15 @@ export default function FeedsPage() {
           </aside>
         </div>
       </section>
+
+      <button
+        type="button"
+        onClick={scrollFeedToTop}
+        aria-label="Back to top"
+        className="fixed bottom-6 right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-xl transition hover:-translate-y-1 hover:shadow-2xl"
+      >
+        <ArrowUp size={20} />
+      </button>
 
       {editingPost && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm">
@@ -632,7 +673,9 @@ export default function FeedsPage() {
 
               <select
                 value={editCategory}
-                onChange={(event) => setEditCategory(event.target.value as Category)}
+                onChange={(event) =>
+                  setEditCategory(event.target.value as Category)
+                }
                 className="ucsh-input text-sm font-bold"
               >
                 {categories.map((item) => (
@@ -693,12 +736,10 @@ function FeedFilters({
     <div className="ucsh-card ucsh-animate p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.22em] text-[var(--ucsh-muted)]">
-            {t.filters}
-          </p>
-          <h2 className="text-lg font-black text-[var(--ucsh-text)]">
+
+          <h4 className="text-lg font-black text-[var(--ucsh-text)]">
             {t.showing} {filteredCount}
-          </h2>
+          </h4>
         </div>
 
         {hasActiveFilter && (
@@ -713,10 +754,7 @@ function FeedFilters({
       </div>
 
       <div className="relative">
-        <Search
-          size={17}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ucsh-primary-dark)]"
-        />
+        
         <input
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
@@ -803,7 +841,9 @@ function SideCategoryButton({
       <span>{label}</span>
       <span
         className={`rounded-full px-2.5 py-1 text-[11px] ${
-          active ? "bg-white/20 text-white" : "bg-cyan-50 text-[var(--ucsh-primary-dark)]"
+          active
+            ? "bg-white/20 text-white"
+            : "bg-cyan-50 text-[var(--ucsh-primary-dark)]"
         }`}
       >
         {count}
@@ -852,7 +892,9 @@ function PostComposer({
         <div className="ucsh-animate mt-4 flex flex-col gap-3 sm:flex-row">
           <select
             value={postCategory}
-            onChange={(event) => onCategoryChange(event.target.value as Category)}
+            onChange={(event) =>
+              onCategoryChange(event.target.value as Category)
+            }
             className="ucsh-input text-sm font-bold sm:w-48"
           >
             {categories.map((item) => (
@@ -932,10 +974,13 @@ function PostCalendar({
               {t.calendar}
             </p>
             <h3 className="text-sm font-black text-[var(--ucsh-text)]">
-              {month.toLocaleDateString(currentLang === "mm" ? "my-MM" : "en-US", {
-                month: "long",
-                year: "numeric",
-              })}
+              {month.toLocaleDateString(
+                currentLang === "mm" ? "my-MM" : "en-US",
+                {
+                  month: "long",
+                  year: "numeric",
+                },
+              )}
             </h3>
           </div>
         </div>
@@ -1115,7 +1160,9 @@ function PostCard({
   const [commentText, setCommentText] = useState("");
   const [commenting, setCommenting] = useState(false);
 
-  const [localComments, setLocalComments] = useState<Comment[]>(post.comments || []);
+  const [localComments, setLocalComments] = useState<Comment[]>(
+    post.comments || [],
+  );
 
   useEffect(() => {
     setLocalComments(post.comments || []);
@@ -1124,7 +1171,12 @@ function PostCard({
   const needsReadMore = post.content.length > 420;
   const liked = Boolean(post.likedByMe);
   const commentsCount = localComments.length || post.commentsCount || 0;
-  const postImages = Array.isArray(post.images) && post.images.length > 0 ? post.images : post.image ? [post.image] : [];
+  const postImages =
+    Array.isArray(post.images) && post.images.length > 0
+      ? post.images
+      : post.image
+        ? [post.image]
+        : [];
 
   async function submitComment() {
     if (!commentText.trim() || commenting) return;
@@ -1202,7 +1254,9 @@ function PostCard({
 
             <p className="mt-0.5 line-clamp-1 text-xs font-bold text-[var(--ucsh-muted)]">
               {getAlumniDegree(post.author) || t.alumni}
-              {post.author?.graduatedYear ? ` • ${post.author.graduatedYear}` : ""}
+              {post.author?.graduatedYear
+                ? ` • ${post.author.graduatedYear}`
+                : ""}
             </p>
 
             <p className="mt-0.5 text-xs font-bold text-[var(--ucsh-muted)]">
@@ -1275,7 +1329,9 @@ function PostCard({
         )}
 
         {postImages.length > 0 && (
-          <div className={`mt-4 grid gap-2 ${postImages.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+          <div
+            className={`mt-4 grid gap-2 ${postImages.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}
+          >
             {postImages.slice(0, 3).map((image, imageIndex) => (
               <Image
                 key={`${image}-${imageIndex}`}
@@ -1294,7 +1350,12 @@ function PostCard({
         <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[var(--ucsh-border)] pt-4">
           <ActionButton
             active={liked}
-            icon={<ThumbsUp size={18} className={liked ? "fill-[#1877F2] text-[#1877F2]" : ""} />}
+            icon={
+              <ThumbsUp
+                size={18}
+                className={liked ? "fill-[#1877F2] text-[#1877F2]" : ""}
+              />
+            }
             label={`${post.likes?.length || 0} ${liked ? t.liked : t.like}`}
             onClick={() => onLike(post._id)}
           />
