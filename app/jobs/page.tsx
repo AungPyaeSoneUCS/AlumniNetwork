@@ -86,6 +86,7 @@ const text = {
     year: "yr",
     alumni: "Alumni",
     experienceNotProvided: "Experience not provided",
+    experienceLabel1: "Experience",
   },
   mm: {
     jobTitle: "အလုပ်ရာထူး",
@@ -110,6 +111,7 @@ const text = {
     year: "နှစ်",
     alumni: "ဦး",
     experienceNotProvided: "အတွေ့အကြုံ မထည့်ရသေးပါ",
+    experienceLabel1: "အတွေ့အကြုံ",
   },
 };
 
@@ -592,15 +594,10 @@ function JobCard({
               {job.userName}
             </h3>
 
-            <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-[var(--ucsh-muted)] sm:text-[11px]">
-              <User size={10} />
-              <span className="truncate">{experienceLabel}</span>
-            </p>
+           
           </div>
 
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan-50 text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 dark:bg-cyan-950/40 dark:ring-cyan-900">
-            <User size={17} />
-          </div>
+          
         </div>
       </div>
 
@@ -620,10 +617,17 @@ function JobCard({
 
           <JobInfo
             icon={<Briefcase size={14} />}
-            label={t.type}
+            label={t.jobType}
             value={job.employmentType || t.notProvided}
           />
 
+          <JobInfo
+            icon={<Briefcase size={14} />}
+            label={t.experienceLabel1}
+            value={experienceLabel}
+          />
+           
+            
           <JobInfo
             icon={<DollarSign size={14} />}
             label={t.salary}

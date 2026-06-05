@@ -76,6 +76,8 @@ const text = {
     allCategories: "Categories",
     filters: "Filters",
     showing: "Showing",
+    posts: "Posts",
+
     postSingular: "post",
     postPlural: "posts",
     on: "on",
@@ -122,6 +124,7 @@ const text = {
     allCategories: "Category များ",
     filters: "Filter များ",
     showing: "ပြနေသည်",
+    posts: "Posts",
     postSingular: "post",
     postPlural: "posts",
     on: "နေ့စွဲ",
@@ -738,7 +741,7 @@ function FeedFilters({
         <div>
 
           <h4 className="text-lg font-black text-[var(--ucsh-text)]">
-            {t.showing} {filteredCount}
+             {filteredCount} {t.posts} {t.showing}
           </h4>
         </div>
 
