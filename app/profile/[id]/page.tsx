@@ -5,8 +5,9 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
+  FaArrowLeft,
   FaBriefcase,
   FaComment,
   FaDiscord,
@@ -99,6 +100,7 @@ const text = {
     experienceYear: "Experience Year",
     website: "Website",
     noPosts: "No posts yet.",
+    back: "Back",
     tabs: {
       posts: "Posts",
       about: "About & Contact",
@@ -138,6 +140,7 @@ const text = {
     experienceYear: "လုပ်သက် အတွေ့အကြုံ",
     website: "Website",
     noPosts: "ပို့စ်မရှိသေးပါ။",
+    back: "နောက်သို့",
     tabs: {
       posts: "ပို့စ်များ",
       about: "ကိုယ်ရေးအကျဉ်းနှင့် ဆက်သွယ်ရန်",
@@ -228,6 +231,7 @@ const socialPrefixes: Record<string, string> = {
 
 export default function ProfilePage() {
   const params = useParams();
+  const router = useRouter();
   const id = params?.id as string;
 
   const [activeTab, setActiveTab] = useState<TabKey>("posts");
@@ -295,6 +299,15 @@ export default function ProfilePage() {
     : [];
   const profileImage = getUserImage(profileData);
   const socialItems = useMemo(() => getSocialItems(profileData), [profileData]);
+
+  function handleBack() {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+
+    router.push("/feeds");
+  }
 
   async function handleLikeToggle(postId: string) {
     try {
@@ -374,6 +387,20 @@ export default function ProfilePage() {
 
   return (
     <section className="min-h-screen bg-[#F0F2F5] px-0 py-4 text-slate-950 sm:px-4">
+     
+     <div className="fixed bottom-6 right-12 z-50">
+
+      <button
+        type="button"
+        onClick={handleBack}
+        aria-label={t.back}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/70 bg-[#25C9C8]/95 text-slate-700 shadow-lg shadow-slate-900/10 backdrop-blur transition hover:-translate-y-0.5 hover:bg-[#25C9C8] hover:text-white active:scale-95 sm:left-6 sm:h-12 sm:w-12"
+      >
+        <FaArrowLeft className="text-sm" />
+      </button>
+
+      </div>
+
       <div className="mx-auto w-full max-w-5xl space-y-4">
         <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="relative h-32 bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] sm:h-44">
