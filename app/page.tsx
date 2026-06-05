@@ -167,7 +167,7 @@ export default function HomePage() {
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: "url('/imgaes/background/background-4.jpg')",
+            backgroundImage: "url('/imgaes/background/background-5.jpg')",
           }}
         />
 
@@ -182,13 +182,13 @@ export default function HomePage() {
             </div>
 
             <h1 className="space-y-1 text-[32px] font-black leading-[1.08] tracking-tight sm:text-[43px] md:text-[55px] lg:text-[64px]">
-              <span className="animate-hero-2 block text-[#f1cd72] hero-stroke-gold">
+              <span className="animate-hero-2 block text-[#f1cd72] hero-stroke-gold outer-stroke">
                 {content.line1}
               </span>
-              <span className="animate-hero-3 block text-white hero-stroke-white">
+              <span className="animate-hero-3 block text-[#FFFFFF] hero-stroke-gold outer-stroke hero-stroke-white">
                 {content.line2}
               </span>
-              <span className="animate-hero-4 block text-white hero-stroke-white">
+              <span className="animate-hero-4 block text-[#FFFFFF] hero-stroke-gold outer-stroke hero-stroke-white">
                 {content.line3}
               </span>
             </h1>
@@ -275,13 +275,28 @@ export default function HomePage() {
 
       <style>{`
        .hero-stroke-gold {
-  -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.55);
-  text-shadow: 0 4px 20px rgba(0,0,0,.5);
+  
+  text-shadow:
+    
+     2px  2px 0 #673a06,
+     0px -2px 0 #061720,
+     0px  2px 0 #f49325,
+    -2px  0px 0 #faffb7,
+     2px  0px 0 #c67f0d;
+}
 }
 
 .hero-stroke-white {
-  -webkit-text-stroke: 0.4px rgba(0, 0, 0, 0.6);
-  text-shadow: 0 4px 20px rgba(0,0,0,.5);
+  -webkit-text-stroke: 0.4px rgba(174, 174, 174, 0.6);
+  
+  text-shadow:
+    
+     2px  2px 0 #f5f5f5,
+     0px -2px 0 #e6f6ff,
+     0px  2px 0 #00ffd9,
+    -2px  0px 0 #faffb7,
+     2px  0px 0 #9f9e9b;
+     
 }
 
 .hero-stroke-subtitle {
