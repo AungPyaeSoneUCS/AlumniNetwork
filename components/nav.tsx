@@ -12,7 +12,6 @@ import {
   Menu,
   MessageCircle,
   Newspaper,
-  Search,
   Settings,
   UserCircle,
   Users,
@@ -38,7 +37,6 @@ const navText = {
     profile: "Profile",
     settings: "Settings",
     pleaseWait: "Please wait...",
-    search: "Search",
     notifications: "Notifications",
   },
   mm: {
@@ -54,7 +52,6 @@ const navText = {
     profile: "ပရိုဖိုင်",
     settings: "ဆက်တင်",
     pleaseWait: "ခဏစောင့်ပါ...",
-    search: "ရှာမည်",
     notifications: "အသိပေးချက်များ",
   },
 };
@@ -81,11 +78,6 @@ export default function Nav() {
 
   const hideNav = pathname.startsWith("/admin");
 
-  const showPageSearch =
-    pathname.startsWith("/feeds") ||
-    pathname.startsWith("/jobs") ||
-    pathname.startsWith("/directory");
-
   const links = [
     { href: "/feeds", label: t.feeds, icon: Newspaper },
     { href: "/jobs", label: t.jobs, icon: Briefcase },
@@ -110,7 +102,6 @@ export default function Nav() {
         if (!res.ok) return;
 
         const user = await res.json();
-
         if (!mounted) return;
 
         setMe({
@@ -139,19 +130,6 @@ export default function Nav() {
     router.refresh();
   }
 
-  function togglePageSearch() {
-    const searchSection = document.getElementById("page-search");
-
-    if (searchSection) {
-      searchSection.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-
-    window.dispatchEvent(new CustomEvent("alumni-search-toggle"));
-  }
-
   async function handleLogout() {
     if (loggingOut) return;
 
@@ -171,21 +149,27 @@ export default function Nav() {
 
   if (hideNav) return null;
 
+  const iconBtnClass =
+    "flex h-9 min-w-9 items-center justify-center rounded-lg border border-[#25C9C8]/30 bg-white/85 px-2 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white active:scale-95";
+
+  const textBtnClass =
+    "inline-flex h-9 items-center justify-center rounded-lg border border-[#25C9C8]/30 bg-white/85 px-3 text-xs font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white active:scale-95";
+
   return (
     <>
-      <nav className="fixed left-0 right-0 top-0 z-50 px-2 py-2 sm:px-3">
-        <div className="mx-auto max-w-7xl rounded-2xl border border-white/60 bg-[#94EFEE]/90 px-5 py-3 shadow-md backdrop-blur-2xl">
+      <nav className="fixed left-0 right-0 top-0 z-50 px-0 py-0 sm:px-0">
+        <div className="mx-auto max-w-7xl rounded-b-2xl border-x border-b border-white/60 bg-[#94EFEE]/95 px-4 py-2 shadow-md backdrop-blur-2xl sm:px-5">
           <div className="flex items-center justify-between gap-2">
             <Link
               href={data?.user ? "/feeds" : "/"}
               className="flex min-w-0 items-center gap-2"
             >
-              <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/70 bg-white sm:h-10 sm:w-10">
+              <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/70 bg-white">
                 <Image
                   src="/logo/logo-250.png"
                   alt={t.brand}
                   fill
-                  sizes="60px"
+                  sizes="40px"
                   className="object-contain p-0.5"
                   priority
                 />
@@ -208,7 +192,7 @@ export default function Nav() {
                     <Link
                       key={link.href}
                       href={link.href}
-                      className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-black transition xl:px-3 ${
+                      className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-black transition xl:px-3 ${
                         active
                           ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-sm"
                           : "text-slate-700 hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
@@ -223,26 +207,18 @@ export default function Nav() {
             )}
 
             <div className="flex shrink-0 items-center gap-1.5">
-              {data?.user && showPageSearch && (
-                <button
-                  type="button"
-                  onClick={togglePageSearch}
-                  title={t.search}
-                  aria-label={t.search}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white active:scale-95"
-                >
-                  <Search size={17} />
-                </button>
+              {data?.user && me?._id && (
+                <div className="flex h-9 min-w-9 items-center justify-center">
+                  <NotificationBell userId={me._id} />
+                </div>
               )}
-
-              {data?.user && me?._id && <NotificationBell userId={me._id} />}
 
               {data?.user && !me?._id && (
                 <button
                   type="button"
                   title={t.notifications}
                   aria-label={t.notifications}
-                  className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[#25C9C8]/30 bg-white/85 text-[#008B8B] shadow-sm"
+                  className={iconBtnClass}
                 >
                   <Bell size={17} />
                 </button>
@@ -251,7 +227,7 @@ export default function Nav() {
               <button
                 type="button"
                 onClick={toggleLang}
-                className="rounded-lg border border-[#25C9C8]/30 bg-white/80 px-2.5 py-1.5 text-xs font-black text-[#008B8B] shadow-sm transition hover:bg-white"
+                className={textBtnClass}
               >
                 {currentLang === "en" ? "မြန်မာ" : "EN"}
               </button>
@@ -282,7 +258,7 @@ export default function Nav() {
                     type="button"
                     onClick={handleLogout}
                     disabled={loggingOut}
-                    className="hidden rounded-lg bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-1.5 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 md:inline-flex"
+                    className="hidden h-9 items-center justify-center rounded-lg bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-60 md:inline-flex"
                   >
                     {loggingOut ? t.pleaseWait : t.logout}
                   </button>
@@ -290,7 +266,7 @@ export default function Nav() {
                   <button
                     type="button"
                     onClick={() => setOpen((value) => !value)}
-                    className="rounded-lg border border-[#25C9C8]/30 bg-white/80 p-2 text-[#008B8B] shadow-sm lg:hidden"
+                    className={iconBtnClass + " lg:hidden"}
                     aria-label="Open menu"
                   >
                     {open ? <X size={18} /> : <Menu size={18} />}
@@ -300,14 +276,14 @@ export default function Nav() {
                 <>
                   <Link
                     href="/register"
-                    className="hidden rounded-lg border border-[#25C9C8]/30 bg-white/80 px-3 py-1.5 text-xs font-black text-[#008B8B] shadow-sm transition hover:bg-white sm:inline-flex"
+                    className="hidden h-9 items-center justify-center rounded-lg border border-[#25C9C8]/30 bg-white/85 px-3 text-xs font-black text-[#008B8B] shadow-sm transition hover:-translate-y-0.5 hover:bg-white sm:inline-flex"
                   >
                     {t.register}
                   </Link>
 
                   <Link
                     href="/login"
-                    className="rounded-lg bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-1.5 text-xs font-black text-white shadow-sm transition hover:scale-[1.02]"
+                    className="inline-flex h-9 items-center justify-center rounded-lg bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
                   >
                     {t.login}
                   </Link>
@@ -342,20 +318,6 @@ export default function Nav() {
                   );
                 })}
 
-                {showPageSearch && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      togglePageSearch();
-                      setOpen(false);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-[#94EFEE]/70 hover:text-[#008B8B]"
-                  >
-                    <Search size={18} />
-                    {t.search}
-                  </button>
-                )}
-
                 <Link
                   href={profileHref}
                   onClick={() => setOpen(false)}
@@ -378,7 +340,7 @@ export default function Nav() {
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="mt-2 w-full rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-2 text-sm font-black text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+                  className="mt-2 flex h-10 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 text-sm font-black text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loggingOut ? t.pleaseWait : t.logout}
                 </button>
@@ -388,7 +350,7 @@ export default function Nav() {
         </div>
       </nav>
 
-      <div className="h-[66px] sm:h-[70px]" />
+      <div className="h-[58px] sm:h-[60px]" />
     </>
   );
 }
