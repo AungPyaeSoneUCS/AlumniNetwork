@@ -162,8 +162,8 @@ export default function HomePage() {
   const isLoggedIn = !!session?.user;
 
   return (
-    <main className="min-h-[calc(100vh-70px)]  px-2 pb-6 pt-6 sm:px-3">
-      <section className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-white/20 shadow-md">
+    <main className="min-h-[calc(100vh-70px)]  px-2 pb-6 pt-6 sm:px-3 ">
+      <section className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-white/20 shadow-md bg-gradient-to-br from-[#3a6968] via-white to-[#eaffff]">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
@@ -281,7 +281,7 @@ export default function HomePage() {
      2px  2px 0 #673a06,
      0px -2px 0 #061720,
      0px  2px 0 #f49325,
-    -2px  0px 0 #faffb7,
+    
      2px  0px 0 #c67f0d;
 }
 }
