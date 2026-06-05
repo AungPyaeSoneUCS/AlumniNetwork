@@ -23,8 +23,8 @@ const text = {
   en: {
     badge: "Alumni Network",
     line1: "Hinthada Computer",
-    line2: "Science & Technology",
-    line3: "Alumni Network",
+    line2: "Alumni ",
+    line3: "Network",
     subtitle: "Connecting Alumni • Sharing Knowledge • Inspiring Innovation",
     slogan: "Together Building Myanmar's Digital Future",
     join: "Join Now",
@@ -33,6 +33,7 @@ const text = {
     directory: "View Directory",
     explore: "Explore Platform",
     sectionTitle: "What can you do in Alumni Network?",
+    whatIs: "What is",
     cards: [
       {
         title: "Feeds",
@@ -87,9 +88,10 @@ const text = {
   mm: {
     badge: "ကျောင်းသားဟောင်း ကွန်ရက်",
     line1: "Hinthada Computer",
-    line2: "Science & Technology",
-    line3: "Alumni Network",
-    subtitle: "ကျောင်းသားဟောင်းများချိတ်ဆက်ခြင်း • အသိပညာမျှဝေခြင်း • နည်းပညာတိုးတက်မှုအားပေးခြင်း",
+    line2: "Alumni ",
+    line3: "Network",
+    subtitle:
+      "ကျောင်းသားဟောင်းများချိတ်ဆက်ခြင်း • အသိပညာမျှဝေခြင်း • နည်းပညာတိုးတက်မှုအားပေးခြင်း",
     slogan: "မြန်မာ့ဒစ်ဂျစ်တယ်အနာဂတ်ကို အတူတကွတည်ဆောက်ကြမယ်",
     join: "စာရင်းသွင်းမယ်",
     feeds: "Feeds ကြည့်မယ်",
@@ -97,6 +99,7 @@ const text = {
     directory: "Directory ကြည့်မယ်",
     explore: "Platform ကို လေ့လာမယ်",
     sectionTitle: "Alumni Network မှာ ဘာတွေ အသုံးပြုနိုင်လဲ?",
+    whatIs: "ဆိုတာဘာလဲ?",
     cards: [
       {
         title: "Feeds",
@@ -159,7 +162,7 @@ export default function HomePage() {
   const isLoggedIn = !!session?.user;
 
   return (
-    <main className="min-h-[calc(100vh-70px)]  px-2 pt-5 pb-7 sm:px-3">
+    <main className="min-h-[calc(100vh-70px)]  px-2 pb-6 pt-6 sm:px-3">
       <section className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-white/20 shadow-md">
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
@@ -168,33 +171,33 @@ export default function HomePage() {
           }}
         />
 
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-950/58 to-slate-950/25" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_22%,rgba(241,205,114,0.22),transparent_32%),radial-gradient(circle_at_82%_18%,rgba(0,191,196,0.18),transparent_34%)]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/82 via-slate-950/55 to-slate-950/25" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(241,205,114,0.25),transparent_32%),radial-gradient(circle_at_82%_15%,rgba(0,191,196,0.22),transparent_35%)]" />
 
-        <div className="relative z-10 flex min-h-[500px] items-center px-5 py-12 sm:min-h-[560px] sm:px-8 lg:px-12">
+        <div className="relative z-10 flex min-h-[520px] items-center px-5 py-12 sm:min-h-[570px] sm:px-8 lg:px-12">
           <div className="max-w-4xl">
-            <div className="animate-hero-1 mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-white shadow-lg backdrop-blur">
+            <div className="animate-hero-1 mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-white shadow-lg backdrop-blur hero-stroke-small">
               <Sparkles size={15} className="text-[#f1cd72]" />
               {content.badge}
             </div>
 
-            <h1 className="space-y-1 text-[32px] font-black leading-[1.08] tracking-tight drop-shadow-xl sm:text-[44px] md:text-[56px] lg:text-[64px]">
-              <span className="animate-hero-2 block text-[#f1cd72]">
+            <h1 className="space-y-1 text-[32px] font-black leading-[1.08] tracking-tight sm:text-[43px] md:text-[55px] lg:text-[64px]">
+              <span className="animate-hero-2 block text-[#f1cd72] hero-stroke-gold">
                 {content.line1}
               </span>
-              <span className="animate-hero-3 block text-white">
+              <span className="animate-hero-3 block text-white hero-stroke-white">
                 {content.line2}
               </span>
-              <span className="animate-hero-4 block text-white">
+              <span className="animate-hero-4 block text-white hero-stroke-white">
                 {content.line3}
               </span>
             </h1>
 
-            <p className="animate-hero-5 mt-5 max-w-[680px] text-[16px] font-semibold leading-snug text-white drop-shadow-lg sm:text-[19px] md:text-[22px]">
+            <p className="animate-hero-5 mt-5 max-w-[680px] text-[16px] font-bold leading-snug text-white sm:text-[19px] md:text-[22px] hero-stroke-subtitle">
               {content.subtitle}
             </p>
 
-            <p className="animate-hero-6 mt-4 max-w-[700px] text-[20px] font-black leading-tight text-[#f1cd72] drop-shadow-lg sm:text-[24px] md:text-[28px]">
+            <p className="animate-hero-6 mt-4 max-w-[700px] text-[20px] font-black leading-tight text-[#f1cd72] sm:text-[24px] md:text-[28px] hero-stroke-slogan">
               {content.slogan}
             </p>
 
@@ -226,6 +229,7 @@ export default function HomePage() {
           <p className="animate-card text-xs font-black uppercase tracking-[0.2em] text-[#008B8B]">
             {content.explore}
           </p>
+
           <h2 className="animate-card mt-2 text-2xl font-black text-slate-900 sm:text-3xl">
             {content.sectionTitle}
           </h2>
@@ -248,8 +252,8 @@ export default function HomePage() {
 
                 <h3 className="text-base font-black text-slate-900">
                   {currentLang === "mm"
-                    ? `${card.title} ဆိုတာဘာလဲ?`
-                    : `What is ${card.title}?`}
+                    ? `${card.title} ${content.whatIs}`
+                    : `${content.whatIs} ${card.title}?`}
                 </h3>
 
                 <p className="mt-2 min-h-[78px] text-sm font-semibold leading-6 text-slate-600">
@@ -270,11 +274,32 @@ export default function HomePage() {
       </section>
 
       <style>{`
+       .hero-stroke-gold {
+  -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 4px 20px rgba(0,0,0,.5);
+}
+
+.hero-stroke-white {
+  -webkit-text-stroke: 0.4px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 4px 20px rgba(0,0,0,.5);
+}
+
+.hero-stroke-subtitle {
+  -webkit-text-stroke: 0.0px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 4px 20px rgba(0,0,0,.5);
+}
+
+.hero-stroke-slogan {
+  -webkit-text-stroke: 0.0px rgba(0, 0, 0, 0.55);
+  text-shadow: 0 4px 20px rgba(0,0,0,.5);
+}
+
+
         @keyframes arriveText {
           from {
             opacity: 0;
-            transform: translateY(22px);
-            filter: blur(8px);
+            transform: translateY(24px);
+            filter: blur(9px);
           }
           to {
             opacity: 1;
@@ -302,7 +327,7 @@ export default function HomePage() {
         .animate-hero-6,
         .animate-hero-7 {
           opacity: 0;
-          animation: arriveText 0.7s ease-out both;
+          animation: arriveText 0.75s ease-out both;
         }
 
         .animate-hero-1 {
