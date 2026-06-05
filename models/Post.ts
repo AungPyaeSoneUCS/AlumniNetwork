@@ -41,7 +41,7 @@ const PostSchema = new Schema(
 
     category: {
       type: String,
-      enum: ["General", "Job", "Event", "Announcement", "Question"],
+      enum: ["General", "Job", "Event", "News"],
       default: "General",
       index: true,
     },

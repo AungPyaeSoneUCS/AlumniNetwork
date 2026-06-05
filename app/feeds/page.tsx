@@ -23,7 +23,7 @@ import {
 
 import { useI18n } from "@/components/providers";
 
-type Category = "General" | "Job" | "Event" | "Announcement" | "Question";
+type Category = "General" | "Job" | "Event" | "News";
 type Lang = "en" | "mm";
 
 type Comment = {
@@ -68,8 +68,7 @@ const categories: Category[] = [
   "General",
   "Job",
   "Event",
-  "Announcement",
-  "Question",
+  "News",
 ];
 
 const text = {
@@ -161,16 +160,14 @@ const categoryText: Record<Lang, Record<Category | "All", string>> = {
     General: "General",
     Job: "Job",
     Event: "Event",
-    Announcement: "Announcement",
-    Question: "Question",
+    News: "News",
   },
   mm: {
     All: "အားလုံး",
     General: "အထွေထွေ",
     Job: "အလုပ်အကိုင်",
     Event: "ပွဲအစီအစဉ်",
-    Announcement: "ကြေညာချက်",
-    Question: "မေးခွန်း",
+    News: "သတင်း",
   },
 };
 

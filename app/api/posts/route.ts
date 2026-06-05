@@ -11,7 +11,7 @@ import Post from "@/models/Post";
 const PostSchema = z.object({
   content: z.string().trim().min(1, "Post content is required").max(3000),
   category: z
-    .enum(["General", "Job", "Event", "Announcement", "Question"])
+    .enum(["General", "Job", "Event", "News"])
     .default("General"),
 
   // old single image support
@@ -40,6 +40,12 @@ function cleanComment(comment: any) {
   };
 }
 
+function normalizeCategory(category?: string) {
+  if (category === "Announcement") return "News";
+  if (category === "Question") return "General";
+  return category || "General";
+}
+
 function cleanPost(post: any, currentUserId?: string) {
   const author = post?.author || {};
   const comments = Array.isArray(post?.comments) ? post.comments : [];
@@ -54,7 +60,7 @@ function cleanPost(post: any, currentUserId?: string) {
   return {
     _id: String(post?._id || ""),
     content: post?.content || "",
-    category: post?.category || "General",
+    category: normalizeCategory(post?.category),
 
     // old support
     image: post?.image || images[0] || "",
@@ -115,7 +121,7 @@ export async function GET(req: Request) {
     const filter: Record<string, any> = {};
 
     if (category && category !== "All") {
-      filter.category = category;
+      filter.category = category === "News" ? { $in: ["News", "Announcement"] } : category;
     }
 
     if (q) {

@@ -7,7 +7,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   Download,
-  Eye,
   FileSpreadsheet,
   FileText,
   Heart,
@@ -16,7 +15,6 @@ import {
   Printer,
   Search,
   Trash2,
-  Users,
 } from "lucide-react";
 
 import { auth } from "@/auth";
@@ -33,7 +31,7 @@ const PAGE_SIZE = 10;
 const text = {
   en: {
     title: "Posts Management",
-    subtitle: "Review posts, open authors, and remove unwanted content.",
+    subtitle: "Review posts and remove unwanted content.",
     searchPlaceholder: "Search content, author, category...",
     allCategories: "All Categories",
     allAuthors: "All Authors",
@@ -73,7 +71,7 @@ const text = {
   mm: {
     title: "ပို့စ်များ စီမံရန်",
     subtitle:
-      "ပို့စ်များကို စစ်ဆေး၊ author ကို ကြည့်ရှု၊ မလိုအပ်သော content များကို ဖျက်နိုင်သည်။",
+      "ပို့စ်များကို စစ်ဆေးပြီး မလိုအပ်သော content များကို ဖျက်နိုင်သည်။",
     searchPlaceholder: "Content၊ author၊ category ဖြင့် ရှာရန်...",
     allCategories: "Category အားလုံး",
     allAuthors: "Author အားလုံး",
@@ -186,7 +184,9 @@ function getLikesCount(post: any) {
 }
 
 function getCommentsCount(post: any) {
-  return Array.isArray(post.comments) ? post.comments.length : post.commentsCount || 0;
+  return Array.isArray(post.comments)
+    ? post.comments.length
+    : post.commentsCount || 0;
 }
 
 function csvCell(value: any) {
@@ -270,7 +270,7 @@ function exportHtml(posts: any[], t: typeof text.en) {
 
 function wordDataUrl(posts: any[], t: typeof text.en) {
   return `data:application/msword;charset=utf-8,${encodeURIComponent(
-    exportHtml(posts, t)
+    exportHtml(posts, t),
   )}`;
 }
 
@@ -288,7 +288,9 @@ function pdfEscape(value: any) {
 }
 
 function pdfText(value: any, max = 30) {
-  const clean = String(value ?? "").replace(/[\r\n]+/g, " ").trim();
+  const clean = String(value ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .trim();
   return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
 }
 
@@ -340,7 +342,7 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
 
   const colX = colWidths.reduce<number[]>(
     (acc, width) => [...acc, acc[acc.length - 1] + width],
-    [margin]
+    [margin],
   );
 
   const pageStreams = pages.map((pageRows, pageIndex) => {
@@ -353,7 +355,7 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
       "0 0 0 rg",
       `${margin} 552 Td`,
       `(${pdfEscape(t.title)}) Tj`,
-      "ET"
+      "ET",
     );
 
     commands.push(
@@ -362,13 +364,15 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
       "0 0 0 rg",
       `${margin} 528 Td`,
       `(${pdfEscape(
-        `Total posts: ${posts.length}    Page ${pageIndex + 1} of ${pages.length}`
+        `Total posts: ${posts.length}    Page ${pageIndex + 1} of ${pages.length}`,
       )}) Tj`,
-      "ET"
+      "ET",
     );
 
     commands.push("0.94 0.96 0.99 rg");
-    commands.push(`${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`);
+    commands.push(
+      `${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`,
+    );
 
     commands.push("0 0 0 RG");
     commands.push("0 0 0 rg");
@@ -395,7 +399,7 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
           "0 0 0 rg",
           `${x} ${y} Td`,
           `(${pdfEscape(pdfText(cell, maxChars))}) Tj`,
-          "ET"
+          "ET",
         );
       });
     });
@@ -414,7 +418,7 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
   objects.push(
     `2 0 obj\n<< /Type /Pages /Kids [${pageObjectNumbers
       .map((num) => `${num} 0 R`)
-      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`
+      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`,
   );
 
   pageStreams.forEach((stream, index) => {
@@ -425,7 +429,7 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
       `${pageObj} 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObjectNumber} 0 R >> >> /Contents ${contentObj} 0 R >>
 endobj
-`
+`,
     );
 
     objects.push(
@@ -435,7 +439,7 @@ stream
 ${stream}
 endstream
 endobj
-`
+`,
     );
   });
 
@@ -443,7 +447,7 @@ endobj
     `${fontObjectNumber} 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
-`
+`,
   );
 
   const offsets = [0];
@@ -542,7 +546,7 @@ export default async function AdminPostsPage({
     .lean();
 
   const categories = Array.from(
-    new Set(posts.map((post) => cleanText(post.category || t.general)))
+    new Set(posts.map((post) => cleanText(post.category || t.general))),
   ).sort((a, b) => a.localeCompare(b));
 
   const authors = Array.from(
@@ -556,8 +560,8 @@ export default async function AdminPostsPage({
             id: String(author._id),
             name: author.name || t.unknownAlumni,
           },
-        ])
-    ).values()
+        ]),
+    ).values(),
   ).sort((a, b) => a.name.localeCompare(b.name));
 
   const filteredPosts = posts.filter((post) => {
@@ -578,7 +582,8 @@ export default async function AdminPostsPage({
 
     return (
       (!q || searchable.includes(q)) &&
-      (!selectedCategory || (post.category || t.general) === selectedCategory) &&
+      (!selectedCategory ||
+        (post.category || t.general) === selectedCategory) &&
       (!selectedAuthor || String(author._id) === selectedAuthor) &&
       isDateInRange(post.createdAt, selectedFrom, selectedTo)
     );
@@ -588,15 +593,21 @@ export default async function AdminPostsPage({
   const requestedPage = Number(resolvedSearchParams.page || "1");
   const currentPage = Math.min(
     Math.max(Number.isFinite(requestedPage) ? requestedPage : 1, 1),
-    totalPages
+    totalPages,
   );
   const startIndex = (currentPage - 1) * PAGE_SIZE;
-  const paginatedPosts = filteredPosts.slice(startIndex, startIndex + PAGE_SIZE);
+  const paginatedPosts = filteredPosts.slice(
+    startIndex,
+    startIndex + PAGE_SIZE,
+  );
 
-  const totalLikes = filteredPosts.reduce((sum, post) => sum + getLikesCount(post), 0);
+  const totalLikes = filteredPosts.reduce(
+    (sum, post) => sum + getLikesCount(post),
+    0,
+  );
   const totalComments = filteredPosts.reduce(
     (sum, post) => sum + getCommentsCount(post),
-    0
+    0,
   );
 
   const excelHref = csvDataUrl(filteredPosts, t);
@@ -630,12 +641,7 @@ export default async function AdminPostsPage({
 
         <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
           <div className="mx-auto max-w-7xl space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard title={t.totalPosts} value={posts.length} icon={<Newspaper />} />
-              <StatCard title={t.filteredPosts} value={filteredPosts.length} icon={<Search />} />
-              <StatCard title={t.totalLikes} value={totalLikes} icon={<Heart />} />
-              <StatCard title={t.totalComments} value={totalComments} icon={<MessageCircle />} />
-            </div>
+            
 
             <div className="sticky top-3 z-30 rounded-[30px] border border-slate-200 bg-white/95 p-5 shadow-lg shadow-slate-200/60 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-black/20">
               <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
@@ -695,7 +701,10 @@ export default async function AdminPostsPage({
                 </div>
               </div>
 
-              <form className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]">
+              <form
+                id="posts-filter-form"
+                className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]"
+              >
                 <input type="hidden" name="lang" value={lang} />
 
                 <div className="relative md:col-span-2 xl:col-span-1">
@@ -703,6 +712,7 @@ export default async function AdminPostsPage({
 
                   <input
                     name="q"
+                    data-auto-submit="true"
                     defaultValue={rawQ}
                     placeholder={t.searchPlaceholder}
                     className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
@@ -730,6 +740,7 @@ export default async function AdminPostsPage({
                 <input
                   type="date"
                   name="from"
+                  data-auto-submit="true"
                   defaultValue={selectedFrom}
                   className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
                 />
@@ -737,14 +748,41 @@ export default async function AdminPostsPage({
                 <input
                   type="date"
                   name="to"
+                  data-auto-submit="true"
                   defaultValue={selectedTo}
                   className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
                 />
-
-                <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-indigo-600 dark:bg-white dark:text-slate-950 md:col-span-2 xl:col-span-1">
-                  {t.filter}
-                </button>
               </form>
+
+              <script
+                dangerouslySetInnerHTML={{
+                  __html: `
+                    (() => {
+                      const form = document.getElementById("posts-filter-form");
+                      if (!form) return;
+
+                      let timer;
+                      const submitForm = () => {
+                        const pageInput = form.querySelector('input[name="page"]');
+                        if (pageInput) pageInput.remove();
+                        form.requestSubmit();
+                      };
+
+                      form.querySelectorAll("select, input[type='date']").forEach((field) => {
+                        field.addEventListener("change", submitForm);
+                      });
+
+                      const search = form.querySelector('input[name="q"]');
+                      if (search) {
+                        search.addEventListener("input", () => {
+                          clearTimeout(timer);
+                          timer = setTimeout(submitForm, 650);
+                        });
+                      }
+                    })();
+                  `,
+                }}
+              />
             </div>
 
             <div className="hidden overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
@@ -800,7 +838,7 @@ export default async function AdminPostsPage({
                           </td>
 
                           <td className="px-6 py-4">
-                            <PostActions author={author} post={post} lang={lang} t={t} />
+                            <PostActions post={post} t={t} />
                           </td>
                         </tr>
                       );
@@ -835,11 +873,14 @@ export default async function AdminPostsPage({
                     <div className="mt-4 grid grid-cols-3 gap-3">
                       <MiniInfo label={t.likes} value={likesCount} />
                       <MiniInfo label={t.comments} value={commentsCount} />
-                      <MiniInfo label={t.date} value={formatDate(post.createdAt)} />
+                      <MiniInfo
+                        label={t.date}
+                        value={formatDate(post.createdAt)}
+                      />
                     </div>
 
                     <div className="mt-4">
-                      <PostActions author={author} post={post} lang={lang} t={t} mobile />
+                      <PostActions post={post} t={t} mobile />
                     </div>
                   </article>
                 );
@@ -880,6 +921,7 @@ function SelectBox({
     <select
       name={name}
       defaultValue={defaultValue}
+      data-auto-submit="true"
       className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
     >
       {children}
@@ -950,8 +992,8 @@ function TableHead({
         align === "right"
           ? "text-right"
           : align === "center"
-          ? "text-center"
-          : "text-left"
+            ? "text-center"
+            : "text-left"
       } text-xs font-black uppercase tracking-widest text-slate-400`}
     >
       {children}
@@ -983,38 +1025,19 @@ function AuthorCell({ author, t }: { author: any; t: typeof text.en }) {
 }
 
 function PostActions({
-  author,
   post,
-  lang,
   t,
   mobile,
 }: {
-  author: any;
   post: any;
-  lang: Lang;
   t: typeof text.en;
   mobile?: boolean;
 }) {
-  const authorId = author?._id ? String(author._id) : "";
-
   return (
-    <div className={`flex gap-2 ${mobile ? "grid grid-cols-2" : "justify-end"}`}>
-      {authorId ? (
-        <Link
-          href={`/admin/users/${authorId}?lang=${lang}`}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-700"
-        >
-          <Eye size={14} />
-          {t.view}
-        </Link>
-      ) : (
-        <span className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-2 text-xs font-black text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-          <Eye size={14} />
-          {t.view}
-        </span>
-      )}
-
-      <form action={deletePost}>
+    <div
+      className={`flex gap-2 ${mobile ? "grid grid-cols-1" : "justify-end"}`}
+    >
+      <form action={deletePost} className="w-full">
         <input type="hidden" name="id" value={String(post._id)} />
         <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white hover:bg-red-600">
           <Trash2 size={14} />
@@ -1033,13 +1056,7 @@ function Badge({ children }: { children: React.ReactNode }) {
   );
 }
 
-function MiniInfo({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
+function MiniInfo({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
@@ -1083,7 +1100,8 @@ function Pagination({
     <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
-          {t.showing} {showingStart}-{showingEnd} {t.of} {totalItems} • {t.page} {currentPage}/{totalPages}
+          {t.showing} {showingStart}-{showingEnd} {t.of} {totalItems} • {t.page}{" "}
+          {currentPage}/{totalPages}
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1110,7 +1128,7 @@ function Pagination({
               >
                 {pageNumber}
               </PageLink>
-            )
+            ),
           )}
 
           <PageLink
