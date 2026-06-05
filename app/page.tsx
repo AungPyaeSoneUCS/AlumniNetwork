@@ -23,7 +23,7 @@ const text = {
   en: {
     badge: "Alumni Network",
     line1: "Hinthada Computer",
-    line2: "Alumni ",
+    line2: "Alimni",
     line3: "Network",
     subtitle: "Connecting Alumni • Sharing Knowledge • Inspiring Innovation",
     slogan: "Together Building Myanmar's Digital Future",
@@ -88,7 +88,7 @@ const text = {
   mm: {
     badge: "ကျောင်းသားဟောင်း ကွန်ရက်",
     line1: "Hinthada Computer",
-    line2: "Alumni ",
+    line2: "Alimni",
     line3: "Network",
     subtitle:
       "ကျောင်းသားဟောင်းများချိတ်ဆက်ခြင်း • အသိပညာမျှဝေခြင်း • နည်းပညာတိုးတက်မှုအားပေးခြင်း",
@@ -167,7 +167,7 @@ export default function HomePage() {
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: "url('/imgaes/background/background-3.jpg')",
+            backgroundImage: "url('/imgaes/background/background-4.jpg')",
           }}
         />
 
