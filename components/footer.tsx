@@ -11,6 +11,9 @@ export default function Footer() {
   if (pathname.startsWith("/admin")) {
     return null;
   }
+   if (pathname.startsWith("/messages")) {
+    return null;
+  }
 
   return (
     <footer className="mt-4 px-0 pb-2">
