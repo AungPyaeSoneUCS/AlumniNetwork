@@ -45,6 +45,7 @@ type Post = {
   content: string;
   category: Category;
   image?: string;
+  images?: string[];
   likes?: string[];
   likedByMe?: boolean;
   comments?: Comment[];
@@ -64,19 +65,15 @@ type Post = {
   isOwner?: boolean;
 };
 
-const categories: Category[] = [
-  "General",
-  "Job",
-  "Event",
-  "News",
-];
+const categories: Category[] = ["General", "Job", "Event", "News"];
 
 const text = {
   en: {
     searchPosts: "Search posts...",
     clear: "Clear",
-    hide: "Hide",
     allAuthors: "All Authors",
+    allCategories: "Categories",
+    filters: "Filters",
     showing: "Showing",
     postSingular: "post",
     postPlural: "posts",
@@ -111,12 +108,18 @@ const text = {
     noComments: "No comments yet.",
     viewProfile: "View profile",
     clearSelectedDate: "Clear selected date",
+    calendar: "Calendar",
+    recentPosts: "Recent Posts",
+    recentPostsText: "Top 2 posts within this month",
+    noRecentPosts: "No recent posts this month.",
+    all: "All",
   },
   mm: {
     searchPosts: "Post များ ရှာမည်...",
     clear: "ရှင်းမည်",
-    hide: "ဖျောက်မည်",
     allAuthors: "ရေးသားသူအားလုံး",
+    allCategories: "Category များ",
+    filters: "Filter များ",
     showing: "ပြနေသည်",
     postSingular: "post",
     postPlural: "posts",
@@ -151,6 +154,11 @@ const text = {
     noComments: "Comment မရှိသေးပါ။",
     viewProfile: "Profile ကြည့်မည်",
     clearSelectedDate: "ရွေးထားသောနေ့စွဲ ရှင်းမည်",
+    calendar: "ပြက္ခဒိန်",
+    recentPosts: "လတ်တလော Posts",
+    recentPostsText: "ဒီလအတွင်း top 2 posts",
+    noRecentPosts: "ဒီလအတွင်း post မရှိသေးပါ။",
+    all: "အားလုံး",
   },
 };
 
@@ -188,6 +196,16 @@ function toDateKey(value?: string | Date) {
   return `${year}-${month}-${day}`;
 }
 
+function isWithinCurrentMonth(value?: string) {
+  if (!value) return false;
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+
+  const now = new Date();
+  return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+}
+
 export default function FeedsPage() {
   const { lang } = useI18n();
   const currentLang: Lang = lang === "mm" ? "mm" : "en";
@@ -197,12 +215,12 @@ export default function FeedsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [showFilters, setShowFilters] = useState(false);
   const [search, setSearch] = useState("");
   const [filterCategory, setFilterCategory] = useState("");
   const [filterAuthor, setFilterAuthor] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [activeRecentId, setActiveRecentId] = useState("");
 
   const [composerActive, setComposerActive] = useState(false);
   const [content, setContent] = useState("");
@@ -214,19 +232,9 @@ export default function FeedsPage() {
 
   useEffect(() => {
     function handleSearchToggle() {
-      setShowFilters((value) => {
-        const nextValue = !value;
-
-        if (nextValue) {
-          window.setTimeout(() => {
-            document.getElementById("page-search")?.scrollIntoView({
-              behavior: "smooth",
-              block: "start",
-            });
-          }, 80);
-        }
-
-        return nextValue;
+      document.getElementById("page-search")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
       });
     }
 
@@ -242,12 +250,7 @@ export default function FeedsPage() {
       setLoading(true);
 
       try {
-        const params = new URLSearchParams();
-
-        if (search.trim()) params.set("q", search.trim());
-        if (filterCategory) params.set("category", filterCategory);
-
-        const res = await fetch(`/api/posts?${params.toString()}`, {
+        const res = await fetch("/api/posts", {
           cache: "no-store",
         });
 
@@ -266,9 +269,8 @@ export default function FeedsPage() {
       }
     }
 
-    const timer = window.setTimeout(loadPosts, 300);
-    return () => window.clearTimeout(timer);
-  }, [search, filterCategory]);
+    loadPosts();
+  }, []);
 
   const authors = useMemo(() => {
     const map = new Map<string, string>();
@@ -284,6 +286,24 @@ export default function FeedsPage() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [posts, t.unknownAlumni]);
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<Category | "All", number> = {
+      All: posts.length,
+      General: 0,
+      Job: 0,
+      Event: 0,
+      News: 0,
+    };
+
+    posts.forEach((post) => {
+      if (categories.includes(post.category)) {
+        counts[post.category] += 1;
+      }
+    });
+
+    return counts;
+  }, [posts]);
+
   const postedDateKeys = useMemo(() => {
     return new Set(
       posts
@@ -293,18 +313,39 @@ export default function FeedsPage() {
   }, [posts]);
 
   const filteredPosts = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
+
     return posts.filter((post) => {
-      const matchAuthor = filterAuthor
-        ? post.author?._id === filterAuthor
-        : true;
+      const searchable = [
+        post.content,
+        post.category,
+        post.author?.name,
+        post.author?.email,
+        post.author?.department,
+        post.author?.degree,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
 
-      const matchDate = selectedDate
-        ? toDateKey(post.createdAt) === selectedDate
-        : true;
+      const matchSearch = keyword ? searchable.includes(keyword) : true;
+      const matchCategory = filterCategory ? post.category === filterCategory : true;
+      const matchAuthor = filterAuthor ? post.author?._id === filterAuthor : true;
+      const matchDate = selectedDate ? toDateKey(post.createdAt) === selectedDate : true;
 
-      return matchAuthor && matchDate;
+      return matchSearch && matchCategory && matchAuthor && matchDate;
     });
-  }, [posts, filterAuthor, selectedDate]);
+  }, [posts, search, filterCategory, filterAuthor, selectedDate]);
+
+  const recentPosts = useMemo(() => {
+    return posts
+      .filter((post) => isWithinCurrentMonth(post.createdAt))
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+      )
+      .slice(0, 2);
+  }, [posts]);
 
   async function createPost() {
     if (!content.trim() || saving) return;
@@ -364,6 +405,7 @@ export default function FeedsPage() {
           content: editContent,
           category: editCategory,
           image: editingPost.image || "",
+          images: editingPost.images || [],
         }),
       });
 
@@ -457,175 +499,110 @@ export default function FeedsPage() {
     setFilterAuthor("");
     setSelectedDate("");
     setCalendarMonth(new Date());
+    setActiveRecentId("");
   }
+
+  function jumpToPost(post: Post) {
+    setSearch("");
+    setFilterCategory("");
+    setFilterAuthor("");
+    setSelectedDate("");
+    setActiveRecentId(post._id);
+
+    window.setTimeout(() => {
+      document.getElementById(`post-${post._id}`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 80);
+  }
+
+  const hasActiveFilter = Boolean(search || filterCategory || filterAuthor || selectedDate);
 
   return (
     <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
       <BackgroundDecor />
 
-      <section className="ucsh-container relative z-10 max-w-3xl space-y-5">
-        {showFilters && (
-          <div
-            id="page-search"
-            className="ucsh-card ucsh-animate scroll-mt-28 p-4 sm:p-5"
-          >
-            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-              
-                <input
-  value={search}
-  onChange={(event) => setSearch(event.target.value)}
-  placeholder={t.searchPosts}
-  className="ucsh-input h-12 px-4 text-sm font-bold"
-/>
-              
-
-              <div className="grid grid-cols-2 gap-2 sm:flex">
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black"
-                >
-                  {t.clear}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowFilters(false)}
-                  className="rounded-[var(--ucsh-radius-md)] border border-red-100 bg-red-50 px-5 py-3 text-sm font-black text-red-500 shadow-sm transition hover:-translate-y-0.5 hover:bg-red-100 hover:shadow-md"
-                >
-                  {t.hide}
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_280px]">
-              <div className="space-y-4">
-                
-                  <select
-                    value={filterAuthor}
-                    onChange={(event) => setFilterAuthor(event.target.value)}
-                    className="ucsh-input h-12 appearance-none pl-14 pr-10 text-sm font-bold"
-                  >
-                    <option value="">{t.allAuthors}</option>
-
-                    {authors.map((author) => (
-                      <option key={author.id} value={author.id}>
-                        {author.name}
-                      </option>
-                    ))}
-                  </select>
-               
-
-                <div className="flex flex-wrap gap-2">
-                  <CategoryButton
-                    active={!filterCategory}
-                    label={categoryText[currentLang].All}
-                    onClick={() => setFilterCategory("")}
-                  />
-
-                  {categories.map((item) => (
-                    <CategoryButton
-                      key={item}
-                      active={filterCategory === item}
-                      label={categoryText[currentLang][item]}
-                      onClick={() => setFilterCategory(item)}
-                    />
-                  ))}
-                </div>
-
-                {(filterAuthor || selectedDate || search || filterCategory) && (
-                  <div className="rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-white/65 px-4 py-3 text-xs font-black text-[var(--ucsh-primary-dark)] dark:bg-slate-950/70">
-                    {t.showing} {filteredPosts.length}{" "}
-                    {filteredPosts.length === 1 ? t.postSingular : t.postPlural}
-                    {selectedDate ? ` ${t.on} ${selectedDate}` : ""}
-                  </div>
-                )}
-              </div>
-
-              <PostCalendar
-                month={calendarMonth}
-                selectedDate={selectedDate}
-                postedDateKeys={postedDateKeys}
-                onMonthChange={setCalendarMonth}
-                onSelectDate={setSelectedDate}
-                t={t}
-                currentLang={currentLang}
-              />
-            </div>
-          </div>
-        )}
-
-        <div className="ucsh-card ucsh-animate p-4 sm:p-5">
-          <textarea
-            value={content}
-            onFocus={() => setComposerActive(true)}
-            onChange={(event) => {
-              setContent(event.target.value);
-              setComposerActive(true);
-            }}
-            rows={composerActive || content ? 5 : 1}
-            placeholder={t.shareUpdate}
-            className="ucsh-input resize-none text-sm font-bold leading-7"
-          />
-
-          {(composerActive || content) && (
-            <div className="ucsh-animate mt-4 flex flex-col gap-3 sm:flex-row">
-              <select
-                value={postCategory}
-                onChange={(event) =>
-                  setPostCategory(event.target.value as Category)
-                }
-                className="ucsh-input text-sm font-bold sm:w-48"
-              >
-                {categories.map((item) => (
-                  <option key={item} value={item}>
-                    {categoryText[currentLang][item]}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                onClick={createPost}
-                disabled={!content.trim() || saving}
-                className="ucsh-btn flex-1 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <Send size={18} />
-                {saving ? t.posting : t.post}
-              </button>
-
-              {!content && (
-                <button
-                  type="button"
-                  onClick={() => setComposerActive(false)}
-                  className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black"
-                >
-                  {t.cancel}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {loading ? (
-          <EmptyState text={t.loadingPosts} />
-        ) : filteredPosts.length === 0 ? (
-          <EmptyState text={t.noPosts} subText={t.noPostsText} />
-        ) : (
-          filteredPosts.map((post, index) => (
-            <PostCard
-              key={post._id}
-              post={post}
-              index={index}
-              onEdit={startEdit}
-              onDelete={deletePost}
-              onLike={toggleLike}
-              onCommentsChange={updatePostComments}
+      <section className="ucsh-container relative z-10 max-w-7xl">
+        <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)_310px]">
+          <aside id="page-search" className="scroll-mt-28 lg:sticky lg:top-24 lg:self-start">
+            <FeedFilters
+              search={search}
+              filterAuthor={filterAuthor}
+              filterCategory={filterCategory}
+              authors={authors}
+              categoryCounts={categoryCounts}
+              filteredCount={filteredPosts.length}
+              hasActiveFilter={hasActiveFilter}
+              selectedDate={selectedDate}
+              onSearchChange={setSearch}
+              onAuthorChange={setFilterAuthor}
+              onCategoryChange={setFilterCategory}
+              onClear={clearFilters}
               t={t}
               currentLang={currentLang}
             />
-          ))
-        )}
+          </aside>
+
+          <div className="min-w-0 space-y-5">
+            <PostComposer
+              content={content}
+              postCategory={postCategory}
+              composerActive={composerActive}
+              saving={saving}
+              onContentChange={(value) => {
+                setContent(value);
+                setComposerActive(true);
+              }}
+              onFocus={() => setComposerActive(true)}
+              onCategoryChange={setPostCategory}
+              onCancel={() => setComposerActive(false)}
+              onCreate={createPost}
+              t={t}
+              currentLang={currentLang}
+            />
+
+            {loading ? (
+              <EmptyState text={t.loadingPosts} />
+            ) : filteredPosts.length === 0 ? (
+              <EmptyState text={t.noPosts} subText={t.noPostsText} />
+            ) : (
+              filteredPosts.map((post, index) => (
+                <PostCard
+                  key={post._id}
+                  post={post}
+                  index={index}
+                  active={activeRecentId === post._id}
+                  onEdit={startEdit}
+                  onDelete={deletePost}
+                  onLike={toggleLike}
+                  onCommentsChange={updatePostComments}
+                  t={t}
+                  currentLang={currentLang}
+                />
+              ))
+            )}
+          </div>
+
+          <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+            <PostCalendar
+              month={calendarMonth}
+              selectedDate={selectedDate}
+              postedDateKeys={postedDateKeys}
+              onMonthChange={setCalendarMonth}
+              onSelectDate={setSelectedDate}
+              t={t}
+              currentLang={currentLang}
+            />
+
+            <RecentPosts
+              posts={recentPosts}
+              onOpenPost={jumpToPost}
+              t={t}
+              currentLang={currentLang}
+            />
+          </aside>
+        </div>
       </section>
 
       {editingPost && (
@@ -655,9 +632,7 @@ export default function FeedsPage() {
 
               <select
                 value={editCategory}
-                onChange={(event) =>
-                  setEditCategory(event.target.value as Category)
-                }
+                onChange={(event) => setEditCategory(event.target.value as Category)}
                 className="ucsh-input text-sm font-bold"
               >
                 {categories.map((item) => (
@@ -683,20 +658,231 @@ export default function FeedsPage() {
   );
 }
 
-function InputWithIcon({
-  icon,
-  children,
+function FeedFilters({
+  search,
+  filterAuthor,
+  filterCategory,
+  authors,
+  categoryCounts,
+  filteredCount,
+  hasActiveFilter,
+  selectedDate,
+  onSearchChange,
+  onAuthorChange,
+  onCategoryChange,
+  onClear,
+  t,
+  currentLang,
 }: {
-  icon: React.ReactNode;
-  children: React.ReactNode;
+  search: string;
+  filterAuthor: string;
+  filterCategory: string;
+  authors: Array<{ id: string; name: string }>;
+  categoryCounts: Record<Category | "All", number>;
+  filteredCount: number;
+  hasActiveFilter: boolean;
+  selectedDate: string;
+  onSearchChange: (value: string) => void;
+  onAuthorChange: (value: string) => void;
+  onCategoryChange: (value: string) => void;
+  onClear: () => void;
+  t: (typeof text)[Lang];
+  currentLang: Lang;
 }) {
   return (
-    <div className="relative">
-      <span className="pointer-events-none absolute left-4 top-1/2 z-10 flex h-5 w-5 -translate-y-1/2 items-center justify-center text-[var(--ucsh-primary-dark)]">
-        {icon}
-      </span>
+    <div className="ucsh-card ucsh-animate p-4">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[0.22em] text-[var(--ucsh-muted)]">
+            {t.filters}
+          </p>
+          <h2 className="text-lg font-black text-[var(--ucsh-text)]">
+            {t.showing} {filteredCount}
+          </h2>
+        </div>
 
-      {children}
+        {hasActiveFilter && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-black text-red-500 transition hover:bg-red-100"
+          >
+            {t.clear}
+          </button>
+        )}
+      </div>
+
+      <div className="relative">
+        <Search
+          size={17}
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ucsh-primary-dark)]"
+        />
+        <input
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder={t.searchPosts}
+          className="ucsh-input h-12 pl-11 pr-4 text-sm font-bold"
+        />
+      </div>
+
+      <div className="mt-4">
+        <label className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
+          <UserRound size={14} />
+          {t.allAuthors}
+        </label>
+
+        <select
+          value={filterAuthor}
+          onChange={(event) => onAuthorChange(event.target.value)}
+          className="ucsh-input h-12 text-sm font-bold"
+        >
+          <option value="">{t.allAuthors}</option>
+          {authors.map((author) => (
+            <option key={author.id} value={author.id}>
+              {author.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="mt-5">
+        <p className="mb-3 text-xs font-black uppercase tracking-widest text-[var(--ucsh-muted)]">
+          {t.allCategories}
+        </p>
+
+        <div className="space-y-2">
+          <SideCategoryButton
+            active={!filterCategory}
+            label={categoryText[currentLang].All}
+            count={categoryCounts.All}
+            onClick={() => onCategoryChange("")}
+          />
+
+          {categories.map((category) => (
+            <SideCategoryButton
+              key={category}
+              active={filterCategory === category}
+              label={categoryText[currentLang][category]}
+              count={categoryCounts[category]}
+              onClick={() => onCategoryChange(category)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {selectedDate && (
+        <div className="mt-4 rounded-2xl border border-cyan-100 bg-cyan-50/80 px-4 py-3 text-xs font-black text-[var(--ucsh-primary-dark)] dark:border-cyan-900 dark:bg-cyan-950/30">
+          {t.on} {selectedDate}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SideCategoryButton({
+  active,
+  label,
+  count,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  count: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left text-sm font-black transition ${
+        active
+          ? "bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md"
+          : "bg-white/70 text-slate-700 ring-1 ring-cyan-100 hover:bg-white hover:text-[var(--ucsh-primary-dark)] dark:bg-slate-950/70 dark:text-slate-200 dark:ring-slate-800"
+      }`}
+    >
+      <span>{label}</span>
+      <span
+        className={`rounded-full px-2.5 py-1 text-[11px] ${
+          active ? "bg-white/20 text-white" : "bg-cyan-50 text-[var(--ucsh-primary-dark)]"
+        }`}
+      >
+        {count}
+      </span>
+    </button>
+  );
+}
+
+function PostComposer({
+  content,
+  postCategory,
+  composerActive,
+  saving,
+  onContentChange,
+  onFocus,
+  onCategoryChange,
+  onCancel,
+  onCreate,
+  t,
+  currentLang,
+}: {
+  content: string;
+  postCategory: Category;
+  composerActive: boolean;
+  saving: boolean;
+  onContentChange: (value: string) => void;
+  onFocus: () => void;
+  onCategoryChange: (value: Category) => void;
+  onCancel: () => void;
+  onCreate: () => void;
+  t: (typeof text)[Lang];
+  currentLang: Lang;
+}) {
+  return (
+    <div className="ucsh-card ucsh-animate p-4 sm:p-5">
+      <textarea
+        value={content}
+        onFocus={onFocus}
+        onChange={(event) => onContentChange(event.target.value)}
+        rows={composerActive || content ? 5 : 1}
+        placeholder={t.shareUpdate}
+        className="ucsh-input resize-none text-sm font-bold leading-7"
+      />
+
+      {(composerActive || content) && (
+        <div className="ucsh-animate mt-4 flex flex-col gap-3 sm:flex-row">
+          <select
+            value={postCategory}
+            onChange={(event) => onCategoryChange(event.target.value as Category)}
+            className="ucsh-input text-sm font-bold sm:w-48"
+          >
+            {categories.map((item) => (
+              <option key={item} value={item}>
+                {categoryText[currentLang][item]}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={onCreate}
+            disabled={!content.trim() || saving}
+            className="ucsh-btn flex-1 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Send size={18} />
+            {saving ? t.posting : t.post}
+          </button>
+
+          {!content && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="ucsh-btn-outline rounded-[var(--ucsh-radius-md)] px-5 py-3 text-sm font-black"
+            >
+              {t.cancel}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -736,20 +922,22 @@ function PostCalendar({
   }
 
   return (
-    <div className="rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-white/65 p-4 shadow-sm dark:bg-slate-950/70">
+    <div className="ucsh-card ucsh-animate p-4">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CalendarDays size={18} className="text-[var(--ucsh-primary-dark)]" />
 
-          <h3 className="text-sm font-black text-[var(--ucsh-text)]">
-            {month.toLocaleDateString(
-              currentLang === "mm" ? "my-MM" : "en-US",
-              {
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--ucsh-muted)]">
+              {t.calendar}
+            </p>
+            <h3 className="text-sm font-black text-[var(--ucsh-text)]">
+              {month.toLocaleDateString(currentLang === "mm" ? "my-MM" : "en-US", {
                 month: "long",
                 year: "numeric",
-              },
-            )}
-          </h3>
+              })}
+            </h3>
+          </div>
         </div>
 
         <div className="flex gap-1">
@@ -829,9 +1017,81 @@ function PostCalendar({
   );
 }
 
+function RecentPosts({
+  posts,
+  onOpenPost,
+  t,
+  currentLang,
+}: {
+  posts: Post[];
+  onOpenPost: (post: Post) => void;
+  t: (typeof text)[Lang];
+  currentLang: Lang;
+}) {
+  return (
+    <div className="ucsh-card ucsh-animate p-4">
+      <div className="mb-4">
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--ucsh-muted)]">
+          {t.recentPosts}
+        </p>
+        <h3 className="mt-1 text-sm font-black text-[var(--ucsh-text)]">
+          {t.recentPostsText}
+        </h3>
+      </div>
+
+      {posts.length === 0 ? (
+        <p className="rounded-2xl bg-white/70 p-4 text-sm font-bold text-[var(--ucsh-muted)] dark:bg-slate-950/70">
+          {t.noRecentPosts}
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {posts.map((post) => (
+            <button
+              key={post._id}
+              type="button"
+              onClick={() => onOpenPost(post)}
+              className="w-full rounded-2xl bg-white/75 p-3 text-left shadow-sm ring-1 ring-cyan-100 transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:ring-slate-800"
+            >
+              <div className="flex gap-3">
+                <Image
+                  src={post.author?.image || "/avatar.png"}
+                  alt={post.author?.name || t.alumni}
+                  width={42}
+                  height={42}
+                  className="h-10 w-10 rounded-xl object-cover shadow-sm"
+                />
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-sm font-black text-[var(--ucsh-text)]">
+                      {post.author?.name || t.unknownAlumni}
+                    </p>
+                    <span className="shrink-0 rounded-full bg-cyan-50 px-2 py-0.5 text-[10px] font-black text-[var(--ucsh-primary-dark)]">
+                      {categoryText[currentLang][post.category]}
+                    </span>
+                  </div>
+
+                  <p className="mt-1 line-clamp-2 text-xs font-bold leading-5 text-slate-600 dark:text-slate-300">
+                    {post.content}
+                  </p>
+
+                  <p className="mt-2 text-[11px] font-black text-[var(--ucsh-muted)]">
+                    {formatDate(post.createdAt, currentLang)}
+                  </p>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PostCard({
   post,
   index,
+  active,
   onEdit,
   onDelete,
   onLike,
@@ -841,6 +1101,7 @@ function PostCard({
 }: {
   post: Post;
   index: number;
+  active: boolean;
   onEdit: (post: Post) => void;
   onDelete: (id: string) => void;
   onLike: (id: string) => void;
@@ -854,9 +1115,7 @@ function PostCard({
   const [commentText, setCommentText] = useState("");
   const [commenting, setCommenting] = useState(false);
 
-  const [localComments, setLocalComments] = useState<Comment[]>(
-    post.comments || [],
-  );
+  const [localComments, setLocalComments] = useState<Comment[]>(post.comments || []);
 
   useEffect(() => {
     setLocalComments(post.comments || []);
@@ -865,6 +1124,7 @@ function PostCard({
   const needsReadMore = post.content.length > 420;
   const liked = Boolean(post.likedByMe);
   const commentsCount = localComments.length || post.commentsCount || 0;
+  const postImages = Array.isArray(post.images) && post.images.length > 0 ? post.images : post.image ? [post.image] : [];
 
   async function submitComment() {
     if (!commentText.trim() || commenting) return;
@@ -905,7 +1165,10 @@ function PostCard({
 
   return (
     <article
-      className="ucsh-card ucsh-animate overflow-hidden p-0"
+      id={`post-${post._id}`}
+      className={`ucsh-card ucsh-animate overflow-hidden p-0 scroll-mt-28 transition ${
+        active ? "ring-4 ring-[var(--ucsh-primary)]/35" : ""
+      }`}
       style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
     >
       <div className="h-1.5 bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)]" />
@@ -939,9 +1202,7 @@ function PostCard({
 
             <p className="mt-0.5 line-clamp-1 text-xs font-bold text-[var(--ucsh-muted)]">
               {getAlumniDegree(post.author) || t.alumni}
-              {post.author?.graduatedYear
-                ? ` • ${post.author.graduatedYear}`
-                : ""}
+              {post.author?.graduatedYear ? ` • ${post.author.graduatedYear}` : ""}
             </p>
 
             <p className="mt-0.5 text-xs font-bold text-[var(--ucsh-muted)]">
@@ -1013,15 +1274,27 @@ function PostCard({
           </button>
         )}
 
+        {postImages.length > 0 && (
+          <div className={`mt-4 grid gap-2 ${postImages.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+            {postImages.slice(0, 3).map((image, imageIndex) => (
+              <Image
+                key={`${image}-${imageIndex}`}
+                src={image}
+                alt="Post image"
+                width={900}
+                height={600}
+                className={`w-full rounded-2xl object-cover shadow-sm ${
+                  postImages.length === 1 ? "max-h-[420px]" : "h-52"
+                }`}
+              />
+            ))}
+          </div>
+        )}
+
         <div className="mt-5 grid grid-cols-2 gap-2 border-t border-[var(--ucsh-border)] pt-4">
           <ActionButton
             active={liked}
-            icon={
-              <ThumbsUp
-                size={18}
-                className={liked ? "fill-[#1877F2] text-[#1877F2]" : ""}
-              />
-            }
+            icon={<ThumbsUp size={18} className={liked ? "fill-[#1877F2] text-[#1877F2]" : ""} />}
             label={`${post.likes?.length || 0} ${liked ? t.liked : t.like}`}
             onClick={() => onLike(post._id)}
           />
@@ -1029,9 +1302,7 @@ function PostCard({
           <ActionButton
             active={showComments}
             icon={<MessageCircle size={18} />}
-            label={`${commentsCount} ${
-              commentsCount === 1 ? t.comment : t.comments
-            }`}
+            label={`${commentsCount} ${commentsCount === 1 ? t.comment : t.comments}`}
             onClick={() => setShowComments((value) => !value)}
           />
         </div>
@@ -1098,30 +1369,6 @@ function PostCard({
         )}
       </div>
     </article>
-  );
-}
-
-function CategoryButton({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full px-4 py-2 text-xs font-black transition ${
-        active
-          ? "bg-gradient-to-r from-[var(--ucsh-primary)] to-[var(--ucsh-secondary)] text-white shadow-md"
-          : "bg-white/70 text-[var(--ucsh-primary-dark)] ring-1 ring-cyan-200 hover:bg-white dark:bg-slate-950/70 dark:ring-slate-700"
-      }`}
-    >
-      {label}
-    </button>
   );
 }
 
