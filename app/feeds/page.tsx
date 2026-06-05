@@ -72,7 +72,7 @@ const text = {
   en: {
     searchPosts: "Search posts...",
     clear: "Clear",
-    allAuthors: "All Authors",
+    allAuthors: "All Alumni ",
     allCategories: "Categories",
     filters: "Filters",
     showing: "Showing",
@@ -118,7 +118,7 @@ const text = {
   mm: {
     searchPosts: "Post များ ရှာမည်...",
     clear: "ရှင်းမည်",
-    allAuthors: "ရေးသားသူအားလုံး",
+    allAuthors: " ကျောင်းသားဟောင်းအားလုံး",
     allCategories: "Category များ",
     filters: "Filter များ",
     showing: "ပြနေသည်",
@@ -146,7 +146,7 @@ const text = {
     edit: "ပြင်မည်",
     delete: "ဖျက်မည်",
     showLess: "အနည်းငယ်သာပြမည်",
-    readMore: "ပိုမိုဖတ်မည်",
+    readMore: "ပိုမိုဖတ်ရှုရန်",
     like: "ကြိုက်သည်",
     liked: "ကြိုက်ပြီး",
     comment: "မှတ်ချက်",
@@ -1324,7 +1324,7 @@ function PostCard({
             onClick={() => setExpanded((value) => !value)}
             className="mt-2 text-sm font-black text-[var(--ucsh-primary-dark)] hover:underline"
           >
-            {expanded ? t.showLess : t.readMore}
+            {expanded ? "" : t.readMore}
           </button>
         )}
 
