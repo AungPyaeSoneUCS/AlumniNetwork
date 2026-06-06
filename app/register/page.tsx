@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 
@@ -30,103 +31,120 @@ type NrcItem = {
 };
 
 const OTP_LENGTH = 6;
+const NRC_CACHE_KEY = "ucsh-nrc-json-cache-v1";
 const mmDigits = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉"];
+const nrcRegions = Array.from({ length: 14 }, (_, index) =>
+  String(index + 1),
+);
 
-// Add your full NRC JSON data here
-const INLINE_NRC_DATA =[
-   {
-         "id": "1",
-         "name_en": "AhGaYa",
-         "name_mm": "အဂယ",
-         "nrc_code": "1",
-         "city_mm": "အင်ဂျန်းယန်"
-      },
-      {
-         "id": "2",
-         "name_en": "BaMaNa",
-         "name_mm": "ဗမန",
-         "nrc_code": "1",
-         "city_mm": "ဗန်းမော်"
-      }
+let nrcMemoryCache: NrcItem[] | null = null;
+
+const fallbackNrcData: NrcItem[] = [
+  {
+    id: "14-ဟသတ",
+    name_en: "HaThaTa",
+    name_mm: "ဟသတ",
+    nrc_code: "14",
+    city_mm: "ဟင်္သာတ",
+  },
 ];
 
 const text = {
   en: {
-    title: "Registration",
-    step1: "Checking State",
-    step2: "Account Info",
+    badge: "Alumni Network",
+    title: "Create Alumni Account",
+    subtitle:
+      "Register with the same information approved by the admin and continue to the Alumni Network.",
+    step1: "Approval",
+    step2: "Account",
     step3: "OTP",
     name: "Name",
     fatherName: "Father Name",
     rollNumber: "Roll Number",
     nrc: "NRC",
+    region: "No.",
     township: "Township",
+    nrcType: "Type",
+    nrcNumber: "NRC Number",
     graduatedYear: "Graduated Year",
     email: "Email",
     password: "Password",
     confirmPassword: "Confirm Password",
     check: "Check Approval",
     checking: "Checking...",
-    sendOtp: "Send OTP",
+    sendOtp: "Continue",
     sending: "Sending...",
     verifyOtp: "Verify OTP",
     verifying: "Verifying...",
     back: "Back",
     already: "Already have an account?",
     login: "Login",
-    approvalHelp: "Enter the same data that admin added.",
-    accountHelp: "Email must not already be registered. OTP will be sent after validation.",
-    otpHelp: "Enter the 6-digit OTP sent to your email.",
+    home: "Home",
     approved: "Approved register data found.",
     required: "Please fill all required fields.",
-    invalidEmail: "Invalid email format. Example: example@gmail.com",
+    nameInvalid: "Name must be at least 5 characters.",
+    fatherNameInvalid: 'Father Name must start with "U ". Example: U Mg Mg',
+    invalidEmail: "Invalid email format.",
     weakPassword:
-      "Password needs uppercase, lowercase, number, symbol and 8+ characters.",
+      "Password must include uppercase, lowercase, number, symbol and at least 8 characters.",
     passwordMismatch: "Passwords do not match.",
     passwordMatched: "Passwords match.",
     checkFirst: "Please check approval first.",
     otpInvalid: "OTP must be 6 digits.",
+    nrcPreview: "NRC Preview",
   },
   mm: {
-    title: "မှတ်ပုံတင်ရန်",
-    step1: "ဒေတာစစ်ဆေးရန်",
-    step2: "Account အချက်အလက်",
+    badge: "ကျောင်းသားဟောင်း ကွန်ရက်",
+    title: "Alumni Account ပြုလုပ်ရန်",
+    subtitle:
+      "Admin မှ အတည်ပြုထားသော အချက်အလက်များဖြင့် Alumni Network သို့ ဝင်ရောက်ပါ။",
+    step1: "Approval",
+    step2: "Account",
     step3: "OTP",
     name: "အမည်",
     fatherName: "အဖအမည်",
     rollNumber: "Roll Number",
     nrc: "NRC",
-    township: "Township",
+    region: "အမှတ်",
+    township: "မြို့နယ်",
+    nrcType: "အမျိုးအစား",
+    nrcNumber: "NRC နံပါတ်",
     graduatedYear: "ဘွဲ့ရနှစ်",
     email: "အီးမေးလ်",
     password: "စကားဝှက်",
     confirmPassword: "စကားဝှက် အတည်ပြု",
     check: "Approval စစ်မည်",
     checking: "စစ်ဆေးနေသည်...",
-    sendOtp: "OTP ပို့မည်",
+    sendOtp: "ဆက်သွားမည်",
     sending: "ပို့နေသည်...",
     verifyOtp: "OTP အတည်ပြုမည်",
     verifying: "စစ်ဆေးနေသည်...",
     back: "နောက်သို့",
     already: "Account ရှိပြီးသားလား?",
     login: "Login",
-    approvalHelp: "Admin ထည့်ထားသည့် data နှင့် တူအောင် ဖြည့်ပါ။",
-    accountHelp: "Email စာရင်းသွင်းပြီးသား မဖြစ်ရပါ။ Validation မှန်မှ OTP ပို့ပါမည်။",
-    otpHelp: "Email သို့ ပို့ထားသော OTP ၆ လုံး ထည့်ပါ။",
+    home: "Home",
     approved: "Admin မှ အတည်ပြုထားသော data တွေ့ပါသည်။",
     required: "လိုအပ်သော အချက်အလက်အားလုံး ဖြည့်ပါ။",
-    invalidEmail: "Email format မမှန်ပါ။ example@gmail.com ပုံစံဖြစ်ရမည်။",
+    nameInvalid: "အမည်သည် အနည်းဆုံး စာလုံး ၅ လုံး ရှိရမည်။",
+    fatherNameInvalid:
+      'အဖအမည်သည် "U " ဖြင့် စရမည်။ ဥပမာ - U Mg Mg',
+    invalidEmail: "Email format မမှန်ပါ။",
     weakPassword:
       "Password တွင် အကြီးစာလုံး၊ အသေးစာလုံး၊ နံပါတ်၊ symbol နှင့် 8 လုံးအထက် ပါရမည်။",
     passwordMismatch: "Password မတူပါ။",
     passwordMatched: "Password တူညီပါသည်။",
     checkFirst: "အရင်ဆုံး approval စစ်ပါ။",
     otpInvalid: "OTP သည် ဂဏန်း ၆ လုံး ဖြစ်ရမည်။",
+    nrcPreview: "NRC Preview",
   },
 };
 
 function enToMmDigit(value: string) {
   return value.replace(/[0-9]/g, (digit) => mmDigits[Number(digit)]);
+}
+
+function mmToEnDigit(value: string) {
+  return value.replace(/[၀-၉]/g, (digit) => String(mmDigits.indexOf(digit)));
 }
 
 function normalizeNrcRow(item: any): NrcItem {
@@ -146,27 +164,31 @@ function isEmailValid(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-function passwordRules(password: string) {
-  return [
-    { label: "8+ characters", valid: password.length >= 8 },
-    { label: "Uppercase", valid: /[A-Z]/.test(password) },
-    { label: "Lowercase", valid: /[a-z]/.test(password) },
-    { label: "Number", valid: /\d/.test(password) },
-    { label: "Symbol", valid: /[^A-Za-z0-9]/.test(password) },
-  ];
+function isPasswordStrong(password: string) {
+  return (
+    password.length >= 8 &&
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /\d/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
 }
 
-function isPasswordStrong(password: string) {
-  return passwordRules(password).every((rule) => rule.valid);
+function isNameValid(value: string) {
+  return value.trim().length >= 5;
+}
+
+function isFatherNameValid(value: string) {
+  return value.trimStart().startsWith("U ") && value.trim().length >= 3;
 }
 
 export default function RegisterPage() {
-  const { lang } = useI18n();
-  const currentLang: Lang = lang === "mm" ? "mm" : "en";
-  const t = text[currentLang];
-
   const router = useRouter();
   const { status } = useSession();
+  const { lang } = useI18n();
+
+  const currentLang: Lang = lang === "mm" ? "mm" : "en";
+  const t = text[currentLang];
 
   const [step, setStep] = useState<Step>("approval");
 
@@ -175,7 +197,7 @@ export default function RegisterPage() {
   const [rollNumber, setRollNumber] = useState("");
   const [graduatedYear, setGraduatedYear] = useState("2026");
 
-  const [nrcData, setNrcData] = useState<NrcItem[]>([]);
+  const [nrcData, setNrcData] = useState<NrcItem[]>(fallbackNrcData);
   const [nrcRegion, setNrcRegion] = useState("14");
   const [nrcCode, setNrcCode] = useState("ဟသတ");
   const [nrcType, setNrcType] = useState("(နိုင်)");
@@ -196,182 +218,176 @@ export default function RegisterPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [showMatchSuccess, setShowMatchSuccess] = useState(false);
-
   const [touched, setTouched] = useState({
     name: false,
     fatherName: false,
-    rollNumber: false,
-    nrc: false,
-    graduatedYear: false,
     email: false,
     password: false,
     confirmPassword: false,
-    otp: false,
   });
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
   useEffect(() => {
-    if (status === "authenticated") {
-      router.replace("/login");
-    }
+    if (!message && !error) return;
+
+    const timer = window.setTimeout(() => {
+      setMessage("");
+      setError("");
+    }, 3500);
+
+    return () => window.clearTimeout(timer);
+  }, [message, error]);
+
+  useEffect(() => {
+    if (status === "authenticated") router.replace("/feeds");
   }, [status, router]);
 
-  // Updated to use INLINE_NRC_DATA instead of fetching
   useEffect(() => {
-    try {
-      const rows: NrcItem[] = INLINE_NRC_DATA.map(normalizeNrcRow);
-      const validRows = rows.filter((item) => item.name_mm && item.nrc_code);
-      
-      setNrcData(validRows);
+    async function loadNrcData() {
+      try {
+        if (nrcMemoryCache?.length) {
+          setNrcData(nrcMemoryCache);
+          return;
+        }
 
-      const defaultTownship = validRows.find(
-        (item) => item.nrc_code === "14" && item.name_mm === "ဟသတ",
-      );
+        const cached = window.localStorage.getItem(NRC_CACHE_KEY);
 
-      if (defaultTownship) {
-        setNrcRegion("14");
-        setNrcCode(defaultTownship.name_mm);
+        if (cached) {
+          const cachedRows = JSON.parse(cached) as NrcItem[];
+          if (Array.isArray(cachedRows) && cachedRows.length > 0) {
+            nrcMemoryCache = cachedRows;
+            setNrcData(cachedRows);
+            return;
+          }
+        }
+
+        const res = await fetch("/nrc.json", { cache: "force-cache" });
+        const json = await res.json();
+
+        const rows: NrcItem[] = Array.isArray(json)
+          ? json.map(normalizeNrcRow)
+          : Array.isArray(json?.data)
+            ? json.data.map(normalizeNrcRow)
+            : [];
+
+        const validRows = rows.filter((item) => item.nrc_code && item.name_mm);
+
+        if (validRows.length > 0) {
+          nrcMemoryCache = validRows;
+          window.localStorage.setItem(NRC_CACHE_KEY, JSON.stringify(validRows));
+          setNrcData(validRows);
+        }
+      } catch {
+        setNrcData(fallbackNrcData);
       }
-    } catch {
-      setNrcData([]);
     }
+
+    loadNrcData();
   }, []);
 
   const filteredTownships = useMemo(() => {
-    return nrcData.filter((item) => item.nrc_code === nrcRegion);
+    return nrcData.filter((item) => String(item.nrc_code) === nrcRegion);
   }, [nrcData, nrcRegion]);
+
+  useEffect(() => {
+    if (filteredTownships.length === 0) {
+      setNrcCode("");
+      return;
+    }
+
+    const exists = filteredTownships.some((item) => item.name_mm === nrcCode);
+    if (!exists) setNrcCode(filteredTownships[0].name_mm);
+  }, [filteredTownships, nrcCode]);
 
   const selectedTownship = filteredTownships.find(
     (item) => item.name_mm === nrcCode,
   );
 
-  const nrcValue = useMemo(() => {
+  const nrcValueMm = useMemo(() => {
     if (!nrcRegion || !nrcCode || !nrcType || nrcNumber.length !== 6) return "";
+
     return `${enToMmDigit(nrcRegion)}/${nrcCode}${nrcType}${nrcNumber}`;
   }, [nrcRegion, nrcCode, nrcType, nrcNumber]);
 
-  useEffect(() => {
-    const exists = filteredTownships.some((item) => item.name_mm === nrcCode);
+  const nrcValueEn = useMemo(() => {
+    if (!nrcRegion || !nrcCode || !nrcType || nrcNumber.length !== 6) return "";
 
-    if (!exists && filteredTownships[0]) {
-      setNrcCode(filteredTownships[0].name_mm);
-    }
-  }, [filteredTownships, nrcCode]);
+    return `${nrcRegion}/${nrcCode}${nrcType}${mmToEnDigit(nrcNumber)}`;
+  }, [nrcRegion, nrcCode, nrcType, nrcNumber]);
+
+  const nrcCandidates = useMemo(() => {
+    if (!nrcValueMm) return [];
+
+    return [
+      nrcValueMm,
+      nrcValueEn,
+      `${enToMmDigit(nrcRegion)}/${nrcCode}${nrcType}${mmToEnDigit(nrcNumber)}`,
+      `${nrcRegion}/${nrcCode}${nrcType}${nrcNumber}`,
+    ];
+  }, [nrcValueMm, nrcValueEn, nrcRegion, nrcCode, nrcType, nrcNumber]);
 
   useEffect(() => {
     setApproved(false);
-    setMessage("");
-    setError("");
   }, [
     name,
     fatherName,
     rollNumber,
+    graduatedYear,
     nrcRegion,
     nrcCode,
     nrcType,
     nrcNumber,
-    graduatedYear,
   ]);
 
-  useEffect(() => {
-    if (
-      touched.confirmPassword &&
-      confirmPassword &&
-      password &&
-      password === confirmPassword
-    ) {
-      setShowMatchSuccess(true);
-      const timer = window.setTimeout(() => setShowMatchSuccess(false), 5000);
-      return () => window.clearTimeout(timer);
-    }
-
-    setShowMatchSuccess(false);
-  }, [password, confirmPassword, touched.confirmPassword]);
-
-  const fieldErrors = {
-    name: touched.name && !name.trim() ? t.required : "",
-    fatherName: touched.fatherName && !fatherName.trim() ? t.required : "",
-    rollNumber: touched.rollNumber && !rollNumber.trim() ? t.required : "",
-    nrc: touched.nrc && !nrcValue ? t.required : "",
-    graduatedYear:
-      touched.graduatedYear &&
-      (!graduatedYear.trim() ||
-        Number.isNaN(Number(graduatedYear)) ||
-        Number(graduatedYear) < 1900 ||
-        Number(graduatedYear) > 2100)
-        ? t.required
-        : "",
-    email:
-      touched.email && email.trim() && !isEmailValid(email)
-        ? t.invalidEmail
-        : "",
-    password:
-      touched.password && password && !isPasswordStrong(password)
-        ? t.weakPassword
-        : "",
-    confirmPassword:
-      touched.confirmPassword && confirmPassword && password !== confirmPassword
-        ? t.passwordMismatch
-        : "",
-    otp:
-      touched.otp && otp.join("").length > 0 && otp.join("").length !== OTP_LENGTH
-        ? t.otpInvalid
-        : "",
-  };
-
   const approvalValid =
-    Boolean(name.trim()) &&
-    Boolean(fatherName.trim()) &&
-    Boolean(rollNumber.trim()) &&
-    Boolean(nrcValue) &&
-    Boolean(graduatedYear.trim()) &&
-    !fieldErrors.graduatedYear;
+    isNameValid(name) &&
+    isFatherNameValid(fatherName) &&
+    rollNumber.trim() &&
+    graduatedYear.trim() &&
+    Number(graduatedYear) >= 1900 &&
+    Number(graduatedYear) <= 2100 &&
+    nrcValueMm;
 
   const accountValid =
-    Boolean(email.trim()) &&
+    email.trim() &&
     isEmailValid(email) &&
-    Boolean(password) &&
+    password &&
     isPasswordStrong(password) &&
-    Boolean(confirmPassword) &&
+    confirmPassword &&
     password === confirmPassword;
 
-  function resetMessages() {
+  function resetStatus() {
     setMessage("");
     setError("");
   }
 
-  function markApprovalTouched() {
+  async function checkApproval() {
+    resetStatus();
+
     setTouched((prev) => ({
       ...prev,
       name: true,
       fatherName: true,
-      rollNumber: true,
-      nrc: true,
-      graduatedYear: true,
     }));
-  }
 
-  function markAccountTouched() {
-    setTouched((prev) => ({
-      ...prev,
-      email: true,
-      password: true,
-      confirmPassword: true,
-    }));
-  }
+    if (!isNameValid(name)) {
+      setError(t.nameInvalid);
+      return;
+    }
 
-  async function checkApproval() {
-    resetMessages();
-    markApprovalTouched();
-    setApproved(false);
+    if (!isFatherNameValid(fatherName)) {
+      setError(t.fatherNameInvalid);
+      return;
+    }
 
     if (!approvalValid) {
       setError(t.required);
       return;
     }
 
+    setApproved(false);
     setChecking(true);
 
     try {
@@ -383,8 +399,11 @@ export default function RegisterPage() {
           name: name.trim(),
           fatherName: fatherName.trim(),
           rollNumber: rollNumber.trim(),
-          nrc: nrcValue,
           graduatedYear: Number(graduatedYear),
+          nrc: nrcValueMm,
+          nrcMm: nrcValueMm,
+          nrcEn: nrcValueEn,
+          nrcCandidates,
           lang: currentLang,
         }),
       });
@@ -401,8 +420,8 @@ export default function RegisterPage() {
 
       window.setTimeout(() => {
         setStep("info");
-        resetMessages();
-      }, 600);
+        resetStatus();
+      }, 500);
     } catch {
       setError("Server error.");
     } finally {
@@ -411,12 +430,33 @@ export default function RegisterPage() {
   }
 
   async function sendOtp() {
-    resetMessages();
-    markAccountTouched();
+    resetStatus();
+
+    setTouched((prev) => ({
+      ...prev,
+      email: true,
+      password: true,
+      confirmPassword: true,
+    }));
 
     if (!approved) {
       setStep("approval");
       setError(t.checkFirst);
+      return;
+    }
+
+    if (!isEmailValid(email)) {
+      setError(t.invalidEmail);
+      return;
+    }
+
+    if (!isPasswordStrong(password)) {
+      setError(t.weakPassword);
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError(t.passwordMismatch);
       return;
     }
 
@@ -436,9 +476,12 @@ export default function RegisterPage() {
           name: name.trim(),
           fatherName: fatherName.trim(),
           rollNumber: rollNumber.trim(),
-          nrc: nrcValue,
           graduatedYear: Number(graduatedYear),
-          email: email.trim(),
+          nrc: nrcValueMm,
+          nrcMm: nrcValueMm,
+          nrcEn: nrcValueEn,
+          nrcCandidates,
+          email: email.trim().toLowerCase(),
           password,
           lang: currentLang,
         }),
@@ -456,9 +499,7 @@ export default function RegisterPage() {
       setMessage(data.message || "");
       setStep("otp");
 
-      window.setTimeout(() => {
-        otpRefs.current[0]?.focus();
-      }, 100);
+      window.setTimeout(() => otpRefs.current[0]?.focus(), 100);
     } catch {
       setError("Registration failed.");
     } finally {
@@ -472,7 +513,6 @@ export default function RegisterPage() {
 
     next[index] = digit;
     setOtp(next);
-    setTouched((prev) => ({ ...prev, otp: true }));
 
     if (digit && index < OTP_LENGTH - 1) {
       otpRefs.current[index + 1]?.focus();
@@ -490,8 +530,7 @@ export default function RegisterPage() {
 
   async function verifyOtp(event: React.FormEvent) {
     event.preventDefault();
-    resetMessages();
-    setTouched((prev) => ({ ...prev, otp: true }));
+    resetStatus();
 
     const code = otp.join("");
 
@@ -528,164 +567,197 @@ export default function RegisterPage() {
     }
   }
 
+  const steps = [t.step1, t.step2, t.step3];
+  const activeStepIndex = step === "approval" ? 0 : step === "info" ? 1 : 2;
+
+  const nameError = touched.name && name && !isNameValid(name);
+  const fatherNameError =
+    touched.fatherName && fatherName && !isFatherNameValid(fatherName);
+  const emailError = touched.email && email && !isEmailValid(email);
+  const passwordError = touched.password && password && !isPasswordStrong(password);
+  const confirmError =
+    touched.confirmPassword &&
+    confirmPassword &&
+    password !== confirmPassword;
+
   return (
-    <main className="mm page-wrapper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[var(--ucsh-text)]">
-      <BackgroundDecor />
+    <main className="min-h-[calc(100vh-60px)] px-2 pb-6 pt-6 sm:px-3">
+      <section className="relative mx-auto grid max-w-7xl overflow-hidden rounded-2xl border border-white/20 shadow-md lg:grid-cols-[0.9fr_1.1fr]">
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: "url('/imgaes/background/background-0.jpg')",
+          }}
+        />
 
-      <section className="relative z-10 w-full max-w-md">
-        <div className="ucsh-card ucsh-animate overflow-hidden p-0">
-          <div className="h-1.5 bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)]" />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/86 via-slate-950/58 to-slate-950/28" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(241,205,114,0.24),transparent_34%),radial-gradient(circle_at_82%_20%,rgba(20,184,166,0.28),transparent_36%)]" />
 
-          <div className="relative p-6 sm:p-8">
-            <div className="mb-6 flex items-center justify-between">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 text-sm font-bold text-[var(--ucsh-muted)] hover:text-[var(--ucsh-primary-dark)]"
-              >
-                <ArrowLeft size={16} />
-                {t.login}
-              </Link>
+        <div className="relative z-10 flex min-h-[calc(100vh-112px)] items-center px-5 py-10 sm:px-8 lg:px-12">
+          <div className="max-w-xl">
+            <Link
+              href="/"
+              className="animate-in-1 mb-6 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-black text-white backdrop-blur transition hover:bg-white/20"
+            >
+              <ArrowLeft size={15} />
+              {t.home}
+            </Link>
 
-              <h1 className="text-xl font-black">{t.title}</h1>
-
-              <span className="w-14" />
+            <div className="animate-in-2 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-white shadow-lg backdrop-blur">
+              <Sparkles size={15} className="text-[#f1cd72]" />
+              {t.badge}
             </div>
 
-            <Stepper step={step} t={t} />
+            <h1 className="animate-in-3 mt-5 text-[34px] font-black leading-tight text-white drop-shadow-2xl sm:text-[46px] md:text-[56px]">
+              {t.title}
+            </h1>
+
+            <p className="animate-in-4 mt-4 max-w-lg text-base font-semibold leading-7 text-white/90 drop-shadow-lg sm:text-lg">
+              {t.subtitle}
+            </p>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center px-5 pb-8 sm:px-8 lg:px-10 lg:py-10">
+          <div className="animate-form w-full rounded-[2rem] border border-white/30 bg-white/92 p-5 shadow-2xl backdrop-blur-2xl sm:p-7">
+            <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-2">
+              {steps.map((label, index) => (
+                <div
+                  key={label}
+                  className={`rounded-xl px-3 py-3 text-center text-xs font-black transition ${
+                    activeStepIndex >= index
+                      ? "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md"
+                      : "bg-white/80 text-slate-500"
+                  }`}
+                >
+                  {label}
+                </div>
+              ))}
+            </div>
 
             {(message || error) && (
               <div
-                className={`mt-5 flex items-start gap-2 rounded-xl px-4 py-3 text-sm font-bold ${
+                className={`mb-4 flex animate-alert items-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold ${
                   error
-                    ? "bg-red-50 text-red-700 ring-1 ring-red-100"
-                    : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100"
+                    ? "border-red-200 bg-red-50 text-red-700"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-700"
                 }`}
               >
                 {error ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
-                <span>{error || message}</span>
+                {error || message}
               </div>
             )}
 
             {step === "approval" && (
-              <div className="mt-6 space-y-4">
-                <Help>{t.approvalHelp}</Help>
-
-                <Input
-                  label={t.name}
-                  value={name}
-                  onChange={setName}
-                  onBlur={() => setTouched((p) => ({ ...p, name: true }))}
-                  error={fieldErrors.name}
-                />
-
-                <Input
-                  label={t.fatherName}
-                  value={fatherName}
-                  onChange={setFatherName}
-                  onBlur={() => setTouched((p) => ({ ...p, fatherName: true }))}
-                  error={fieldErrors.fatherName}
-                />
-
-                <Input
-                  label={t.rollNumber}
-                  value={rollNumber}
-                  onChange={setRollNumber}
-                  onBlur={() => setTouched((p) => ({ ...p, rollNumber: true }))}
-                  error={fieldErrors.rollNumber}
-                />
+              <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    label={t.name}
+                    value={name}
+                    onChange={setName}
+                    onBlur={() =>
+                      setTouched((prev) => ({ ...prev, name: true }))
+                    }
+                    error={nameError ? t.nameInvalid : ""}
+                  />
+                  <Input
+                    label={t.fatherName}
+                    value={fatherName}
+                    placeholder="U Mg Mg"
+                    onChange={setFatherName}
+                    onBlur={() =>
+                      setTouched((prev) => ({ ...prev, fatherName: true }))
+                    }
+                    error={fatherNameError ? t.fatherNameInvalid : ""}
+                  />
+                  <Input
+                    label={t.rollNumber}
+                    value={rollNumber}
+                    onChange={setRollNumber}
+                  />
+                  <Input
+                    label={t.graduatedYear}
+                    type="number"
+                    value={graduatedYear}
+                    onChange={setGraduatedYear}
+                  />
+                </div>
 
                 <div>
                   <Label>{t.nrc}</Label>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid gap-3 sm:grid-cols-[0.8fr_1.2fr_0.9fr_1fr]">
                     <Select
+                      label={t.region}
                       value={nrcRegion}
-                      onChange={(value) => {
-                        setNrcRegion(value);
-                        setTouched((p) => ({ ...p, nrc: true }));
-                      }}
+                      onChange={setNrcRegion}
                     >
-                      {Array.from({ length: 14 }, (_, i) => String(i + 1)).map(
-                        (region) => (
-                          <option key={region} value={region}>
-                            {enToMmDigit(region)}
-                          </option>
-                        ),
-                      )}
+                      {nrcRegions.map((region) => (
+                        <option key={region} value={region}>
+                          {enToMmDigit(region)} /
+                        </option>
+                      ))}
                     </Select>
 
                     <Select
+                      label={t.township}
                       value={nrcCode}
-                      onChange={(value) => {
-                        setNrcCode(value);
-                        setTouched((p) => ({ ...p, nrc: true }));
-                      }}
+                      onChange={setNrcCode}
                     >
                       {filteredTownships.length === 0 ? (
                         <option value="">--</option>
                       ) : (
                         filteredTownships.map((item) => (
                           <option key={item.id} value={item.name_mm}>
-                            ({item.name_mm})
+                            {item.name_mm}
                           </option>
                         ))
                       )}
                     </Select>
 
                     <Select
+                      label={t.nrcType}
                       value={nrcType}
-                      onChange={(value) => {
-                        setNrcType(value);
-                        setTouched((p) => ({ ...p, nrc: true }));
-                      }}
+                      onChange={setNrcType}
                     >
                       <option value="(နိုင်)">(နိုင်)</option>
                       <option value="(ဧည့်)">(ဧည့်)</option>
                       <option value="(ပြု)">(ပြု)</option>
                     </Select>
 
-                    <input
-                      type="text"
-                      maxLength={6}
+                    <Input
+                      label={t.nrcNumber}
                       value={nrcNumber}
                       placeholder="၁၂၃၄၅၆"
-                      onBlur={() => setTouched((p) => ({ ...p, nrc: true }))}
-                      onChange={(event) => {
-                        const value = enToMmDigit(event.target.value).replace(
-                          /[^၀-၉]/g,
+                      inputMode="numeric"
+                      onChange={(value) => {
+                        const englishNumber = mmToEnDigit(value).replace(
+                          /\D/g,
                           "",
                         );
-                        setNrcNumber(value.slice(0, 6));
+                        setNrcNumber(enToMmDigit(englishNumber).slice(0, 6));
                       }}
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
                     />
                   </div>
 
-                  {selectedTownship?.city_mm && (
-                    <p className="mt-2 rounded-xl bg-cyan-50 px-3 py-2 text-sm font-black text-cyan-700">
-                      {t.township} - {selectedTownship.city_mm}
+                  {nrcValueMm && (
+                    <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-700">
+                      {t.nrcPreview}: {nrcValueMm}
                     </p>
                   )}
 
-                  <FieldError text={fieldErrors.nrc} />
+                  {selectedTownship?.city_mm && (
+                    <p className="mt-2 rounded-xl bg-[#eaffff] px-3 py-2 text-sm font-black text-[#008B8B]">
+                      {t.township}: {selectedTownship.city_mm}
+                    </p>
+                  )}
                 </div>
-
-                <Input
-                  label={t.graduatedYear}
-                  type="number"
-                  value={graduatedYear}
-                  onChange={setGraduatedYear}
-                  onBlur={() =>
-                    setTouched((p) => ({ ...p, graduatedYear: true }))
-                  }
-                  error={fieldErrors.graduatedYear}
-                />
 
                 <button
                   type="button"
                   disabled={!approvalValid || checking}
                   onClick={checkApproval}
-                  className="ucsh-btn h-13 w-full text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {checking && <Loader2 size={18} className="animate-spin" />}
                   {checking ? t.checking : t.check}
@@ -694,58 +766,57 @@ export default function RegisterPage() {
             )}
 
             {step === "info" && (
-              <div className="mt-6 space-y-4">
-                <Help>{t.accountHelp}</Help>
-
+              <div className="space-y-4">
                 <Input
                   label={t.email}
                   type="email"
                   value={email}
+                  placeholder="example@gmail.com"
                   onChange={setEmail}
-                  onBlur={() => setTouched((p) => ({ ...p, email: true }))}
-                  error={fieldErrors.email}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, email: true }))
+                  }
+                  error={emailError ? t.invalidEmail : ""}
                 />
 
                 <PasswordInput
                   label={t.password}
                   value={password}
                   onChange={setPassword}
+                  onBlur={() =>
+                    setTouched((prev) => ({ ...prev, password: true }))
+                  }
                   show={showPassword}
                   setShow={setShowPassword}
-                  onBlur={() => setTouched((p) => ({ ...p, password: true }))}
-                  error={fieldErrors.password}
+                  error={passwordError ? t.weakPassword : ""}
                 />
-
-                {touched.password && password && !isPasswordStrong(password) && (
-                  <PasswordStrength password={password} />
-                )}
 
                 <PasswordInput
                   label={t.confirmPassword}
                   value={confirmPassword}
                   onChange={setConfirmPassword}
-                  show={showConfirmPassword}
-                  setShow={setShowConfirmPassword}
                   onBlur={() =>
-                    setTouched((p) => ({ ...p, confirmPassword: true }))
+                    setTouched((prev) => ({ ...prev, confirmPassword: true }))
                   }
-                  error={fieldErrors.confirmPassword}
+                  show={showConfirm}
+                  setShow={setShowConfirm}
+                  error={confirmError ? t.passwordMismatch : ""}
                 />
 
-                {showMatchSuccess && (
-                  <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-700">
+                {confirmPassword && !confirmError && (
+                  <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700">
                     {t.passwordMatched}
                   </p>
                 )}
 
-                <div className="flex justify-between gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => {
-                      resetMessages();
+                      resetStatus();
                       setStep("approval");
                     }}
-                    className="rounded-xl border border-slate-300 px-6 py-3 text-sm font-black text-slate-600 hover:bg-slate-50"
+                    className="h-11 rounded-xl border border-emerald-200 bg-white px-5 text-sm font-black text-emerald-700 transition hover:bg-emerald-50"
                   >
                     {t.back}
                   </button>
@@ -754,9 +825,11 @@ export default function RegisterPage() {
                     type="button"
                     disabled={!accountValid || sendingOtp}
                     onClick={sendOtp}
-                    className="ucsh-btn px-8 py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {sendingOtp && <Loader2 size={18} className="animate-spin" />}
+                    {sendingOtp && (
+                      <Loader2 size={18} className="animate-spin" />
+                    )}
                     {sendingOtp ? t.sending : t.sendOtp}
                   </button>
                 </div>
@@ -764,14 +837,12 @@ export default function RegisterPage() {
             )}
 
             {step === "otp" && (
-              <form onSubmit={verifyOtp} className="mt-6 space-y-5">
-                <Help>{t.otpHelp}</Help>
-
-                <p className="rounded-xl bg-slate-50 px-4 py-3 text-center text-sm font-black text-slate-700">
+              <form onSubmit={verifyOtp} className="space-y-5">
+                <p className="rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-black text-emerald-700">
                   {email}
                 </p>
 
-                <div className="flex justify-center gap-2">
+                <div className="grid grid-cols-6 gap-2">
                   {otp.map((digit, index) => (
                     <input
                       key={index}
@@ -783,21 +854,19 @@ export default function RegisterPage() {
                       maxLength={1}
                       onChange={(event) => changeOtp(event.target.value, index)}
                       onKeyDown={(event) => handleOtpKeyDown(event, index)}
-                      className="h-12 w-11 rounded-xl border border-slate-300 text-center text-lg font-black outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200"
+                      className="h-12 rounded-xl border border-slate-200 bg-white text-center text-lg font-black outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
                     />
                   ))}
                 </div>
 
-                <FieldError text={fieldErrors.otp} />
-
-                <div className="flex justify-between gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => {
-                      resetMessages();
+                      resetStatus();
                       setStep("info");
                     }}
-                    className="rounded-xl border border-slate-300 px-6 py-3 text-sm font-black text-slate-600 hover:bg-slate-50"
+                    className="h-11 rounded-xl border border-emerald-200 bg-white px-5 text-sm font-black text-emerald-700 transition hover:bg-emerald-50"
                   >
                     {t.back}
                   </button>
@@ -805,7 +874,7 @@ export default function RegisterPage() {
                   <button
                     type="submit"
                     disabled={otp.join("").length !== OTP_LENGTH || verifyingOtp}
-                    className="ucsh-btn px-8 py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {verifyingOtp && (
                       <Loader2 size={18} className="animate-spin" />
@@ -816,86 +885,57 @@ export default function RegisterPage() {
               </form>
             )}
 
-            <p className="mt-8 text-center text-sm font-bold text-[var(--ucsh-muted)]">
+            <p className="mt-5 text-center text-sm font-bold text-slate-600">
               {t.already}{" "}
-              <Link
-                href="/login"
-                className="font-black text-[var(--ucsh-primary-dark)] hover:underline"
-              >
+              <Link href="/login" className="font-black text-emerald-700">
                 {t.login}
               </Link>
             </p>
           </div>
         </div>
       </section>
+
+      <style>{`
+        @keyframes arrive {
+          from {
+            opacity: 0;
+            transform: translateY(22px);
+            filter: blur(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+            filter: blur(0);
+          }
+        }
+
+        .animate-in-1,
+        .animate-in-2,
+        .animate-in-3,
+        .animate-in-4,
+        .animate-form,
+        .animate-alert {
+          opacity: 0;
+          animation: arrive 0.65s ease-out both;
+        }
+
+        .animate-in-1 { animation-delay: 0.04s; }
+        .animate-in-2 { animation-delay: 0.12s; }
+        .animate-in-3 { animation-delay: 0.22s; }
+        .animate-in-4 { animation-delay: 0.34s; }
+        .animate-form { animation-delay: 0.28s; }
+        .animate-alert { animation-delay: 0s; }
+      `}</style>
     </main>
-  );
-}
-
-function Stepper({ step, t }: { step: Step; t: (typeof text)["en"] }) {
-  const steps = [
-    { id: "approval", number: 1, label: t.step1 },
-    { id: "info", number: 2, label: t.step2 },
-    { id: "otp", number: 3, label: t.step3 },
-  ] as const;
-
-  const currentIndex = steps.findIndex((item) => item.id === step);
-
-  return (
-    <div className="mx-auto max-w-md">
-      <div className="relative flex items-start justify-between">
-        <div className="absolute left-10 right-10 top-5 h-0.5 bg-slate-300" />
-
-        {steps.map((item, index) => {
-          const active = index <= currentIndex;
-
-          return (
-            <div
-              key={item.id}
-              className="relative z-10 flex w-28 flex-col items-center"
-            >
-              <div
-                className={`flex h-10 w-10 items-center justify-center rounded-full border-2 bg-white text-sm font-black ${
-                  active
-                    ? "border-slate-700 text-slate-900"
-                    : "border-slate-300 text-slate-300"
-                }`}
-              >
-                {item.number}
-              </div>
-
-              <p
-                className={`mt-2 text-center text-xs font-bold ${
-                  active ? "text-slate-700" : "text-slate-400"
-                }`}
-              >
-                {item.label}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function Help({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm font-bold text-sky-700">
-      {children}
-    </p>
   );
 }
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-1 block text-sm font-bold text-slate-700">{children}</p>
+    <span className="mb-1 block text-xs font-black text-slate-700">
+      {children}
+    </span>
   );
-}
-
-function FieldError({ text }: { text?: string }) {
-  if (!text) return null;
-  return <p className="mt-1 text-xs font-bold text-red-600">{text}</p>;
 }
 
 function Input({
@@ -903,50 +943,67 @@ function Input({
   value,
   onChange,
   onBlur,
-  error,
   type = "text",
+  placeholder,
+  inputMode,
+  error,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
-  error?: string;
   type?: string;
+  placeholder?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  error?: string;
 }) {
   return (
     <label className="block">
       <Label>{label}</Label>
-
       <input
         type={type}
         value={value}
+        placeholder={placeholder}
+        inputMode={inputMode}
         onBlur={onBlur}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+        className={`h-11 w-full rounded-xl border bg-white px-3 text-sm font-bold outline-none transition placeholder:text-slate-300 focus:ring-4 ${
+          error
+            ? "border-red-300 focus:border-red-500 focus:ring-red-500/15"
+            : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/15"
+        }`}
       />
-
-      <FieldError text={error} />
+      {error && (
+        <p className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600">
+          {error}
+        </p>
+      )}
     </label>
   );
 }
 
 function Select({
+  label,
   value,
   onChange,
   children,
 }: {
+  label: string;
   value: string;
   onChange: (value: string) => void;
   children: React.ReactNode;
 }) {
   return (
-    <select
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-    >
-      {children}
-    </select>
+    <label className="block">
+      <Label>{label}</Label>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+      >
+        {children}
+      </select>
+    </label>
   );
 }
 
@@ -954,17 +1011,17 @@ function PasswordInput({
   label,
   value,
   onChange,
+  onBlur,
   show,
   setShow,
-  onBlur,
   error,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   show: boolean;
   setShow: (value: boolean) => void;
-  onBlur?: () => void;
   error?: string;
 }) {
   return (
@@ -977,48 +1034,27 @@ function PasswordInput({
           value={value}
           onBlur={onBlur}
           onChange={(event) => onChange(event.target.value)}
-          className="w-full rounded-xl border border-slate-300 px-3 py-2 pr-10 text-sm font-semibold text-slate-800 outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+          className={`h-11 w-full rounded-xl border bg-white px-3 pr-11 text-sm font-bold outline-none transition focus:ring-4 ${
+            error
+              ? "border-red-300 focus:border-red-500 focus:ring-red-500/15"
+              : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/15"
+          }`}
         />
 
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
         >
-          {show ? <EyeOff size={18} /> : <Eye size={18} />}
+          {show ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </div>
 
-      <FieldError text={error} />
-    </label>
-  );
-}
-
-function PasswordStrength({ password }: { password: string }) {
-  const rules = passwordRules(password);
-
-  return (
-    <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-50 p-3">
-      {rules.map((rule) => (
-        <p
-          key={rule.label}
-          className={`text-xs font-bold ${
-            rule.valid ? "text-emerald-600" : "text-red-500"
-          }`}
-        >
-          {rule.valid ? "✓" : "•"} {rule.label}
+      {error && (
+        <p className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600">
+          {error}
         </p>
-      ))}
-    </div>
-  );
-}
-
-function BackgroundDecor() {
-  return (
-    <>
-      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-    </>
+      )}
+    </label>
   );
 }
