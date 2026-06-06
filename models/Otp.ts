@@ -8,43 +8,50 @@ const OtpSchema = new Schema(
       type: String,
       required: true,
       lowercase: true,
-      index: true,
       trim: true,
+      index: true,
     },
 
+    // Register only
     name: {
       type: String,
-      required: true,
       trim: true,
+      default: "",
     },
 
     fatherName: {
       type: String,
       trim: true,
+      default: "",
     },
 
     rollNumber: {
       type: String,
       trim: true,
+      default: "",
     },
 
     nrc: {
       type: String,
       trim: true,
+      default: "",
     },
 
     graduatedYear: {
       type: Number,
+      default: null,
     },
 
+    // Register only
     password: {
       type: String,
-      required: true,
+      default: "",
     },
 
     otp: {
       type: String,
       required: true,
+      trim: true,
     },
 
     purpose: {

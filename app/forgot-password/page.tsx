@@ -5,7 +5,15 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Home,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
@@ -13,15 +21,15 @@ import { useI18n } from "@/components/providers";
 
 const OTP_LENGTH = 6;
 
+type Step = "email" | "otp" | "password" | "success";
+
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const { status } = useSession();
   const { lang } = useI18n();
 
   const [checkingSession, setCheckingSession] = useState(true);
-  const [step, setStep] = useState<"email" | "otp" | "password" | "success">(
-    "email",
-  );
+  const [step, setStep] = useState<Step>("email");
 
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(""));
@@ -71,6 +79,16 @@ export default function ForgotPasswordPage() {
     confirmPassword.length > 0 &&
     !loading;
 
+  const steps = [
+    currentLang === "mm" ? "Email" : "Email",
+    currentLang === "mm" ? "OTP" : "OTP",
+    currentLang === "mm" ? "Password" : "Password",
+    currentLang === "mm" ? "Success" : "Success",
+  ];
+
+  const activeStepIndex =
+    step === "email" ? 0 : step === "otp" ? 1 : step === "password" ? 2 : 3;
+
   useEffect(() => {
     if (status === "loading") return;
 
@@ -82,6 +100,16 @@ export default function ForgotPasswordPage() {
 
     setCheckingSession(false);
   }, [status, router]);
+
+  useEffect(() => {
+    if (!message) return;
+
+    const timer = window.setTimeout(() => {
+      setMessage("");
+    }, 3500);
+
+    return () => window.clearTimeout(timer);
+  }, [message]);
 
   useEffect(() => {
     if (
@@ -140,8 +168,6 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setMessage("");
 
-    const emailValue = email.trim().toLowerCase();
-
     try {
       const res = await fetch("/api/forgot-password/send-otp", {
         method: "POST",
@@ -149,8 +175,7 @@ export default function ForgotPasswordPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email: emailValue,
-          lang: currentLang,
+          email: email.trim().toLowerCase(),
         }),
       });
 
@@ -161,14 +186,14 @@ export default function ForgotPasswordPage() {
         return;
       }
 
-      setEmail(emailValue);
+      setEmail(email.trim().toLowerCase());
       setStep("otp");
+
+      setTimeout(() => refs.current[0]?.focus(), 100);
     } catch (error) {
       console.error("Send OTP failed:", error);
       setMessage(
-        currentLang === "mm"
-          ? "OTP ပို့ခြင်း မအောင်မြင်ပါ။"
-          : "Failed to send OTP.",
+        currentLang === "mm" ? "OTP ပို့ရန် မအောင်မြင်ပါ။" : "Failed to send OTP.",
       );
     } finally {
       setLoading(false);
@@ -264,31 +289,98 @@ export default function ForgotPasswordPage() {
 
   if (status === "loading" || checkingSession) {
     return (
-      <main className="mm page-wrapper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[var(--ucsh-text)]">
-        <BackgroundDecor />
+      <main className="min-h-[calc(100vh-60px)] px-2 pb-6 pt-6 sm:px-3">
+        <section className="relative mx-auto flex min-h-[calc(100vh-112px)] max-w-7xl items-center justify-center overflow-hidden rounded-2xl border border-white/20 shadow-md">
+          <BackgroundPhoto />
 
-        <div className="relative z-10 flex items-center gap-3 rounded-[var(--ucsh-radius-lg)] border border-[var(--ucsh-border)] bg-[var(--ucsh-card)] px-6 py-5 text-sm font-black shadow-xl">
-          <Loader2 className="h-5 w-5 animate-spin text-[var(--ucsh-primary-dark)]" />
-          {currentLang === "mm" ? "စစ်ဆေးနေသည်..." : "Checking session..."}
-        </div>
+          <div className="relative z-10 flex items-center gap-3 rounded-2xl border border-white/25 bg-white/90 px-6 py-5 text-sm font-black text-[#008B8B] shadow-2xl backdrop-blur-2xl">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            {currentLang === "mm" ? "စစ်ဆေးနေသည်..." : "Checking session..."}
+          </div>
+        </section>
       </main>
     );
   }
 
   return (
-    <main className="mm page-wrapper relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-[var(--ucsh-text)]">
-      <BackgroundDecor />
+    <main className="min-h-[calc(100vh-60px)] px-2 pb-6 pt-6 sm:px-3">
+      <section className="relative mx-auto grid max-w-7xl overflow-hidden rounded-2xl border border-white/20 shadow-md lg:grid-cols-[0.9fr_1.1fr]">
+        <BackgroundPhoto />
 
-      <section className="relative z-10 w-full max-w-md">
-        <div className="ucsh-card ucsh-animate overflow-hidden p-0">
-          <div className="h-1.5 bg-gradient-to-r from-[var(--ucsh-primary)] via-[var(--ucsh-secondary)] to-[var(--ucsh-accent)]" />
+        <div className="relative z-10 flex min-h-[calc(100vh-112px)] items-center px-5 py-10 sm:px-8 lg:px-12">
+          <div className="max-w-xl">
+            <div className="animate-in-1 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-white shadow-lg backdrop-blur">
+              <Sparkles size={15} className="text-[#f1cd72]" />
+              {currentLang === "mm"
+                ? "ကျောင်းသားဟောင်း ကွန်ရက်"
+                : "Alumni Network"}
+            </div>
 
-          <div className="relative p-6 sm:p-8">
-            <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-[var(--ucsh-primary)]/20 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 -left-24 h-56 w-56 rounded-full bg-white/60 blur-3xl" />
+            <h1 className="mt-5 space-y-1 text-[34px] font-black leading-[1.05] tracking-tight sm:text-[48px] md:text-[58px]">
+              <span className="animate-in-2 block text-[#f1cd72] hero-title-gold">
+                Forgot
+              </span>
+              <span className="animate-in-3 block text-white hero-title-white">
+                Password
+              </span>
+            </h1>
+
+            <h2 className="animate-in-4 mt-4 text-xl font-black text-white hero-subtitle sm:text-2xl">
+              {currentLang === "mm"
+                ? "စကားဝှက် ပြန်သတ်မှတ်ရန်"
+                : "Reset Alumni Account"}
+            </h2>
+
+            <p className="animate-in-5 mt-4 max-w-lg text-base font-semibold leading-7 text-white/90 drop-shadow-lg sm:text-lg">
+              {currentLang === "mm"
+                ? "သင့် Email သို့ OTP ပို့ပြီး စကားဝှက်အသစ် ပြန်သတ်မှတ်နိုင်ပါသည်။"
+                : "Reset your Alumni Network password securely using OTP verification."}
+            </p>
+
+            <div className="animate-in-6 mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 text-sm font-black text-white shadow-lg backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white/20"
+              >
+                <Home size={17} />
+                Home
+              </Link>
+
+              <Link
+                href="/login"
+                className="group inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#f1cd72] px-6 text-sm font-black text-slate-950 shadow-lg transition duration-300 hover:-translate-y-1 hover:bg-yellow-200 hover:shadow-xl"
+              >
+                {currentLang === "mm" ? "ဝင်မည်" : "Login"}
+                <ArrowRight
+                  size={17}
+                  className="transition group-hover:translate-x-1"
+                />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center px-5 pb-8 sm:px-8 lg:px-10 lg:py-10">
+          <div className="animate-form w-full rounded-[2rem] border border-white/30 bg-white/92 p-5 shadow-2xl backdrop-blur-2xl sm:p-7">
+            <div className="mb-6 grid grid-cols-4 gap-2 rounded-2xl border border-[#25C9C8]/20 bg-[#eaffff]/80 p-2">
+              {steps.map((label, index) => (
+                <div
+                  key={label}
+                  className={`rounded-xl px-2 py-3 text-center text-[11px] font-black transition sm:text-xs ${
+                    activeStepIndex >= index
+                      ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
+                      : "bg-white/80 text-slate-500"
+                  }`}
+                >
+                  {label}
+                </div>
+              ))}
+            </div>
+
+            {message && <ErrorBox message={message} />}
 
             {step === "email" && (
-              <form onSubmit={sendOtp} className="relative space-y-5">
+              <form onSubmit={sendOtp} className="space-y-4">
                 <MinimalText>
                   {currentLang === "mm"
                     ? "သင့် Email ထည့်ပြီး OTP ရယူပါ။"
@@ -314,9 +406,8 @@ export default function ForgotPasswordPage() {
                   error={showEmailError ? emailError : ""}
                 />
 
-                {message && <ErrorBox message={message} />}
-
-                <PrimaryButton disabled={!canSendOtp}>
+                <PrimaryButton disabled={!canSendOtp || loading}>
+                  {loading && <Loader2 size={18} className="animate-spin" />}
                   {loading
                     ? currentLang === "mm"
                       ? "ပို့နေသည်..."
@@ -329,89 +420,100 @@ export default function ForgotPasswordPage() {
             )}
 
             {step === "otp" && (
-              <form onSubmit={verifyOtp} className="relative space-y-5">
+              <form onSubmit={verifyOtp} className="space-y-5">
                 <MinimalText>
                   {currentLang === "mm"
-                    ? "Email သို့ ပို့ထားသော OTP ၆ လုံး ထည့်ပါ။"
+                    ? "သင့် Email သို့ ပို့ထားသော OTP ၆ လုံးကို ထည့်ပါ။"
                     : "Enter the 6-digit OTP sent to your email."}
                 </MinimalText>
 
-                <InfoBox>{email}</InfoBox>
+                <p className="rounded-xl bg-[#eaffff] px-4 py-3 text-center text-sm font-black text-[#008B8B]">
+                  {email}
+                </p>
 
-                <OtpBoxes
-                  otp={otp}
-                  refs={refs}
-                  onChange={changeOtp}
-                  onKeyDown={handleOtpKeyDown}
-                />
+                <div className="grid grid-cols-6 gap-2">
+                  {otp.map((digit, index) => (
+                    <input
+                      key={index}
+                      ref={(el) => {
+                        refs.current[index] = el;
+                      }}
+                      value={digit}
+                      inputMode="numeric"
+                      maxLength={1}
+                      onChange={(event) => changeOtp(event.target.value, index)}
+                      onKeyDown={(event) => handleOtpKeyDown(event, index)}
+                      className="h-12 rounded-xl border border-slate-200 bg-white text-center text-lg font-black outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/15"
+                    />
+                  ))}
+                </div>
 
-                {message && <ErrorBox message={message} />}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMessage("");
+                      setStep("email");
+                    }}
+                    className="h-11 rounded-xl border border-[#25C9C8]/30 bg-white px-5 text-sm font-black text-[#008B8B] transition hover:bg-[#eaffff]"
+                  >
+                    {currentLang === "mm" ? "နောက်သို့" : "Back"}
+                  </button>
 
-                <PrimaryButton disabled={otpCode.length !== OTP_LENGTH}>
-                  {currentLang === "mm" ? "ဆက်မည်" : "Continue"}
-                </PrimaryButton>
-
-                <BackButton
-                  onClick={() => {
-                    setStep("email");
-                    setMessage("");
-                    setOtp(Array(OTP_LENGTH).fill(""));
-                  }}
-                >
-                  {currentLang === "mm" ? "Email ပြန်ပြင်မည်" : "Change email"}
-                </BackButton>
+                  <PrimaryButton disabled={otpCode.length !== OTP_LENGTH}>
+                    {currentLang === "mm" ? "OTP စစ်မည်" : "Verify OTP"}
+                  </PrimaryButton>
+                </div>
               </form>
             )}
 
             {step === "password" && (
-              <form onSubmit={resetPassword} className="relative space-y-5">
+              <form onSubmit={resetPassword} className="space-y-4">
                 <MinimalText>
                   {currentLang === "mm"
-                    ? "စကားဝှက်အသစ်ကို သတ်မှတ်ပါ။"
-                    : "Set your new password."}
+                    ? "စကားဝှက်အသစ် ထည့်ပါ။"
+                    : "Enter your new password."}
                 </MinimalText>
 
-                <div className="space-y-2">
-                  <PasswordInput
-                    name="password"
-                    label={currentLang === "mm" ? "စကားဝှက်အသစ်" : "New password"}
-                    placeholder={
-                      currentLang === "mm"
-                        ? "အနည်းဆုံး ၈ လုံး"
-                        : "At least 8 characters"
-                    }
-                    value={newPassword}
-                    onFocus={() =>
-                      setFocused((prev) => ({
-                        ...prev,
-                        password: true,
-                      }))
-                    }
-                    onChange={(value) => {
-                      setNewPassword(value);
-                      setMessage("");
-                    }}
-                    show={showPassword}
-                    setShow={setShowPassword}
-                    error={showPasswordError ? passwordError : ""}
-                  />
+                <PasswordInput
+                  name="newPassword"
+                  label={currentLang === "mm" ? "စကားဝှက်အသစ်" : "New Password"}
+                  placeholder={
+                    currentLang === "mm"
+                      ? "စကားဝှက်အသစ် ထည့်ပါ"
+                      : "Enter new password"
+                  }
+                  value={newPassword}
+                  onFocus={() =>
+                    setFocused((prev) => ({
+                      ...prev,
+                      password: true,
+                    }))
+                  }
+                  onChange={(value) => {
+                    setNewPassword(value);
+                    setMessage("");
+                  }}
+                  show={showPassword}
+                  setShow={setShowPassword}
+                  error={showPasswordError ? passwordError : ""}
+                />
 
-                  {showPasswordHelp && (
-                    <PasswordStrength strength={strength} lang={currentLang} />
-                  )}
-                </div>
+                {showPasswordHelp && (
+                  <PasswordStrength strength={strength} lang={currentLang} />
+                )}
 
                 <PasswordInput
                   name="confirmPassword"
                   label={
                     currentLang === "mm"
-                      ? "စကားဝှက် အတည်ပြုရန်"
-                      : "Confirm password"
+                      ? "စကားဝှက် အတည်ပြု"
+                      : "Confirm Password"
                   }
                   placeholder={
                     currentLang === "mm"
-                      ? "စကားဝှက် ထပ်ထည့်ပါ"
-                      : "Enter password again"
+                      ? "စကားဝှက် ပြန်ထည့်ပါ"
+                      : "Confirm password"
                   }
                   value={confirmPassword}
                   onFocus={() =>
@@ -430,42 +532,52 @@ export default function ForgotPasswordPage() {
                 />
 
                 {showMatchSuccess && (
-                  <SuccessBox
-                    message={
-                      currentLang === "mm"
-                        ? "စကားဝှက် တူညီပါသည်။"
-                        : "Passwords match."
-                    }
-                  />
+                  <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-700">
+                    {currentLang === "mm"
+                      ? "စကားဝှက် တူညီပါသည်။"
+                      : "Passwords match."}
+                  </p>
                 )}
 
-                {message && <ErrorBox message={message} />}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMessage("");
+                      setStep("otp");
+                    }}
+                    className="h-11 rounded-xl border border-[#25C9C8]/30 bg-white px-5 text-sm font-black text-[#008B8B] transition hover:bg-[#eaffff]"
+                  >
+                    {currentLang === "mm" ? "နောက်သို့" : "Back"}
+                  </button>
 
-                <PrimaryButton disabled={!canReset}>
-                  {loading
-                    ? currentLang === "mm"
-                      ? "ဝင်ရောက်နေသည်..."
-                      : "Logging in..."
-                    : currentLang === "mm"
-                      ? "စကားဝှက် ပြန်သတ်မှတ်မည်"
-                      : "Reset Password"}
-                </PrimaryButton>
+                  <PrimaryButton disabled={!canReset || loading}>
+                    {loading && <Loader2 size={18} className="animate-spin" />}
+                    {loading
+                      ? currentLang === "mm"
+                        ? "ပြောင်းနေသည်..."
+                        : "Resetting..."
+                      : currentLang === "mm"
+                        ? "စကားဝှက် ပြန်သတ်မှတ်မည်"
+                        : "Reset Password"}
+                  </PrimaryButton>
+                </div>
               </form>
             )}
 
             {step === "success" && (
-              <div className="relative text-center">
+              <div className="text-center">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-100 text-emerald-600 shadow-lg">
                   <CheckCircle2 size={34} />
                 </div>
 
-                <h1 className="mt-5 text-3xl font-black tracking-tight text-[var(--ucsh-text)]">
+                <h1 className="mt-5 text-3xl font-black tracking-tight text-slate-950">
                   {currentLang === "mm"
                     ? "စကားဝှက် ပြောင်းပြီးပါပြီ"
                     : "Password Reset"}
                 </h1>
 
-                <p className="mt-3 text-sm font-bold leading-relaxed text-[var(--ucsh-muted)]">
+                <p className="mt-3 text-sm font-bold leading-relaxed text-slate-500">
                   {currentLang === "mm"
                     ? "Auto login မအောင်မြင်ပါ။ ပြန်ဝင်ရောက်ပါ။"
                     : "Auto login failed. Please login again."}
@@ -473,7 +585,7 @@ export default function ForgotPasswordPage() {
 
                 <Link
                   href="/login"
-                  className="ucsh-btn mt-6 h-14 w-full text-sm font-black"
+                  className="mt-6 flex h-11 w-full items-center justify-center rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
                 >
                   {currentLang === "mm" ? "ဝင်မည်" : "Login"}
                 </Link>
@@ -483,16 +595,211 @@ export default function ForgotPasswordPage() {
             {step !== "success" && (
               <Link
                 href="/login"
-                className="relative mt-8 flex items-center justify-center gap-2 text-sm font-black text-[var(--ucsh-primary-dark)] transition hover:text-[var(--ucsh-primary)] hover:underline"
+                className="mt-6 flex items-center justify-center gap-2 text-sm font-black text-[#008B8B] transition hover:text-[#00BFC4] hover:underline"
               >
-                <ArrowLeft size={16} />
                 {currentLang === "mm" ? "ဝင်ရန် ပြန်သွားမည်" : "Back to login"}
               </Link>
             )}
           </div>
         </div>
       </section>
+
+      <style>{`
+        .hero-title-gold {
+          text-shadow:
+            2px 2px 0 #673a06,
+            0px 2px 0 #f49325,
+            2px 0px 0 #c67f0d,
+            0 8px 22px rgba(0,0,0,.45);
+        }
+
+        .hero-title-white {
+          text-shadow:
+            1px 1px 0 rgba(255,255,255,.75),
+            0 8px 22px rgba(0,0,0,.55);
+        }
+
+        .hero-subtitle {
+          text-shadow: 0 4px 20px rgba(0,0,0,.6);
+        }
+
+        @keyframes arrive {
+          from {
+            opacity: 0;
+            transform: translateY(22px);
+            filter: blur(8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+            filter: blur(0);
+          }
+        }
+
+        .animate-in-1,
+        .animate-in-2,
+        .animate-in-3,
+        .animate-in-4,
+        .animate-in-5,
+        .animate-in-6,
+        .animate-form {
+          opacity: 0;
+          animation: arrive 0.65s ease-out both;
+        }
+
+        .animate-in-1 { animation-delay: 0.04s; }
+        .animate-in-2 { animation-delay: 0.14s; }
+        .animate-in-3 { animation-delay: 0.24s; }
+        .animate-in-4 { animation-delay: 0.34s; }
+        .animate-in-5 { animation-delay: 0.46s; }
+        .animate-in-6 { animation-delay: 0.58s; }
+        .animate-form { animation-delay: 0.28s; }
+      `}</style>
     </main>
+  );
+}
+
+function BackgroundPhoto() {
+  return (
+    <>
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: "url('/imgaes/background/background-0.jpg')",
+        }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-950/62 to-slate-950/28" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(241,205,114,0.25),transparent_32%),radial-gradient(circle_at_82%_15%,rgba(0,191,196,0.22),transparent_35%)]" />
+    </>
+  );
+}
+
+function MinimalText({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-xl bg-[#eaffff] px-4 py-3 text-center text-sm font-black text-[#008B8B]">
+      {children}
+    </p>
+  );
+}
+
+function PrimaryButton({
+  children,
+  disabled,
+}: {
+  children: React.ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="submit"
+      disabled={disabled}
+      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {children}
+    </button>
+  );
+}
+
+type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  error?: string;
+};
+
+function Input({ label, error = "", ...props }: InputProps) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-black text-slate-700">
+        {label}
+      </span>
+
+      <input
+        {...props}
+        required
+        className={`h-11 w-full rounded-xl border bg-white px-3 text-sm font-bold outline-none transition placeholder:text-slate-300 focus:ring-4 ${
+          error
+            ? "border-red-300 focus:border-red-500 focus:ring-red-500/15"
+            : "border-slate-200 focus:border-[#00BFC4] focus:ring-[#00BFC4]/15"
+        }`}
+      />
+
+      {error && <FieldError message={error} />}
+    </label>
+  );
+}
+
+type PasswordInputProps = {
+  label: string;
+  name: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  onFocus: () => void;
+  show: boolean;
+  setShow: (value: boolean) => void;
+  error?: string;
+};
+
+function PasswordInput({
+  label,
+  name,
+  placeholder,
+  value,
+  onChange,
+  onFocus,
+  show,
+  setShow,
+  error = "",
+}: PasswordInputProps) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-black text-slate-700">
+        {label}
+      </span>
+
+      <div className="relative">
+        <input
+          name={name}
+          type={show ? "text" : "password"}
+          minLength={8}
+          required
+          value={value}
+          onFocus={onFocus}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          className={`h-11 w-full rounded-xl border bg-white px-3 pr-11 text-sm font-bold outline-none transition placeholder:text-slate-300 focus:ring-4 ${
+            error
+              ? "border-red-300 focus:border-red-500 focus:ring-red-500/15"
+              : "border-slate-200 focus:border-[#00BFC4] focus:ring-[#00BFC4]/15"
+          }`}
+        />
+
+        <button
+          type="button"
+          onClick={() => setShow(!show)}
+          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-[#eaffff] hover:text-[#008B8B]"
+        >
+          {show ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      </div>
+
+      {error && <FieldError message={error} />}
+    </label>
+  );
+}
+
+function FieldError({ message }: { message: string }) {
+  return (
+    <p className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600">
+      {message}
+    </p>
+  );
+}
+
+function ErrorBox({ message }: { message: string }) {
+  return (
+    <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-700 shadow-sm">
+      {message}
+    </div>
   );
 }
 
@@ -553,104 +860,20 @@ function getConfirmPasswordError(
 }
 
 function getPasswordStrength(password: string) {
-  const checks = {
-    hasNumber: /\d/.test(password),
-    hasUppercase: /[A-Z]/.test(password),
-    hasLowercase: /[a-z]/.test(password),
-    hasMinLength: password.length >= 8,
-    hasSpecial: /[^A-Za-z0-9]/.test(password),
-  };
+  const checks = [
+    /[A-Z]/.test(password),
+    /[a-z]/.test(password),
+    /\d/.test(password),
+    /[^A-Za-z0-9]/.test(password),
+  ];
 
   return {
-    ...checks,
-    passedCount: Object.values(checks).filter(Boolean).length,
+    passedCount: checks.filter(Boolean).length,
+    hasUpper: checks[0],
+    hasLower: checks[1],
+    hasNumber: checks[2],
+    hasSpecial: checks[3],
   };
-}
-
-type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
-  label: string;
-  error?: string;
-};
-
-function Input({ label, error = "", ...props }: InputProps) {
-  return (
-    <div className="space-y-2">
-      <label className="block text-sm font-black text-[var(--ucsh-text)]">
-        {label}
-      </label>
-
-      <input
-        {...props}
-        required
-        className={`ucsh-input h-12 w-full px-4 text-sm font-bold ${
-          error ? "border-red-300 focus:border-red-400 focus:ring-red-100" : ""
-        }`}
-      />
-
-      {error && <FieldError message={error} />}
-    </div>
-  );
-}
-
-type PasswordInputProps = {
-  label: string;
-  name: string;
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  onFocus: () => void;
-  show: boolean;
-  setShow: (value: boolean) => void;
-  error?: string;
-};
-
-function PasswordInput({
-  label,
-  name,
-  placeholder,
-  value,
-  onChange,
-  onFocus,
-  show,
-  setShow,
-  error = "",
-}: PasswordInputProps) {
-  return (
-    <div className="space-y-2">
-      <label className="block text-sm font-black text-[var(--ucsh-text)]">
-        {label}
-      </label>
-
-      <div className="relative">
-        <input
-          name={name}
-          type={show ? "text" : "password"}
-          minLength={8}
-          required
-          value={value}
-          onFocus={onFocus}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          className={`ucsh-input h-12 w-full pl-4 pr-14 text-sm font-bold ${
-            error
-              ? "border-red-300 focus:border-red-400 focus:ring-red-100"
-              : ""
-          }`}
-        />
-
-        <button
-          type="button"
-          onClick={() => setShow(!show)}
-          className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--ucsh-muted)] transition hover:bg-cyan-50 hover:text-[var(--ucsh-primary-dark)] dark:hover:bg-slate-800"
-          aria-label={show ? "Hide password" : "Show password"}
-        >
-          {show ? <EyeOff size={17} /> : <Eye size={17} />}
-        </button>
-      </div>
-
-      {error && <FieldError message={error} />}
-    </div>
-  );
 }
 
 function PasswordStrength({
@@ -660,186 +883,39 @@ function PasswordStrength({
   strength: ReturnType<typeof getPasswordStrength>;
   lang: string;
 }) {
-  const percentage = (strength.passedCount / 5) * 100;
-
-  const color =
-    strength.passedCount <= 1
-      ? "from-red-500 to-red-400"
-      : strength.passedCount === 2
-        ? "from-orange-500 to-yellow-400"
-        : strength.passedCount === 3
-          ? "from-yellow-400 to-lime-400"
-          : strength.passedCount === 4
-            ? "from-cyan-500 to-teal-400"
-            : "from-emerald-500 to-green-400";
-
   const items = [
     {
-      passed: strength.hasMinLength,
-      text: lang === "mm" ? "အနည်းဆုံး ၈ လုံး" : "8+ characters",
+      pass: strength.hasUpper,
+      label: lang === "mm" ? "အကြီးစာလုံး" : "Uppercase",
     },
     {
-      passed: strength.hasUppercase,
-      text: lang === "mm" ? "အက္ခရာအကြီး" : "Uppercase",
+      pass: strength.hasLower,
+      label: lang === "mm" ? "အသေးစာလုံး" : "Lowercase",
     },
     {
-      passed: strength.hasLowercase,
-      text: lang === "mm" ? "အက္ခရာအသေး" : "Lowercase",
+      pass: strength.hasNumber,
+      label: lang === "mm" ? "နံပါတ်" : "Number",
     },
     {
-      passed: strength.hasNumber,
-      text: lang === "mm" ? "ဂဏန်း" : "Number",
-    },
-    {
-      passed: strength.hasSpecial,
-      text: lang === "mm" ? "Special character" : "Special character",
+      pass: strength.hasSpecial,
+      label: lang === "mm" ? "Symbol" : "Symbol",
     },
   ];
 
   return (
-    <div className="animate-in fade-in slide-in-from-top-2 space-y-3 duration-200">
-      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+    <div className="grid grid-cols-2 gap-2">
+      {items.map((item) => (
         <div
-          className={`h-full rounded-full bg-gradient-to-r transition-all duration-500 ${color}`}
-          style={{ width: `${percentage}%` }}
-        />
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-2">
-        {items.map((item) => (
-          <div
-            key={item.text}
-            className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-black transition ${
-              item.passed
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-slate-100 text-slate-400"
-            }`}
-          >
-            <CheckCircle2 size={14} />
-            {item.text}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function MinimalText({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-[var(--ucsh-bg-soft)] px-4 py-3 text-center text-sm font-bold leading-relaxed text-[var(--ucsh-muted)]">
-      {children}
-    </p>
-  );
-}
-
-function PrimaryButton({
-  children,
-  disabled,
-}: {
-  children: React.ReactNode;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      disabled={disabled}
-      className="ucsh-btn h-14 w-full text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {children}
-    </button>
-  );
-}
-
-function BackButton({
-  children,
-  onClick,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center justify-center gap-2 text-sm font-black text-[var(--ucsh-primary-dark)] transition hover:text-[var(--ucsh-primary)] hover:underline"
-    >
-      <ArrowLeft size={16} />
-      {children}
-    </button>
-  );
-}
-
-function OtpBoxes({
-  otp,
-  refs,
-  onChange,
-  onKeyDown,
-}: {
-  otp: string[];
-  refs: React.MutableRefObject<Array<HTMLInputElement | null>>;
-  onChange: (value: string, index: number) => void;
-  onKeyDown: (
-    event: React.KeyboardEvent<HTMLInputElement>,
-    index: number,
-  ) => void;
-}) {
-  return (
-    <div className="flex justify-center gap-2">
-      {otp.map((digit, index) => (
-        <input
-          key={index}
-          ref={(el) => {
-            refs.current[index] = el;
-          }}
-          value={digit}
-          onChange={(event) => onChange(event.target.value, index)}
-          onKeyDown={(event) => onKeyDown(event, index)}
-          maxLength={1}
-          inputMode="numeric"
-          className="h-12 w-12 rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-[var(--ucsh-card)] text-center text-xl font-black text-[var(--ucsh-text)] shadow-sm outline-none transition focus:border-[var(--ucsh-primary)] focus:ring-4 focus:ring-[rgba(37,201,200,0.14)]"
-        />
+          key={item.label}
+          className={`rounded-lg px-3 py-2 text-xs font-black ${
+            item.pass
+              ? "bg-emerald-50 text-emerald-700"
+              : "bg-slate-100 text-slate-500"
+          }`}
+        >
+          {item.label}
+        </div>
       ))}
     </div>
-  );
-}
-
-function InfoBox({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-[var(--ucsh-radius-md)] border border-[var(--ucsh-border)] bg-[var(--ucsh-bg-soft)] px-4 py-3 text-center text-sm font-black text-[var(--ucsh-primary-dark)] shadow-sm">
-      {children}
-    </div>
-  );
-}
-
-function FieldError({ message }: { message: string }) {
-  return (
-    <p className="animate-in fade-in slide-in-from-top-1 text-xs font-black text-red-600 duration-150">
-      {message}
-    </p>
-  );
-}
-
-function ErrorBox({ message }: { message: string }) {
-  return (
-    <div className="rounded-[var(--ucsh-radius-md)] border border-red-100 bg-red-50 px-4 py-3 text-sm font-black text-red-600 shadow-sm">
-      {message}
-    </div>
-  );
-}
-
-function SuccessBox({ message }: { message: string }) {
-  return (
-    <div className="animate-in fade-in slide-in-from-top-1 rounded-[var(--ucsh-radius-md)] border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700 duration-150">
-      {message}
-    </div>
-  );
-}
-
-function BackgroundDecor() {
-  return (
-    <>
-      <div className="pointer-events-none absolute left-0 top-0 h-72 w-72 rounded-full bg-white/45 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-80 w-80 rounded-full bg-[var(--ucsh-primary)]/25 blur-3xl" />
-      <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full bg-white/25 blur-3xl" />
-    </>
   );
 }
