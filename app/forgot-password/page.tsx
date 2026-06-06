@@ -79,12 +79,7 @@ export default function ForgotPasswordPage() {
     confirmPassword.length > 0 &&
     !loading;
 
-  const steps = [
-    currentLang === "mm" ? "Email" : "Email",
-    currentLang === "mm" ? "OTP" : "OTP",
-    currentLang === "mm" ? "Password" : "Password",
-    currentLang === "mm" ? "Success" : "Success",
-  ];
+  const steps = ["Email", "OTP", "Password", "Success"];
 
   const activeStepIndex =
     step === "email" ? 0 : step === "otp" ? 1 : step === "password" ? 2 : 3;
@@ -93,13 +88,12 @@ export default function ForgotPasswordPage() {
     if (status === "loading") return;
 
     if (status === "authenticated") {
-      router.replace("/feeds");
-      router.refresh();
+      window.location.replace("/feeds");
       return;
     }
 
     setCheckingSession(false);
-  }, [status, router]);
+  }, [status]);
 
   useEffect(() => {
     if (!message) return;
@@ -119,11 +113,11 @@ export default function ForgotPasswordPage() {
     ) {
       setShowMatchSuccess(true);
 
-      const timeout = setTimeout(() => {
+      const timeout = window.setTimeout(() => {
         setShowMatchSuccess(false);
       }, 5000);
 
-      return () => clearTimeout(timeout);
+      return () => window.clearTimeout(timeout);
     }
 
     setShowMatchSuccess(false);
@@ -174,6 +168,7 @@ export default function ForgotPasswordPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        cache: "no-store",
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
         }),
@@ -187,13 +182,16 @@ export default function ForgotPasswordPage() {
       }
 
       setEmail(email.trim().toLowerCase());
+      setOtp(Array(OTP_LENGTH).fill(""));
       setStep("otp");
 
-      setTimeout(() => refs.current[0]?.focus(), 100);
+      window.setTimeout(() => refs.current[0]?.focus(), 100);
     } catch (error) {
       console.error("Send OTP failed:", error);
       setMessage(
-        currentLang === "mm" ? "OTP ပို့ရန် မအောင်မြင်ပါ။" : "Failed to send OTP.",
+        currentLang === "mm"
+          ? "OTP ပို့ရန် မအောင်မြင်ပါ။"
+          : "Failed to send OTP.",
       );
     } finally {
       setLoading(false);
@@ -236,8 +234,15 @@ export default function ForgotPasswordPage() {
       currentLang,
     );
 
-    if (currentPasswordError) return setMessage(currentPasswordError);
-    if (currentConfirmError) return setMessage(currentConfirmError);
+    if (currentPasswordError) {
+      setMessage(currentPasswordError);
+      return;
+    }
+
+    if (currentConfirmError) {
+      setMessage(currentConfirmError);
+      return;
+    }
 
     setLoading(true);
     setMessage("");
@@ -248,8 +253,9 @@ export default function ForgotPasswordPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        cache: "no-store",
         body: JSON.stringify({
-          email,
+          email: email.trim().toLowerCase(),
           otp: otpCode,
           password: newPassword,
         }),
@@ -266,15 +272,15 @@ export default function ForgotPasswordPage() {
         email: email.trim().toLowerCase(),
         password: newPassword,
         redirect: false,
+        callbackUrl: "/feeds",
       });
 
-      if (loginResult?.error) {
-        setStep("success");
+      if (loginResult?.ok) {
+        window.location.replace(loginResult.url || "/feeds");
         return;
       }
 
-      router.replace("/feeds");
-      router.refresh();
+      window.location.replace("/login");
     } catch (error) {
       console.error("Reset password failed:", error);
       setMessage(
@@ -579,8 +585,8 @@ export default function ForgotPasswordPage() {
 
                 <p className="mt-3 text-sm font-bold leading-relaxed text-slate-500">
                   {currentLang === "mm"
-                    ? "Auto login မအောင်မြင်ပါ။ ပြန်ဝင်ရောက်ပါ။"
-                    : "Auto login failed. Please login again."}
+                    ? "Login page သို့ ပြန်သွားပါ။"
+                    : "Please login again."}
                 </p>
 
                 <Link
@@ -898,7 +904,7 @@ function PasswordStrength({
     },
     {
       pass: strength.hasSpecial,
-      label: lang === "mm" ? "Symbol" : "Symbol",
+      label: "Symbol",
     },
   ];
 
