@@ -387,28 +387,7 @@ export default async function AdminJobsPage({
 
         <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
           <div className="mx-auto max-w-7xl space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard
-                title={t.totalJobs}
-                value={filteredJobs.length}
-                icon={<Briefcase />}
-              />
-              <StatCard
-                title={t.currentJobs}
-                value={currentCount}
-                icon={<Building2 />}
-              />
-              <StatCard
-                title={t.pastJobs}
-                value={pastCount}
-                icon={<Printer />}
-              />
-              <StatCard
-                title={t.companies}
-                value={companyCount}
-                icon={<FileSpreadsheet />}
-              />
-            </div>
+           
 
             <div className="sticky top-3 z-30 rounded-[30px] border border-slate-200 bg-white/95 p-5 shadow-lg shadow-slate-200/60 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-black/20">
               <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">

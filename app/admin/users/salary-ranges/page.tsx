@@ -54,7 +54,7 @@ const text = {
       "Shows graduates who have jobs or do not have jobs within selected years.",
 
     anyDegree: "Any Degree",
-    anyExperience: "Any Experience",
+    anyExperience: "All Job Types",
     startYear: "Start Year",
     endYear: "End Year",
     apply: "Apply",
@@ -85,7 +85,7 @@ const text = {
   },
   mm: {
     graduatedYearCount: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
-    salaryRangeByPosition: "ရာထူးအလိုက် လစာအပိုင်းအခြား",
+    salaryRangeByPosition: "အလုပ်အမျိုးအစား အလိုက် လစာ",
     graduateJobStatus: "ဘွဲ့ရကျောင်းသားများ အလုပ်အကိုင် အခြေအနေ",
     subtitleYear: "Admin မဟုတ်သော user များကိုသာ ထည့်တွက်ထားသည်။",
     subtitleSalary:
@@ -94,7 +94,7 @@ const text = {
       "ရွေးချယ်ထားသော ခုနှစ်အတွင်း အလုပ်ရှိ / အလုပ်မရှိ အခြေအနေကို ပြသည်။",
 
     anyDegree: "Degree အားလုံး",
-    anyExperience: "Experience အားလုံး",
+    anyExperience: "အလုပ်အမျိုးအစားအားလုံး",
     startYear: "စတင်ခုနှစ်",
     endYear: "ဆုံးခုနှစ်",
     apply: "ရှာမည်",
@@ -869,13 +869,13 @@ function SalaryGraphCard({
                     <SalaryBar
                       value={item.minSalary}
                       max={maxValue}
-                      label={t.min}
+                      label={""}
                       className={COLORS.salaryMin}
                     />
                     <SalaryBar
                       value={item.maxSalary}
                       max={maxValue}
-                      label={t.max}
+                      label={""}
                       className={COLORS.salaryMax}
                     />
                   </div>

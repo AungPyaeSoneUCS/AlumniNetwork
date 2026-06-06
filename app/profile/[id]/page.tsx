@@ -379,14 +379,14 @@ export default function ProfilePage() {
 
   if (!profileData) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F0F2F5] px-4 text-center text-sm font-bold text-slate-500">
+      <main className="flex min-h-screen items-center justify-center px-4 text-center text-sm font-bold text-slate-500">
         Profile missing or unavailable.
       </main>
     );
   }
 
   return (
-    <section className="min-h-screen bg-[#F0F2F5] px-0 py-4 text-slate-950 sm:px-4">
+    <section className="min-h-screen  px-0 py-4 text-slate-950 sm:px-4">
      
      <div className="fixed bottom-6 right-12 z-50">
 
@@ -508,21 +508,7 @@ export default function ProfilePage() {
                       </div>
                     </div>
 
-                    {isOwnProfile && (
-                      <div className="group relative">
-                        <button className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100">
-                          <FaEllipsis />
-                        </button>
-                        <div className="absolute right-0 top-8 z-20 hidden w-36 rounded-xl bg-white p-1 shadow-lg ring-1 ring-black/5 group-hover:block">
-                          <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-50">
-                            <FaPen className="text-slate-400" /> {t.editPost}
-                          </button>
-                          <button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-red-600 hover:bg-red-50">
-                            <FaTrash className="text-red-400" /> {t.deletePost}
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                   
                   </div>
 
                   <PostContentBody content={post.content} t={t} />
@@ -683,7 +669,7 @@ function PostContentBody({ content, t }: { content?: string; t: any }) {
       <p className={`whitespace-pre-line break-words text-sm font-medium leading-6 text-slate-800 ${!isExpanded ? "line-clamp-5" : ""}`}>{content}</p>
       {shouldClamp && (
         <button onClick={() => setIsExpanded((prev) => !prev)} className="mt-1 text-xs font-black text-[#1877F2] hover:underline">
-          {isExpanded ? t.showLess : t.readMore}
+          {isExpanded ? "" : t.readMore}
         </button>
       )}
     </div>
