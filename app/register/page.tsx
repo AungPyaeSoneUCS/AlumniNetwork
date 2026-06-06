@@ -8,10 +8,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
-  ArrowLeft,
+  ArrowRight,
   CheckCircle2,
   Eye,
   EyeOff,
+  Home,
   Loader2,
   Sparkles,
   XCircle,
@@ -54,7 +55,7 @@ const text = {
     badge: "Alumni Network",
     title: "Create Alumni Account",
     subtitle:
-      "Register with the same information approved by the admin and continue to the Alumni Network.",
+      "Register with your approved student information and join the alumni community.",
     step1: "Approval",
     step2: "Account",
     step3: "OTP",
@@ -97,7 +98,7 @@ const text = {
     badge: "ကျောင်းသားဟောင်း ကွန်ရက်",
     title: "Alumni Account ပြုလုပ်ရန်",
     subtitle:
-      "Admin မှ အတည်ပြုထားသော အချက်အလက်များဖြင့် Alumni Network သို့ ဝင်ရောက်ပါ။",
+      "Admin မှ အတည်ပြုထားသော student information ဖြင့် Alumni Network သို့ ဝင်ရောက်ပါ။",
     step1: "Approval",
     step2: "Account",
     step3: "OTP",
@@ -126,8 +127,7 @@ const text = {
     approved: "Admin မှ အတည်ပြုထားသော data တွေ့ပါသည်။",
     required: "လိုအပ်သော အချက်အလက်အားလုံး ဖြည့်ပါ။",
     nameInvalid: "အမည်သည် အနည်းဆုံး စာလုံး ၅ လုံး ရှိရမည်။",
-    fatherNameInvalid:
-      'အဖအမည်သည် "U " ဖြင့် စရမည်။ ဥပမာ - U Mg Mg',
+    fatherNameInvalid: 'အဖအမည်သည် "U " ဖြင့် စရမည်။ ဥပမာ - U Mg Mg',
     invalidEmail: "Email format မမှန်ပါ။",
     weakPassword:
       "Password တွင် အကြီးစာလုံး၊ အသေးစာလုံး၊ နံပါတ်၊ symbol နှင့် 8 လုံးအထက် ပါရမည်။",
@@ -230,6 +230,10 @@ export default function RegisterPage() {
   const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
+    if (status === "authenticated") router.replace("/feeds");
+  }, [status, router]);
+
+  useEffect(() => {
     if (!message && !error) return;
 
     const timer = window.setTimeout(() => {
@@ -239,10 +243,6 @@ export default function RegisterPage() {
 
     return () => window.clearTimeout(timer);
   }, [message, error]);
-
-  useEffect(() => {
-    if (status === "authenticated") router.replace("/feeds");
-  }, [status, router]);
 
   useEffect(() => {
     async function loadNrcData() {
@@ -307,13 +307,11 @@ export default function RegisterPage() {
 
   const nrcValueMm = useMemo(() => {
     if (!nrcRegion || !nrcCode || !nrcType || nrcNumber.length !== 6) return "";
-
     return `${enToMmDigit(nrcRegion)}/${nrcCode}${nrcType}${nrcNumber}`;
   }, [nrcRegion, nrcCode, nrcType, nrcNumber]);
 
   const nrcValueEn = useMemo(() => {
     if (!nrcRegion || !nrcCode || !nrcType || nrcNumber.length !== 6) return "";
-
     return `${nrcRegion}/${nrcCode}${nrcType}${mmToEnDigit(nrcNumber)}`;
   }, [nrcRegion, nrcCode, nrcType, nrcNumber]);
 
@@ -574,7 +572,8 @@ export default function RegisterPage() {
   const fatherNameError =
     touched.fatherName && fatherName && !isFatherNameValid(fatherName);
   const emailError = touched.email && email && !isEmailValid(email);
-  const passwordError = touched.password && password && !isPasswordStrong(password);
+  const passwordError =
+    touched.password && password && !isPasswordStrong(password);
   const confirmError =
     touched.confirmPassword &&
     confirmPassword &&
@@ -583,50 +582,64 @@ export default function RegisterPage() {
   return (
     <main className="min-h-[calc(100vh-60px)] px-2 pb-6 pt-6 sm:px-3">
       <section className="relative mx-auto grid max-w-7xl overflow-hidden rounded-2xl border border-white/20 shadow-md lg:grid-cols-[0.9fr_1.1fr]">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: "url('/imgaes/background/background-0.jpg')",
-          }}
-        />
-
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/86 via-slate-950/58 to-slate-950/28" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(241,205,114,0.24),transparent_34%),radial-gradient(circle_at_82%_20%,rgba(20,184,166,0.28),transparent_36%)]" />
+        <BackgroundPhoto />
 
         <div className="relative z-10 flex min-h-[calc(100vh-112px)] items-center px-5 py-10 sm:px-8 lg:px-12">
           <div className="max-w-xl">
-            <Link
-              href="/"
-              className="animate-in-1 mb-6 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-black text-white backdrop-blur transition hover:bg-white/20"
-            >
-              <ArrowLeft size={15} />
-              {t.home}
-            </Link>
-
-            <div className="animate-in-2 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-white shadow-lg backdrop-blur">
+            <div className="animate-in-1 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-white shadow-lg backdrop-blur">
               <Sparkles size={15} className="text-[#f1cd72]" />
               {t.badge}
             </div>
 
-            <h1 className="animate-in-3 mt-5 text-[34px] font-black leading-tight text-white drop-shadow-2xl sm:text-[46px] md:text-[56px]">
-              {t.title}
+            <h1 className="mt-5 space-y-1 text-[34px] font-black leading-[1.05] tracking-tight sm:text-[48px] md:text-[58px]">
+              <span className="animate-in-2 block text-[#f1cd72] hero-title-gold">
+                Alumni
+              </span>
+              <span className="animate-in-3 block text-white hero-title-white">
+                Network
+              </span>
             </h1>
 
-            <p className="animate-in-4 mt-4 max-w-lg text-base font-semibold leading-7 text-white/90 drop-shadow-lg sm:text-lg">
+            <h2 className="animate-in-4 mt-4 text-xl font-black text-white hero-subtitle sm:text-2xl">
+              {t.title}
+            </h2>
+
+            <p className="animate-in-5 mt-4 max-w-lg text-base font-semibold leading-7 text-white/90 drop-shadow-lg sm:text-lg">
               {t.subtitle}
             </p>
+
+            <div className="animate-in-6 mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 text-sm font-black text-white shadow-lg backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white/20"
+              >
+                <Home size={17} />
+                {t.home}
+              </Link>
+
+              <Link
+                href="/login"
+                className="group inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#f1cd72] px-6 text-sm font-black text-slate-950 shadow-lg transition duration-300 hover:-translate-y-1 hover:bg-yellow-200 hover:shadow-xl"
+              >
+                {t.login}
+                <ArrowRight
+                  size={17}
+                  className="transition group-hover:translate-x-1"
+                />
+              </Link>
+            </div>
           </div>
         </div>
 
         <div className="relative z-10 flex items-center px-5 pb-8 sm:px-8 lg:px-10 lg:py-10">
           <div className="animate-form w-full rounded-[2rem] border border-white/30 bg-white/92 p-5 shadow-2xl backdrop-blur-2xl sm:p-7">
-            <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-2">
+            <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-[#25C9C8]/20 bg-[#eaffff]/80 p-2">
               {steps.map((label, index) => (
                 <div
                   key={label}
                   className={`rounded-xl px-3 py-3 text-center text-xs font-black transition ${
                     activeStepIndex >= index
-                      ? "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md"
+                      ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-md"
                       : "bg-white/80 text-slate-500"
                   }`}
                 >
@@ -741,13 +754,13 @@ export default function RegisterPage() {
                   </div>
 
                   {nrcValueMm && (
-                    <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-black text-emerald-700">
+                    <p className="mt-3 rounded-xl bg-[#eaffff] px-3 py-2 text-sm font-black text-[#008B8B]">
                       {t.nrcPreview}: {nrcValueMm}
                     </p>
                   )}
 
                   {selectedTownship?.city_mm && (
-                    <p className="mt-2 rounded-xl bg-[#eaffff] px-3 py-2 text-sm font-black text-[#008B8B]">
+                    <p className="mt-2 rounded-xl bg-yellow-50 px-3 py-2 text-sm font-black text-yellow-700">
                       {t.township}: {selectedTownship.city_mm}
                     </p>
                   )}
@@ -757,7 +770,7 @@ export default function RegisterPage() {
                   type="button"
                   disabled={!approvalValid || checking}
                   onClick={checkApproval}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {checking && <Loader2 size={18} className="animate-spin" />}
                   {checking ? t.checking : t.check}
@@ -816,7 +829,7 @@ export default function RegisterPage() {
                       resetStatus();
                       setStep("approval");
                     }}
-                    className="h-11 rounded-xl border border-emerald-200 bg-white px-5 text-sm font-black text-emerald-700 transition hover:bg-emerald-50"
+                    className="h-11 rounded-xl border border-[#25C9C8]/30 bg-white px-5 text-sm font-black text-[#008B8B] transition hover:bg-[#eaffff]"
                   >
                     {t.back}
                   </button>
@@ -825,7 +838,7 @@ export default function RegisterPage() {
                     type="button"
                     disabled={!accountValid || sendingOtp}
                     onClick={sendOtp}
-                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {sendingOtp && (
                       <Loader2 size={18} className="animate-spin" />
@@ -838,7 +851,7 @@ export default function RegisterPage() {
 
             {step === "otp" && (
               <form onSubmit={verifyOtp} className="space-y-5">
-                <p className="rounded-xl bg-emerald-50 px-4 py-3 text-center text-sm font-black text-emerald-700">
+                <p className="rounded-xl bg-[#eaffff] px-4 py-3 text-center text-sm font-black text-[#008B8B]">
                   {email}
                 </p>
 
@@ -854,7 +867,7 @@ export default function RegisterPage() {
                       maxLength={1}
                       onChange={(event) => changeOtp(event.target.value, index)}
                       onKeyDown={(event) => handleOtpKeyDown(event, index)}
-                      className="h-12 rounded-xl border border-slate-200 bg-white text-center text-lg font-black outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+                      className="h-12 rounded-xl border border-slate-200 bg-white text-center text-lg font-black outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/15"
                     />
                   ))}
                 </div>
@@ -866,7 +879,7 @@ export default function RegisterPage() {
                       resetStatus();
                       setStep("info");
                     }}
-                    className="h-11 rounded-xl border border-emerald-200 bg-white px-5 text-sm font-black text-emerald-700 transition hover:bg-emerald-50"
+                    className="h-11 rounded-xl border border-[#25C9C8]/30 bg-white px-5 text-sm font-black text-[#008B8B] transition hover:bg-[#eaffff]"
                   >
                     {t.back}
                   </button>
@@ -874,7 +887,7 @@ export default function RegisterPage() {
                   <button
                     type="submit"
                     disabled={otp.join("").length !== OTP_LENGTH || verifyingOtp}
-                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {verifyingOtp && (
                       <Loader2 size={18} className="animate-spin" />
@@ -887,7 +900,10 @@ export default function RegisterPage() {
 
             <p className="mt-5 text-center text-sm font-bold text-slate-600">
               {t.already}{" "}
-              <Link href="/login" className="font-black text-emerald-700">
+              <Link
+                href="/login"
+                className="font-black text-[#008B8B] transition hover:text-[#00BFC4] hover:underline"
+              >
                 {t.login}
               </Link>
             </p>
@@ -896,6 +912,24 @@ export default function RegisterPage() {
       </section>
 
       <style>{`
+        .hero-title-gold {
+          text-shadow:
+            2px 2px 0 #673a06,
+            0px 2px 0 #f49325,
+            2px 0px 0 #c67f0d,
+            0 8px 22px rgba(0,0,0,.45);
+        }
+
+        .hero-title-white {
+          text-shadow:
+            1px 1px 0 rgba(255,255,255,.75),
+            0 8px 22px rgba(0,0,0,.55);
+        }
+
+        .hero-subtitle {
+          text-shadow: 0 4px 20px rgba(0,0,0,.6);
+        }
+
         @keyframes arrive {
           from {
             opacity: 0;
@@ -913,6 +947,8 @@ export default function RegisterPage() {
         .animate-in-2,
         .animate-in-3,
         .animate-in-4,
+        .animate-in-5,
+        .animate-in-6,
         .animate-form,
         .animate-alert {
           opacity: 0;
@@ -920,13 +956,30 @@ export default function RegisterPage() {
         }
 
         .animate-in-1 { animation-delay: 0.04s; }
-        .animate-in-2 { animation-delay: 0.12s; }
-        .animate-in-3 { animation-delay: 0.22s; }
+        .animate-in-2 { animation-delay: 0.14s; }
+        .animate-in-3 { animation-delay: 0.24s; }
         .animate-in-4 { animation-delay: 0.34s; }
+        .animate-in-5 { animation-delay: 0.46s; }
+        .animate-in-6 { animation-delay: 0.58s; }
         .animate-form { animation-delay: 0.28s; }
         .animate-alert { animation-delay: 0s; }
       `}</style>
     </main>
+  );
+}
+
+function BackgroundPhoto() {
+  return (
+    <>
+      <div
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+        style={{
+          backgroundImage: "url('/imgaes/background/background-0.jpg')",
+        }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-950/62 to-slate-950/28" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(241,205,114,0.25),transparent_32%),radial-gradient(circle_at_82%_15%,rgba(0,191,196,0.22),transparent_35%)]" />
+    </>
   );
 }
 
@@ -970,14 +1023,10 @@ function Input({
         className={`h-11 w-full rounded-xl border bg-white px-3 text-sm font-bold outline-none transition placeholder:text-slate-300 focus:ring-4 ${
           error
             ? "border-red-300 focus:border-red-500 focus:ring-red-500/15"
-            : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/15"
+            : "border-slate-200 focus:border-[#00BFC4] focus:ring-[#00BFC4]/15"
         }`}
       />
-      {error && (
-        <p className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600">
-          {error}
-        </p>
-      )}
+      {error && <FieldError message={error} />}
     </label>
   );
 }
@@ -999,7 +1048,7 @@ function Select({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15"
+        className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/15"
       >
         {children}
       </select>
@@ -1037,24 +1086,28 @@ function PasswordInput({
           className={`h-11 w-full rounded-xl border bg-white px-3 pr-11 text-sm font-bold outline-none transition focus:ring-4 ${
             error
               ? "border-red-300 focus:border-red-500 focus:ring-red-500/15"
-              : "border-slate-200 focus:border-emerald-500 focus:ring-emerald-500/15"
+              : "border-slate-200 focus:border-[#00BFC4] focus:ring-[#00BFC4]/15"
           }`}
         />
 
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700"
+          className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-[#eaffff] hover:text-[#008B8B]"
         >
           {show ? <EyeOff size={17} /> : <Eye size={17} />}
         </button>
       </div>
 
-      {error && (
-        <p className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600">
-          {error}
-        </p>
-      )}
+      {error && <FieldError message={error} />}
     </label>
+  );
+}
+
+function FieldError({ message }: { message: string }) {
+  return (
+    <p className="mt-1.5 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600">
+      {message}
+    </p>
   );
 }
