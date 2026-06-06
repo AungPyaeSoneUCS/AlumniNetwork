@@ -167,7 +167,7 @@ export default function HomePage() {
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{
-            backgroundImage: "url('/imgaes/background/background-5.jpg')",
+            backgroundImage: "url('/imgaes/background/background-1.jpg')",
           }}
         />
 
