@@ -7,13 +7,12 @@ import { redirect } from "next/navigation";
 import {
   Briefcase,
   Building2,
+  ChevronDown,
   Download,
   Eye,
   FileSpreadsheet,
   FileText,
-  Mail,
   MapPin,
-  Phone,
   Printer,
   Search,
 } from "lucide-react";
@@ -60,27 +59,28 @@ const text = {
     allStatus: "All Status",
     current: "Current",
     past: "Past",
-    filter: "Filter",
     job: "Job",
     company: "Company",
     type: "Type",
     location: "Location",
     salary: "Salary",
     contact: "Contact",
+    phone: "Phone",
     duration: "Duration",
     alumni: "Alumni",
     status: "Status",
     actions: "Actions",
     view: "View",
+    reset: "Reset",
     noJobs: "No Jobs Found",
     noJobsText: "Alumni job experience data will appear here.",
     unknownAlumni: "Unknown Alumni",
     positionNotProvided: "Position not provided",
     companyNotProvided: "Company not provided",
     notAvailable: "N/A",
-    excel: "Excel (.csv)",
-    word: "Word (.doc)",
-    web: "Web (.html)",
+    excel: "Excel",
+    pdf: "PDF",
+    web: "Web",
     print: "Print",
     export: "Export",
     exportTitle: "Jobs Export",
@@ -91,8 +91,7 @@ const text = {
   },
   mm: {
     title: "အလုပ်အကိုင်များ စီမံရန်",
-    subtitle:
-      "Alumni profile experience data မှ အလုပ်အကိုင်အချက်အလက်များကို ပြထားသည်။",
+    subtitle: "Alumni profile experience data မှ အလုပ်အကိုင်အချက်အလက်များကို ပြထားသည်။",
     searchPlaceholder: "ရာထူး၊ ကုမ္ပဏီ၊ နေရာ၊ alumni နာမည် ဖြင့် ရှာရန်...",
     allCompanies: "ကုမ္ပဏီ အားလုံး",
     allLocations: "နေရာ အားလုံး",
@@ -100,27 +99,28 @@ const text = {
     allStatus: "အခြေအနေ အားလုံး",
     current: "လက်ရှိ",
     past: "ပြီးဆုံး",
-    filter: "ရှာမည်",
     job: "အလုပ်အကိုင်",
     company: "ကုမ္ပဏီ",
     type: "အမျိုးအစား",
     location: "နေရာ",
     salary: "လစာ",
     contact: "ဆက်သွယ်ရန်",
+    phone: "ဖုန်း",
     duration: "ကာလ",
     alumni: "Alumni",
     status: "အခြေအနေ",
     actions: "လုပ်ဆောင်ချက်",
     view: "ကြည့်ရန်",
+    reset: "Reset",
     noJobs: "အလုပ်အကိုင် မတွေ့ပါ",
     noJobsText: "Alumni experience data ရှိလာပါက ဒီနေရာတွင် ပြပါမည်။",
     unknownAlumni: "အမည်မရှိသော Alumni",
     positionNotProvided: "ရာထူး မထည့်ထားပါ",
     companyNotProvided: "ကုမ္ပဏီ မထည့်ထားပါ",
     notAvailable: "မရှိပါ",
-    excel: "Excel (.csv)",
-    word: "Word (.doc)",
-    web: "Web (.html)",
+    excel: "Excel",
+    pdf: "PDF",
+    web: "Web",
     print: "Print",
     export: "Export",
     exportTitle: "အလုပ်အကိုင် စာရင်း Export",
@@ -131,11 +131,11 @@ const text = {
   },
 };
 
-function cleanText(value: any) {
+function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function escapeHtml(value: any) {
+function escapeHtml(value: unknown) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -144,14 +144,18 @@ function escapeHtml(value: any) {
     .replace(/'/g, "&#039;");
 }
 
+function csvCell(value: unknown) {
+  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+}
+
 function getDuration(job: Experience, t: typeof text.en) {
   const start = cleanText(job.startDate) || t.notAvailable;
   const end = job.isCurrent ? t.current : cleanText(job.endDate) || t.notAvailable;
   return `${start} - ${end}`;
 }
 
-function csvCell(value: any) {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+function getContact(job: Experience, t: typeof text.en) {
+  return cleanText(job.email) || cleanText(job.phone) || t.notAvailable;
 }
 
 function exportRows(jobs: JobItem[], title: string, t: typeof text.en) {
@@ -164,6 +168,7 @@ function exportRows(jobs: JobItem[], title: string, t: typeof text.en) {
       t.type,
       t.location,
       t.salary,
+      t.phone,
       t.contact,
       t.duration,
       t.alumni,
@@ -175,7 +180,8 @@ function exportRows(jobs: JobItem[], title: string, t: typeof text.en) {
       job.employmentType || t.notAvailable,
       job.location || t.notAvailable,
       job.salary || t.notAvailable,
-      job.email || job.phone || t.notAvailable,
+      job.phone || t.notAvailable,
+      getContact(job, t),
       getDuration(job, t),
       job.userName,
       job.isCurrent ? t.current : t.past,
@@ -201,7 +207,8 @@ function exportHtml(jobs: JobItem[], title: string, t: typeof text.en) {
           <td>${escapeHtml(job.employmentType || t.notAvailable)}</td>
           <td>${escapeHtml(job.location || t.notAvailable)}</td>
           <td>${escapeHtml(job.salary || t.notAvailable)}</td>
-          <td>${escapeHtml(job.email || job.phone || t.notAvailable)}</td>
+          <td>${escapeHtml(job.phone || t.notAvailable)}</td>
+          <td>${escapeHtml(getContact(job, t))}</td>
           <td>${escapeHtml(getDuration(job, t))}</td>
           <td>${escapeHtml(job.userName)}</td>
           <td>${escapeHtml(job.isCurrent ? t.current : t.past)}</td>
@@ -215,15 +222,19 @@ function exportHtml(jobs: JobItem[], title: string, t: typeof text.en) {
   <meta charset="utf-8" />
   <title>${escapeHtml(title)}</title>
   <style>
-    body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}
-    h1{font-size:24px;margin:0 0 18px}
-    table{width:100%;border-collapse:collapse}
-    th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
-    th{background:#f1f5f9;font-weight:700}
+    @page{size:A4 landscape;margin:12mm}
+    *{box-sizing:border-box}
+    body{font-family:Arial,sans-serif;padding:20px;color:#0f172a;background:#f8fafc}
+    h1{font-size:24px;margin:0 0 14px;color:#008B8B}
+    table{width:100%;border-collapse:collapse;background:white}
+    th,td{border:1px solid #cbd5e1;padding:9px;text-align:left;font-size:12px;vertical-align:top}
+    th{background:#e6fffb;color:#0f766e;font-weight:800}
     tr:nth-child(even){background:#f8fafc}
+    @media print{body{background:white;padding:0}.no-print{display:none}}
   </style>
 </head>
 <body>
+  <button class="no-print" onclick="window.print()" style="margin-bottom:12px;padding:10px 16px;border:0;border-radius:10px;background:#008B8B;color:white;font-weight:700;cursor:pointer">Print / Save PDF</button>
   <h1>${escapeHtml(title)}</h1>
   <table>
     <thead>
@@ -233,6 +244,7 @@ function exportHtml(jobs: JobItem[], title: string, t: typeof text.en) {
         <th>${escapeHtml(t.type)}</th>
         <th>${escapeHtml(t.location)}</th>
         <th>${escapeHtml(t.salary)}</th>
+        <th>${escapeHtml(t.phone)}</th>
         <th>${escapeHtml(t.contact)}</th>
         <th>${escapeHtml(t.duration)}</th>
         <th>${escapeHtml(t.alumni)}</th>
@@ -245,16 +257,8 @@ function exportHtml(jobs: JobItem[], title: string, t: typeof text.en) {
 </html>`;
 }
 
-function wordDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
-  return `data:application/msword;charset=utf-8,${encodeURIComponent(
-    exportHtml(jobs, title, t)
-  )}`;
-}
-
 function htmlDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
-  return `data:text/html;charset=utf-8,${encodeURIComponent(
-    exportHtml(jobs, title, t)
-  )}`;
+  return `data:text/html;charset=utf-8,${encodeURIComponent(exportHtml(jobs, title, t))}`;
 }
 
 export default async function AdminJobsPage({
@@ -302,7 +306,7 @@ export default async function AdminJobsPage({
 
   const users: any[] = await User.find({})
     .sort({ createdAt: -1 })
-    .select("_id name email image role department degree graduatedYear experiences")
+    .select("_id name email image profileImage googleImage role department degree graduatedYear experiences")
     .lean();
 
   const normalUsers = users.filter((user) => user.role !== "admin");
@@ -326,7 +330,7 @@ export default async function AdminJobsPage({
             userId: String(user._id),
             userName: user.name || t.unknownAlumni,
             userEmail: user.email || "",
-            userImage: user.image || "",
+            userImage: user.profileImage || user.image || user.googleImage || "",
             userDepartment: user.degree || user.department || "",
             userGraduatedYear: user.graduatedYear || null,
           }))
@@ -377,81 +381,62 @@ export default async function AdminJobsPage({
   const companyCount = new Set(filteredJobs.map((job) => job.company).filter(Boolean)).size;
 
   const excelHref = csvDataUrl(filteredJobs, t.exportTitle, t);
-  const wordHref = wordDataUrl(filteredJobs, t.exportTitle, t);
   const webHref = htmlDataUrl(filteredJobs, t.exportTitle, t);
 
   return (
-    <main className="min-h-screen bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
+    <main className="min-h-screen bg-[#eef2f7] text-slate-950">
       <div className="flex min-h-screen">
         <AdminSidebar active="jobs" lang={lang} />
 
-        <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
-          <div className="mx-auto max-w-7xl space-y-5">
-           
-
-            <div className="sticky top-3 z-30 rounded-[30px] border border-slate-200 bg-white/95 p-5 shadow-lg shadow-slate-200/60 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-black/20">
-              <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                <div>
-                  <h1 className="text-2xl font-black sm:text-3xl">
+        <section className="min-w-0 flex-1 px-3 pb-5 pt-16 sm:px-4 md:px-5 lg:px-6 lg:pt-5">
+          <div className="mx-auto max-w-7xl space-y-3">
+            <div className="rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm sm:p-4">
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                <div className="min-w-0">
+                  <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
                     {t.title}
                   </h1>
-                  <p className="mt-1 text-sm font-semibold text-slate-400">
+                  <p className="mt-0.5 text-xs font-semibold text-slate-500 sm:text-sm">
                     {t.subtitle}
                   </p>
                 </div>
 
-                <div className="group relative inline-flex self-start xl:self-auto">
-                  <div className="inline-flex rounded-2xl shadow-lg shadow-slate-900/20">
-                    <a
-                      href={excelHref}
-                      download="jobs.csv"
-                      className="inline-flex items-center gap-2 rounded-l-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
-                    >
-                      <Download size={16} />
+                <div className="relative z-50 flex flex-wrap items-center gap-2 overflow-visible">
+                  <ExportButton href={excelHref} fileName="jobs.csv" icon={<FileSpreadsheet size={15} />} label={t.excel} />
+                  <ExportButton href={webHref} fileName="jobs-print.html" icon={<FileText size={15} />} label={t.pdf} />
+                  <ExportButton href={webHref} fileName="jobs-print.html" icon={<Printer size={15} />} label={t.print} />
+                  <ExportButton href={webHref} fileName="jobs.html" icon={<Download size={15} />} label={t.web} />
+
+                  <details className="group relative">
+                    <summary className="inline-flex h-9 cursor-pointer list-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md [&::-webkit-details-marker]:hidden">
                       {t.export}
-                    </a>
+                      <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
+                    </summary>
 
-                    <button
-                      type="button"
-                      className="rounded-r-2xl border-l border-white/15 bg-slate-950 px-3 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
-                    >
-                      ▾
-                    </button>
-                  </div>
-
-                  <div className="invisible absolute right-0 top-full z-40 mt-2 w-56 translate-y-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-300/60 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
-                    <ExportItem
-                      href={excelHref}
-                      fileName="jobs.csv"
-                      icon={<FileSpreadsheet size={16} />}
-                      text={t.excel}
-                    />
-                    <ExportItem
-                      href={wordHref}
-                      fileName="jobs.doc"
-                      icon={<FileText size={16} />}
-                      text={t.word}
-                    />
-                    <ExportItem
-                      href={webHref}
-                      fileName="jobs.html"
-                      icon={<Printer size={16} />}
-                      text={t.web}
-                    />
-                  </div>
+                    <div className="absolute right-0 top-full z-[80] mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-2xl">
+                      <ExportMenuItem href={excelHref} fileName="jobs.csv" icon={<FileSpreadsheet size={15} />} label={t.excel} />
+                      <ExportMenuItem href={webHref} fileName="jobs-print.html" icon={<FileText size={15} />} label={t.pdf} />
+                      <ExportMenuItem href={webHref} fileName="jobs-print.html" icon={<Printer size={15} />} label={t.print} />
+                      <ExportMenuItem href={webHref} fileName="jobs.html" icon={<Download size={15} />} label={t.web} />
+                    </div>
+                  </details>
                 </div>
               </div>
 
-              <form className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto]">
+              <form
+                id="jobs-auto-filter-form"
+                className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]"
+              >
                 <input type="hidden" name="lang" value={lang} />
 
-                <div className="relative md:col-span-2 xl:col-span-1">
-                  <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <div className="relative sm:col-span-2 xl:col-span-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     name="q"
                     defaultValue={rawQ}
                     placeholder={t.searchPlaceholder}
-                    className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                    data-auto-filter="true"
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm font-bold outline-none transition focus:border-[#00BFC4] focus:ring-2 focus:ring-[#00BFC4]/15"
                   />
                 </div>
 
@@ -488,22 +473,41 @@ export default async function AdminJobsPage({
                   <option value="past">{t.past}</option>
                 </SelectBox>
 
-                <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-indigo-600 dark:bg-white dark:text-slate-950 md:col-span-2 xl:col-span-1">
-                  {t.filter}
-                </button>
+                <Link
+                  href={`/admin/jobs?lang=${lang}`}
+                  className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-black text-slate-700 transition hover:border-[#00BFC4] hover:bg-cyan-50 sm:col-span-2 xl:col-span-1"
+                >
+                  {t.reset}
+                </Link>
               </form>
+
+              <AutoFilterScript />
             </div>
 
-            <div className="hidden overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard title={t.totalJobs} value={filteredJobs.length} icon={<Briefcase />} />
+              <StatCard title={t.currentJobs} value={currentCount} icon={<Building2 />} />
+              <StatCard title={t.pastJobs} value={pastCount} icon={<Briefcase />} />
+              <StatCard title={t.companies} value={companyCount} icon={<Building2 />} />
+            </div>
+
+            <div className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-100 px-3 py-2 sm:px-4">
+                <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+                  {filteredJobs.length} {t.totalJobs}
+                </p>
+              </div>
+
               <div className="w-full overflow-x-auto">
-                <table className="min-w-[1150px]">
-                  <thead className="bg-slate-50 dark:bg-slate-950">
+                <table className="min-w-[1180px] text-left">
+                  <thead className="bg-slate-50">
                     <tr>
                       <TableHead>{t.job}</TableHead>
                       <TableHead>{t.company}</TableHead>
                       <TableHead>{t.type}</TableHead>
                       <TableHead>{t.location}</TableHead>
                       <TableHead>{t.salary}</TableHead>
+                      <TableHead>{t.phone}</TableHead>
                       <TableHead>{t.duration}</TableHead>
                       <TableHead>{t.alumni}</TableHead>
                       <TableHead>{t.status}</TableHead>
@@ -511,59 +515,63 @@ export default async function AdminJobsPage({
                     </tr>
                   </thead>
 
-                  <tbody>
+                  <tbody className="divide-y divide-slate-100">
                     {filteredJobs.map((job, index) => (
                       <tr
                         key={`${job.userId}-${index}`}
-                        className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                        className="transition hover:bg-cyan-50/40"
                       >
-                        <td className="px-6 py-4">
-                          <h3 className="line-clamp-1 text-sm font-black">
+                        <td className="px-4 py-3">
+                          <h3 className="line-clamp-1 text-sm font-black text-slate-900">
                             {job.position || t.positionNotProvided}
                           </h3>
-                          <p className="mt-1 line-clamp-1 text-xs font-bold text-slate-400">
+                          <p className="mt-0.5 line-clamp-1 text-xs font-semibold text-slate-400">
                             {job.description || job.website || t.notAvailable}
                           </p>
                         </td>
 
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <Badge>{job.company || t.companyNotProvided}</Badge>
                         </td>
 
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <Badge>{job.employmentType || t.notAvailable}</Badge>
                         </td>
 
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center gap-1.5 text-sm font-black text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3">
+                          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600">
                             <MapPin size={14} />
                             {job.location || t.notAvailable}
                           </span>
                         </td>
 
-                        <td className="px-6 py-4 text-sm font-black">
+                        <td className="px-4 py-3 text-sm font-black text-slate-700">
                           {job.salary || t.notAvailable}
                         </td>
 
-                        <td className="px-6 py-4 text-sm font-black">
+                        <td className="px-4 py-3 text-sm font-bold text-slate-600">
+                          {job.phone || t.notAvailable}
+                        </td>
+
+                        <td className="px-4 py-3 text-sm font-bold text-slate-600">
                           {getDuration(job, t)}
                         </td>
 
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <UserCell job={job} t={t} />
                         </td>
 
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <StatusBadge current={Boolean(job.isCurrent)} t={t} />
                         </td>
 
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <div className="flex justify-end">
                             <Link
                               href={`/admin/users/${job.userId}?lang=${lang}`}
-                              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-700"
+                              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.03]"
                             >
-                              <Eye size={14} />
+                              <Eye size={13} />
                               {t.view}
                             </Link>
                           </div>
@@ -577,18 +585,18 @@ export default async function AdminJobsPage({
               {filteredJobs.length === 0 && <EmptyJobs t={t} />}
             </div>
 
-            <div className="grid gap-3 lg:hidden">
+            <div className="grid gap-2 lg:hidden">
               {filteredJobs.map((job, index) => (
                 <article
                   key={`${job.userId}-mobile-${index}`}
-                  className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+                  className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="line-clamp-1 text-base font-black">
+                      <h3 className="line-clamp-1 text-base font-black text-slate-900">
                         {job.position || t.positionNotProvided}
                       </h3>
-                      <p className="mt-1 text-xs font-bold text-slate-400">
+                      <p className="mt-0.5 text-xs font-bold text-slate-400">
                         {job.company || t.companyNotProvided}
                       </p>
                     </div>
@@ -596,20 +604,22 @@ export default async function AdminJobsPage({
                     <StatusBadge current={Boolean(job.isCurrent)} t={t} />
                   </div>
 
-                  <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="mt-3 grid grid-cols-2 gap-2">
                     <MiniInfo label={t.type} value={job.employmentType || t.notAvailable} />
                     <MiniInfo label={t.location} value={job.location || t.notAvailable} />
                     <MiniInfo label={t.salary} value={job.salary || t.notAvailable} />
+                    <MiniInfo label={t.phone} value={job.phone || t.notAvailable} />
                     <MiniInfo label={t.duration} value={getDuration(job, t)} />
+                    <MiniInfo label={t.contact} value={getContact(job, t)} />
                   </div>
 
-                  <div className="mt-4 rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
+                  <div className="mt-3 rounded-xl bg-slate-50 p-2">
                     <UserCell job={job} t={t} />
                   </div>
 
                   <Link
                     href={`/admin/users/${job.userId}?lang=${lang}`}
-                    className="mt-4 flex h-11 items-center justify-center gap-2 rounded-2xl bg-indigo-600 text-sm font-black text-white"
+                    className="mt-3 flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] text-sm font-black text-white"
                   >
                     <Eye size={15} />
                     {t.view}
@@ -626,6 +636,42 @@ export default async function AdminJobsPage({
   );
 }
 
+function AutoFilterScript() {
+  return (
+    <script
+      dangerouslySetInnerHTML={{
+        __html: `
+          (() => {
+            const form = document.getElementById("jobs-auto-filter-form");
+            if (!form) return;
+
+            let timer = null;
+
+            const submitForm = () => {
+              if (typeof form.requestSubmit === "function") {
+                form.requestSubmit();
+              } else {
+                form.submit();
+              }
+            };
+
+            form.querySelectorAll("select").forEach((el) => {
+              el.addEventListener("change", submitForm);
+            });
+
+            form.querySelectorAll("[data-auto-filter='true']").forEach((el) => {
+              el.addEventListener("input", () => {
+                clearTimeout(timer);
+                timer = setTimeout(submitForm, 450);
+              });
+            });
+          })();
+        `,
+      }}
+    />
+  );
+}
+
 function SelectBox({
   name,
   defaultValue,
@@ -639,32 +685,59 @@ function SelectBox({
     <select
       name={name}
       defaultValue={defaultValue}
-      className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+      className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 outline-none transition focus:border-[#00BFC4] focus:ring-2 focus:ring-[#00BFC4]/15"
     >
       {children}
     </select>
   );
 }
 
-function ExportItem({
+function ExportButton({
   href,
   fileName,
   icon,
-  text,
+  label,
 }: {
   href: string;
   fileName: string;
   icon: React.ReactNode;
-  text: string;
+  label: string;
 }) {
   return (
     <a
       href={href}
       download={fileName}
-      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-black text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+      target={fileName.includes("print") ? "_blank" : undefined}
+      rel={fileName.includes("print") ? "noreferrer" : undefined}
+      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md"
     >
       {icon}
-      {text}
+      <span>{label}</span>
+    </a>
+  );
+}
+
+function ExportMenuItem({
+  href,
+  fileName,
+  icon,
+  label,
+}: {
+  href: string;
+  fileName: string;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <a
+      href={href}
+      download={fileName}
+      target={fileName.includes("print") ? "_blank" : undefined}
+      rel={fileName.includes("print") ? "noreferrer" : undefined}
+      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-cyan-50 hover:text-[#008B8B]"
+    >
+      {icon}
+      {label}
     </a>
   );
 }
@@ -679,16 +752,16 @@ function StatCard({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
-      <div className="flex items-center justify-between gap-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
             {title}
           </p>
-          <h2 className="mt-3 text-3xl font-black">{value}</h2>
+          <h2 className="mt-1 text-2xl font-black text-slate-900">{value}</h2>
         </div>
 
-        <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300 [&_svg]:h-6 [&_svg]:w-6">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#008B8B] [&_svg]:h-5 [&_svg]:w-5">
           {icon}
         </div>
       </div>
@@ -705,13 +778,13 @@ function TableHead({
 }) {
   return (
     <th
-      className={`px-6 py-4 ${
+      className={`px-4 py-3 ${
         align === "right"
           ? "text-right"
           : align === "center"
           ? "text-center"
           : "text-left"
-      } text-xs font-black uppercase tracking-widest text-slate-400`}
+      } text-[11px] font-black uppercase tracking-widest text-slate-400`}
     >
       {children}
     </th>
@@ -720,21 +793,21 @@ function TableHead({
 
 function UserCell({ job, t }: { job: JobItem; t: typeof text.en }) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 items-center gap-2">
       <Image
         src={job.userImage || "/avatar.png"}
         alt={job.userName || t.unknownAlumni}
-        width={42}
-        height={42}
-        className="h-10 w-10 rounded-2xl object-cover"
+        width={36}
+        height={36}
+        className="h-9 w-9 rounded-xl bg-slate-100 object-cover"
       />
 
       <div className="min-w-0">
-        <h4 className="line-clamp-1 text-sm font-black">
+        <h4 className="line-clamp-1 text-sm font-black text-slate-900">
           {job.userName || t.unknownAlumni}
         </h4>
 
-        <p className="line-clamp-1 text-xs font-bold text-slate-400">
+        <p className="line-clamp-1 text-xs font-semibold text-slate-400">
           {job.userDepartment || "Alumni"}
           {job.userGraduatedYear ? ` • ${job.userGraduatedYear}` : ""}
         </p>
@@ -752,10 +825,8 @@ function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-3 py-1.5 text-xs font-black ${
-        current
-          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-          : "bg-slate-100 text-slate-600 dark:bg-slate-950 dark:text-slate-300"
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-black ${
+        current ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
       }`}
     >
       {current ? t.current : t.past}
@@ -765,7 +836,7 @@ function StatusBadge({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-950 dark:text-slate-300">
+    <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-black text-slate-700">
       {children}
     </span>
   );
@@ -779,20 +850,20 @@ function MiniInfo({
   value: string | number;
 }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
+    <div className="rounded-xl bg-slate-50 p-2">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
         {label}
       </p>
-      <p className="mt-1 line-clamp-2 text-sm font-black">{value}</p>
+      <p className="mt-0.5 line-clamp-2 text-sm font-black text-slate-800">{value}</p>
     </div>
   );
 }
 
 function EmptyJobs({ t }: { t: typeof text.en }) {
   return (
-    <div className="p-10 text-center">
+    <div className="p-8 text-center">
       <Briefcase className="mx-auto h-10 w-10 text-slate-400" />
-      <h2 className="mt-4 text-xl font-black">{t.noJobs}</h2>
+      <h2 className="mt-3 text-lg font-black text-slate-900">{t.noJobs}</h2>
       <p className="mt-1 text-sm font-bold text-slate-400">{t.noJobsText}</p>
     </div>
   );
