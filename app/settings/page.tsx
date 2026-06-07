@@ -4,8 +4,6 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import {
-  FaBriefcase,
-  FaBuilding,
   FaEnvelope,
   FaFacebook,
   FaGithub,
@@ -46,6 +44,7 @@ type ProfileData = {
   email?: string;
   image?: string;
   bio?: string;
+  degree?: string;
   graduatedYear?: number | "";
   contactInfo?: {
     phone?: string;
@@ -65,7 +64,6 @@ type ProfileData = {
     tiktok?: string;
     viber?: string;
     line?: string;
-    x?: string;
     whatsapp?: string;
     website?: string;
   };
@@ -89,17 +87,17 @@ const text = {
   en: {
     title: "Profile Settings",
     subtitle: "Edit your alumni profile.",
-    loading: "Loading profile...",
     saveSuccess: "Profile updated successfully.",
     saveFailed: "Failed to save profile.",
     saving: "Saving...",
     saveChanges: "Save",
-    profileInfo: "Register Data",
+    profileInfo: "Personal Fields",
     contactInfo: "Contact",
     workExperience: "Experience",
     socialLinks: "Social Links",
     fullName: "Name",
     email: "Mail",
+    degree: "Degree",
     graduatedYear: "Graduated Year",
     bio: "Bio",
     bioPlaceholder: "Tell alumni about yourself...",
@@ -126,24 +124,24 @@ const text = {
       invalidEmail: "Please enter a valid mail.",
       invalidPhone: "Please enter a valid phone number.",
       invalidSalary: "Salary must be at least 3 digits.",
-      invalidUrl: "URL must start with http:// or https://.",
+      invalidUrl: "Website URL must start with http:// or https://.",
       invalidDate: "End Date must be after Start Date.",
     },
   },
   mm: {
     title: "ပရိုဖိုင် ဆက်တင်များ",
     subtitle: "သင့် alumni profile ကို ပြင်ဆင်ပါ။",
-    loading: "ပရိုဖိုင် ဖွင့်နေသည်...",
     saveSuccess: "ပရိုဖိုင် ပြင်ဆင်ပြီးပါပြီ။",
     saveFailed: "ပရိုဖိုင် သိမ်းဆည်းမှု မအောင်မြင်ပါ။",
     saving: "သိမ်းနေသည်...",
     saveChanges: "သိမ်းမည်",
-    profileInfo: "Register Data",
+    profileInfo: "ကိုယ်ရေးအချက်အလက်",
     contactInfo: "ဆက်သွယ်ရန်",
     workExperience: "အတွေ့အကြုံ",
     socialLinks: "Social Links",
     fullName: "အမည်",
     email: "မေးလ်",
+    degree: "ဘွဲ့",
     graduatedYear: "ဘွဲ့ရနှစ်",
     bio: "Bio",
     bioPlaceholder: "သင့်အကြောင်း ရေးပါ...",
@@ -170,7 +168,7 @@ const text = {
       invalidEmail: "မှန်ကန်သော မေးလ် ထည့်ပါ။",
       invalidPhone: "မှန်ကန်သော ဖုန်းနံပါတ် ထည့်ပါ။",
       invalidSalary: "လစာသည် အနည်းဆုံး ၃ လုံး ဖြစ်ရမည်။",
-      invalidUrl: "URL သည် http:// သို့မဟုတ် https:// ဖြင့် စရမည်။",
+      invalidUrl: "Website URL သည် http:// သို့မဟုတ် https:// ဖြင့် စရမည်။",
       invalidDate: "End Date သည် Start Date ထက် နောက်ကျရမည်။",
     },
   },
@@ -181,6 +179,7 @@ const emptyProfile: ProfileData = {
   email: "",
   image: "",
   bio: "",
+  degree: "",
   graduatedYear: "",
   contactInfo: {
     phone: "",
@@ -200,11 +199,14 @@ const emptyProfile: ProfileData = {
     tiktok: "",
     viber: "",
     line: "",
-    x: "",
     whatsapp: "",
     website: "",
   },
 };
+
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const phoneRegex = /^[0-9+\-\s()]{6,20}$/;
+const urlRegex = /^https?:\/\/[^\s]+\.[^\s]+/i;
 
 export default function SettingsPage() {
   const { lang } = useI18n();
@@ -236,6 +238,7 @@ export default function SettingsPage() {
       setForm({
         ...emptyProfile,
         ...data,
+        degree: data.degree || "",
         graduatedYear: data.graduatedYear || "",
         contactInfo: { ...emptyProfile.contactInfo, ...data.contactInfo },
         experiences: Array.isArray(data.experiences) ? data.experiences : [],
@@ -256,6 +259,13 @@ export default function SettingsPage() {
     setForm((prev) => ({
       ...prev,
       contactInfo: { ...prev.contactInfo, [key]: value },
+    }));
+  }
+
+  function updateSocial(key: keyof NonNullable<ProfileData["socialLinks"]>, value: string) {
+    setForm((prev) => ({
+      ...prev,
+      socialLinks: { ...prev.socialLinks, [key]: value.trim() },
     }));
   }
 
@@ -303,26 +313,38 @@ export default function SettingsPage() {
   }
 
   function validateData() {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const phoneRegex = /^[0-9+\-\s()]{6,20}$/;
-    const urlRegex = /^https?:\/\/.+/i;
+    if (!form.degree?.trim()) {
+      setActiveTab("personal");
+      setError(`${t.degree}: ${t.validation.required}`);
+      return false;
+    }
 
-    if (form.contactInfo?.email && !emailRegex.test(form.contactInfo.email)) {
+    if (form.contactInfo?.email && !emailRegex.test(form.contactInfo.email.trim())) {
       setActiveTab("personal");
       setError(t.validation.invalidEmail);
       return false;
     }
 
-    if (form.contactInfo?.phone && !phoneRegex.test(form.contactInfo.phone)) {
+    if (form.contactInfo?.phone && !phoneRegex.test(form.contactInfo.phone.trim())) {
       setActiveTab("personal");
       setError(t.validation.invalidPhone);
       return false;
     }
 
-    if (form.socialLinks?.website && !urlRegex.test(form.socialLinks.website)) {
+    if (form.socialLinks?.website && !urlRegex.test(form.socialLinks.website.trim())) {
       setActiveTab("social");
       setError(t.validation.invalidUrl);
       return false;
+    }
+
+    for (const [key, value] of Object.entries(form.socialLinks || {})) {
+      if (key === "website") continue;
+
+      if (value && value.startsWith("http") && !urlRegex.test(value)) {
+        setActiveTab("social");
+        setError(`${key}: ${t.validation.invalidUrl}`);
+        return false;
+      }
     }
 
     for (let i = 0; i < (form.experiences || []).length; i++) {
@@ -349,19 +371,19 @@ export default function SettingsPage() {
         return false;
       }
 
-      if (exp.email && !emailRegex.test(exp.email)) {
+      if (exp.email && !emailRegex.test(exp.email.trim())) {
         setActiveTab("experience");
         setError(`${t.workExperience} ${i + 1}: ${t.validation.invalidEmail}`);
         return false;
       }
 
-      if (exp.phone && !phoneRegex.test(exp.phone)) {
+      if (exp.phone && !phoneRegex.test(exp.phone.trim())) {
         setActiveTab("experience");
         setError(`${t.workExperience} ${i + 1}: ${t.validation.invalidPhone}`);
         return false;
       }
 
-      if (exp.website && !urlRegex.test(exp.website)) {
+      if (exp.website && !urlRegex.test(exp.website.trim())) {
         setActiveTab("experience");
         setError(`${t.workExperience} ${i + 1}: ${t.validation.invalidUrl}`);
         return false;
@@ -392,6 +414,7 @@ export default function SettingsPage() {
       const payload = {
         image: form.image || "",
         bio: form.bio || "",
+        degree: form.degree || "",
         contactInfo: {
           phone: form.contactInfo?.phone || "",
           email: form.contactInfo?.email || "",
@@ -429,6 +452,7 @@ export default function SettingsPage() {
       setForm({
         ...emptyProfile,
         ...updated,
+        degree: updated.degree || "",
         graduatedYear: updated.graduatedYear || "",
         contactInfo: { ...emptyProfile.contactInfo, ...updated.contactInfo },
         experiences: Array.isArray(updated.experiences) ? updated.experiences : [],
@@ -459,7 +483,7 @@ export default function SettingsPage() {
 
           <div className="px-4 pb-4">
             <div className="-mt-10 flex flex-col gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex items-end gap-3">
+              <div className="flex min-w-0 items-end gap-3">
                 <ImageUploadEditor
                   image={form.image || ""}
                   title={form.name || t.title}
@@ -522,6 +546,13 @@ export default function SettingsPage() {
               <div className="space-y-3">
                 <Input label={t.fullName} value={form.name || ""} disabled />
                 <Input label={t.email} type="email" value={form.email || ""} disabled />
+                <Input
+                  required
+                  label={t.degree}
+                  value={form.degree || ""}
+                  placeholder="B.C.Sc / B.C.Tech / M.C.Sc"
+                  onChange={(v) => updateField("degree", v)}
+                />
                 <Input label={t.graduatedYear} value={String(form.graduatedYear || "")} disabled />
 
                 <div>
@@ -539,8 +570,21 @@ export default function SettingsPage() {
 
             <Card title={t.contactInfo}>
               <div className="space-y-3">
-                <Input icon={<FaPhone />} label={t.phone} value={form.contactInfo?.phone || ""} onChange={(v) => updateContactField("phone", v)} />
-                <Input icon={<FaEnvelope />} label={t.email} type="email" value={form.contactInfo?.email || ""} onChange={(v) => updateContactField("email", v)} />
+                <Input
+                  icon={<FaPhone />}
+                  label={t.phone}
+                  value={form.contactInfo?.phone || ""}
+                  placeholder="+959123456789"
+                  onChange={(v) => updateContactField("phone", v)}
+                />
+                <Input
+                  icon={<FaEnvelope />}
+                  label={t.email}
+                  type="email"
+                  value={form.contactInfo?.email || ""}
+                  placeholder="name@example.com"
+                  onChange={(v) => updateContactField("email", v)}
+                />
 
                 <div>
                   <Label>{t.address}</Label>
@@ -601,37 +645,10 @@ export default function SettingsPage() {
                     </div>
 
                     <Input required label={t.location} value={exp.location || ""} onChange={(v) => updateExperience(idx, "location", v)} />
-
-                    <Input
-                      required
-                      label={t.salary}
-                      type="number"
-                      min="100"
-                      placeholder="100000"
-                      value={exp.salary || ""}
-                      onChange={(v) => updateExperience(idx, "salary", v)}
-                    />
-
-                    <Input
-                      required
-                      label={t.experienceYear}
-                      type="number"
-                      min="0"
-                      placeholder="2"
-                      value={exp.experienceYear || ""}
-                      onChange={(v) => updateExperience(idx, "experienceYear", v)}
-                    />
-
+                    <Input required label={t.salary} type="number" min="100" placeholder="100000" value={exp.salary || ""} onChange={(v) => updateExperience(idx, "salary", v)} />
+                    <Input required label={t.experienceYear} type="number" min="0" placeholder="2" value={exp.experienceYear || ""} onChange={(v) => updateExperience(idx, "experienceYear", v)} />
                     <Input required label={t.startDate} type="month" value={exp.startDate || ""} onChange={(v) => updateExperience(idx, "startDate", v)} />
-
-                    <Input
-                      required={!exp.isCurrent}
-                      label={t.endDate}
-                      type="month"
-                      value={exp.endDate || ""}
-                      disabled={Boolean(exp.isCurrent)}
-                      onChange={(v) => updateExperience(idx, "endDate", v)}
-                    />
+                    <Input required={!exp.isCurrent} label={t.endDate} type="month" value={exp.endDate || ""} disabled={Boolean(exp.isCurrent)} onChange={(v) => updateExperience(idx, "endDate", v)} />
 
                     <label className="flex items-center gap-2 text-xs font-bold text-slate-700 md:col-span-2">
                       <input
@@ -643,9 +660,9 @@ export default function SettingsPage() {
                       {t.currentJob}
                     </label>
 
-                    <Input icon={<FaPhone />} label={t.phone} value={exp.phone || ""} onChange={(v) => updateExperience(idx, "phone", v)} />
-                    <Input icon={<FaEnvelope />} label={t.email} type="email" value={exp.email || ""} onChange={(v) => updateExperience(idx, "email", v)} />
-                    <Input label={t.website} type="url" value={exp.website || ""} onChange={(v) => updateExperience(idx, "website", v)} />
+                    <Input icon={<FaPhone />} label={t.phone} value={exp.phone || ""} placeholder="+959123456789" onChange={(v) => updateExperience(idx, "phone", v)} />
+                    <Input icon={<FaEnvelope />} label={t.email} type="email" value={exp.email || ""} placeholder="hr@example.com" onChange={(v) => updateExperience(idx, "email", v)} />
+                    <Input label={t.website} type="url" value={exp.website || ""} placeholder="https://example.com" onChange={(v) => updateExperience(idx, "website", v)} />
                   </div>
                 </div>
               ))}
@@ -666,6 +683,7 @@ export default function SettingsPage() {
               <SocialInput icon={<SiLine />} label="Line" value={form.socialLinks?.line || ""} onChange={(v) => updateSocial("line", v)} />
               <SocialInput icon={<SiViber />} label="Viber" value={form.socialLinks?.viber || ""} onChange={(v) => updateSocial("viber", v)} />
               <SocialInput icon={<FaWhatsapp />} label="WhatsApp" value={form.socialLinks?.whatsapp || ""} onChange={(v) => updateSocial("whatsapp", v)} />
+              <SocialInput icon={<FaLocationDot />} label={t.website} value={form.socialLinks?.website || ""} onChange={(v) => updateSocial("website", v)} />
             </div>
           </Card>
         </div>
@@ -677,13 +695,6 @@ export default function SettingsPage() {
       </form>
     </section>
   );
-
-  function updateSocial(key: keyof NonNullable<ProfileData["socialLinks"]>, value: string) {
-    setForm((prev) => ({
-      ...prev,
-      socialLinks: { ...prev.socialLinks, [key]: cleanUsername(value) },
-    }));
-  }
 }
 
 function Card({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
@@ -729,10 +740,14 @@ function Input({
 }) {
   return (
     <div>
-      {label && <Label>{label}{required ? " *" : ""}</Label>}
+      {label && (
+        <Label>
+          {label}
+          {required ? " *" : ""}
+        </Label>
+      )}
       <div className="relative">
         {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">{icon}</span>}
-
         <input
           type={type}
           value={value}
@@ -785,18 +800,11 @@ function SocialInput({
         <input
           type="text"
           value={value || ""}
+          placeholder={label === "Website" ? "https://example.com" : "username or https://..."}
           onChange={(e) => onChange(e.target.value)}
-          className="min-w-0 flex-1 bg-transparent px-2 text-sm font-bold text-slate-800 outline-none"
+          className="min-w-0 flex-1 bg-transparent px-2 text-sm font-bold text-slate-800 outline-none placeholder:text-slate-400"
         />
       </div>
     </div>
   );
-}
-
-function cleanUsername(value: string) {
-  return value
-    .trim()
-    .replace(/^https?:\/\//i, "")
-    .replace(/^www\./i, "")
-    .replace(/^@/, "");
 }
