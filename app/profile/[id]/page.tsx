@@ -398,7 +398,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <section className="min-h-screen  px-0 py-4 text-slate-950 sm:px-4">
+    <section className="min-h-screen  px-10 py-4 text-slate-950 sm:px-4">
       <div className="fixed bottom-6 right-12 z-50">
         <button
           type="button"
@@ -412,9 +412,9 @@ export default function ProfilePage() {
 
       <div className="mx-auto w-full max-w-5xl space-y-4">
         <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="relative h-24 bg-gradient-to-br from-[#00BFC4] via-[#77edec] to-[#339e9e] sm:h-36">
-  <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.28),transparent_35%)]" />
-</div>
+          <div className="relative h-20 bg-gradient-to-br from-[#00BFC4] via-[#77edec] to-[#339e9e] sm:h-32">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.28),transparent_35%)]" />
+          </div>
 
           <div className="relative px-4 pb-3 sm:px-6">
             <div className="-mt-12 flex flex-col gap-3 border-b border-slate-100 pb-4 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
@@ -684,25 +684,19 @@ export default function ProfilePage() {
                   />
                 </div>
               </Card>
-
-              
             </div>
 
             <div className="space-y-4 md:col-span-7">
               <InfoBox
-                    icon={<FaGraduationCap />}
-                    label="Degree"
-                    value={profileData.degree || profileData.department}
-                    emptyText={t.notProvided}
-                  />
+                icon={<FaGraduationCap />}
+                label="Degree"
+                value={profileData.degree || profileData.department}
+                emptyText={t.notProvided}
+              />
               <Card title={t.about}>
-                
                 <p className="whitespace-pre-line break-words text-xs font-semibold leading-6 text-slate-700">
                   {profileData.bio || t.noBio}
                 </p>
-
-                
-
               </Card>
             </div>
           </div>
