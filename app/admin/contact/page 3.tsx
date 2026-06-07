@@ -1,0 +1,473 @@
+// file: app/admin/contact/page.tsx
+
+"use client";
+
+import type React from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Globe, Loader2, Mail, MapPin, Phone, Save } from "lucide-react";
+import { FaFacebookF } from "react-icons/fa6";
+
+import AdminSidebar from "@/components/admin/admin-sidebar";
+
+type Lang = "en" | "mm";
+
+type ContactForm = {
+  phone1: string;
+  phone2: string;
+  email: string;
+  address: string;
+  website: string;
+  facebookUrl: string;
+  facebookName: string;
+  mapUrl: string;
+};
+
+const emptyForm: ContactForm = {
+  phone1: "",
+  phone2: "",
+  email: "",
+  address: "",
+  website: "",
+  facebookUrl: "",
+  facebookName: "",
+  mapUrl: "",
+};
+
+const text = {
+  en: {
+    editTitle: "Edit Contact Data",
+    editSubtitle: "Update public contact information from database.",
+    phone1: "Phone 1",
+    phone2: "Phone 2",
+    email: "Email",
+    website: "Website",
+    facebookName: "Facebook Page Name",
+    facebookUrl: "Facebook URL",
+    address: "Address",
+    mapUrl: "Google Map Embed URL",
+    save: "Save Changes",
+    saving: "Saving...",
+    loadFailed: "Failed to load contact information.",
+    updateFailed: "Failed to update contact information.",
+    updated: "Contact information updated successfully.",
+    contactInfo: "Contact Information",
+    socialInfo: "Website & Social",
+    locationInfo: "Location Information",
+  },
+  mm: {
+    editTitle: "ဆက်သွယ်ရန် အချက်အလက် ပြင်ရန်",
+    editSubtitle: "Public contact page တွင် ပြမည့် အချက်အလက်များကို ပြင်နိုင်ပါသည်။",
+    phone1: "ဖုန်းနံပါတ် ၁",
+    phone2: "ဖုန်းနံပါတ် ၂",
+    email: "အီးမေးလ်",
+    website: "ဝက်ဘ်ဆိုဒ်",
+    facebookName: "Facebook Page အမည်",
+    facebookUrl: "Facebook URL",
+    address: "လိပ်စာ",
+    mapUrl: "Google Map Embed URL",
+    save: "သိမ်းမည်",
+    saving: "သိမ်းနေသည်...",
+    loadFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မဖတ်နိုင်ပါ။",
+    updateFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မပြင်နိုင်ပါ။",
+    updated: "ဆက်သွယ်ရန် အချက်အလက်များ ပြင်ပြီးပါပြီ။",
+    contactInfo: "ဆက်သွယ်ရန် အချက်အလက်",
+    socialInfo: "Website နှင့် Social",
+    locationInfo: "တည်နေရာ အချက်အလက်",
+  },
+};
+
+export default function AdminContactPage() {
+  const searchParams = useSearchParams();
+  const queryLang = searchParams.get("lang");
+  const currentLang: Lang = queryLang === "mm" ? "mm" : "en";
+  const t = text[currentLang];
+
+  const [form, setForm] = useState<ContactForm>(emptyForm);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function loadContact() {
+      setLoading(true);
+
+      try {
+        const res = await fetch("/api/admin/contact", { cache: "no-store" });
+
+        if (res.status === 401) {
+          window.location.href = "/admin/login";
+          return;
+        }
+
+        if (!res.ok) {
+          if (mounted) {
+            setIsError(true);
+            setMessage(t.loadFailed);
+          }
+          return;
+        }
+
+        const data = await res.json();
+
+        if (mounted) {
+          setForm({
+            phone1: data.phone1 || "",
+            phone2: data.phone2 || "",
+            email: data.email || "",
+            address: data.address || "",
+            website: data.website || "",
+            facebookUrl: data.facebookUrl || "",
+            facebookName: data.facebookName || "",
+            mapUrl: data.mapUrl || "",
+          });
+        }
+      } catch (error) {
+        console.error("Load contact failed:", error);
+        if (mounted) {
+          setIsError(true);
+          setMessage(t.loadFailed);
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+
+    loadContact();
+
+    return () => {
+      mounted = false;
+    };
+  }, [t.loadFailed]);
+
+  function updateField(name: keyof ContactForm, value: string) {
+    setForm((prev) => ({ ...prev, [name]: value }));
+    setMessage("");
+    setIsError(false);
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    setSaving(true);
+    setMessage("");
+    setIsError(false);
+
+    try {
+      const res = await fetch("/api/admin/contact", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+
+      if (!res.ok) {
+        setIsError(true);
+        setMessage(t.updateFailed);
+        return;
+      }
+
+      const data = await res.json();
+
+      if (data?.contact) {
+        setForm({
+          phone1: data.contact.phone1 || "",
+          phone2: data.contact.phone2 || "",
+          email: data.contact.email || "",
+          address: data.contact.address || "",
+          website: data.contact.website || "",
+          facebookUrl: data.contact.facebookUrl || "",
+          facebookName: data.contact.facebookName || "",
+          mapUrl: data.contact.mapUrl || "",
+        });
+      }
+
+      setMessage(t.updated);
+    } catch (error) {
+      console.error("Update contact failed:", error);
+      setIsError(true);
+      setMessage(t.updateFailed);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen overflow-hidden bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
+      <div className="flex min-h-screen">
+        <AdminSidebar active="contact" lang={currentLang} />
+
+        <section className="min-w-0 flex-1 px-3 pb-6 pt-20 sm:px-4 lg:px-6 lg:pt-6">
+          <div className="mx-auto max-w-6xl space-y-4">
+            <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900">
+              <div className="relative bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B] px-4 py-5 sm:px-6">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(255,255,255,0.28),transparent_28%),radial-gradient(circle_at_85%_0%,rgba(255,255,255,0.22),transparent_30%)]" />
+                <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-[0.22em] text-white/75">
+                      Admin Contact
+                    </p>
+                    <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">
+                      {t.editTitle}
+                    </h1>
+                    <p className="mt-1 max-w-2xl text-sm font-semibold text-white/85">
+                      {t.editSubtitle}
+                    </p>
+                  </div>
+
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/18 text-white shadow-lg ring-1 ring-white/25">
+                    <MapPin className="h-6 w-6" />
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            {loading ? (
+              <div className="flex min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900">
+                <Loader2 className="h-9 w-9 animate-spin text-[#008B8B]" />
+              </div>
+            ) : (
+              <form
+                onSubmit={submit}
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                        {t.contactInfo}
+                      </h2>
+                      <p className="mt-1 text-xs font-bold text-slate-400">
+                        Fill all public contact data here. Live Preview is removed.
+                      </p>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-4 py-2.5 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                    >
+                      {saving ? (
+                        <Loader2 size={17} className="animate-spin" />
+                      ) : (
+                        <Save size={17} />
+                      )}
+                      {saving ? t.saving : t.save}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-4 p-4 sm:p-5">
+                  <SectionCard title={t.contactInfo}>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <InputCard
+                        icon={<Phone size={17} />}
+                        label={t.phone1}
+                        value={form.phone1}
+                        onChange={(value) => updateField("phone1", value)}
+                        placeholder="044 22725"
+                      />
+
+                      <InputCard
+                        icon={<Phone size={17} />}
+                        label={t.phone2}
+                        value={form.phone2}
+                        onChange={(value) => updateField("phone2", value)}
+                        placeholder="09783543901"
+                      />
+
+                      <InputCard
+                        icon={<Mail size={17} />}
+                        label={t.email}
+                        value={form.email}
+                        onChange={(value) => updateField("email", value)}
+                        placeholder="example@gmail.com"
+                      />
+                    </div>
+                  </SectionCard>
+
+                  <SectionCard title={t.socialInfo}>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <InputCard
+                        icon={<Globe size={17} />}
+                        label={t.website}
+                        value={form.website}
+                        onChange={(value) => updateField("website", value)}
+                        placeholder="ucsh.edu.mm"
+                      />
+
+                      <InputCard
+                        icon={<FaFacebookF size={17} />}
+                        label={t.facebookName}
+                        value={form.facebookName}
+                        onChange={(value) => updateField("facebookName", value)}
+                        placeholder="University of Computer Studies, Hinthada"
+                      />
+
+                      <div className="md:col-span-2">
+                        <InputCard
+                          icon={<FaFacebookF size={17} />}
+                          label={t.facebookUrl}
+                          value={form.facebookUrl}
+                          onChange={(value) => updateField("facebookUrl", value)}
+                          placeholder="https://www.facebook.com/..."
+                        />
+                      </div>
+                    </div>
+                  </SectionCard>
+
+                  <SectionCard title={t.locationInfo}>
+                    <div className="grid gap-3">
+                      <TextareaCard
+                        icon={<MapPin size={17} />}
+                        label={t.address}
+                        value={form.address}
+                        onChange={(value) => updateField("address", value)}
+                        placeholder={t.address}
+                      />
+
+                      <TextareaCard
+                        icon={<MapPin size={17} />}
+                        label={t.mapUrl}
+                        value={form.mapUrl}
+                        onChange={(value) => updateField("mapUrl", value)}
+                        placeholder="https://www.google.com/maps?q=...&output=embed"
+                      />
+                    </div>
+                  </SectionCard>
+
+                  {message && (
+                    <div
+                      className={`rounded-xl border px-4 py-3 text-sm font-black ${
+                        isError
+                          ? "border-red-200 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                      }`}
+                    >
+                      {message}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-end">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-5 py-2.5 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {saving ? (
+                        <Loader2 size={17} className="animate-spin" />
+                      ) : (
+                        <Save size={17} />
+                      )}
+                      {saving ? t.saving : t.save}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function SectionCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/40 sm:p-4">
+      <div className="mb-3 flex items-center gap-2">
+        <span className="h-2 w-2 rounded-full bg-[#00BFC4]" />
+        <h3 className="text-sm font-black text-slate-800 dark:text-slate-100">
+          {title}
+        </h3>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function IconBox({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-md shadow-cyan-500/20">
+      {children}
+    </div>
+  );
+}
+
+function InputCard({
+  icon,
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <label className="block rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:ring-4 focus-within:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mb-2 flex items-center gap-3">
+        <IconBox>{icon}</IconBox>
+        <span className="text-sm font-black text-slate-700 dark:text-slate-200">
+          {label}
+        </span>
+      </div>
+
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+      />
+    </label>
+  );
+}
+
+function TextareaCard({
+  icon,
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <label className="block rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:ring-4 focus-within:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mb-2 flex items-center gap-3">
+        <IconBox>{icon}</IconBox>
+        <span className="text-sm font-black text-slate-700 dark:text-slate-200">
+          {label}
+        </span>
+      </div>
+
+      <textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        rows={3}
+        className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+      />
+    </label>
+  );
+}
