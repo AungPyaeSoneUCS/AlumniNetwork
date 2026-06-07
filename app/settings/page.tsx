@@ -12,7 +12,6 @@ import {
   FaLocationDot,
   FaPhone,
   FaPlus,
-  FaFloppyDisk as FaSave,
   FaTelegram,
   FaTiktok,
   FaTrash,
@@ -20,6 +19,7 @@ import {
   FaYoutube,
 } from "react-icons/fa6";
 import { SiLine, SiViber } from "react-icons/si";
+import { Save } from "lucide-react";
 
 import ImageUploadEditor from "@/components/image-upload-editor";
 import { useI18n } from "@/components/providers";
@@ -69,6 +69,16 @@ type ProfileData = {
   };
 };
 
+const degrees = [
+  "B.C.Sc",
+  "B.C.Tech",
+  "M.C.Sc",
+  "M.C.Tech",
+  "D.C.Sc",
+  "M.I.Sc",
+  "Ph.D",
+];
+
 const employmentTypes = [
   "",
   "Full-Time",
@@ -98,6 +108,7 @@ const text = {
     fullName: "Name",
     email: "Mail",
     degree: "Degree",
+    selectDegree: "Select Degree",
     graduatedYear: "Graduated Year",
     bio: "Bio",
     bioPlaceholder: "Tell alumni about yourself...",
@@ -142,6 +153,7 @@ const text = {
     fullName: "အမည်",
     email: "မေးလ်",
     degree: "ဘွဲ့",
+    selectDegree: "ဘွဲ့ ရွေးပါ",
     graduatedYear: "ဘွဲ့ရနှစ်",
     bio: "Bio",
     bioPlaceholder: "သင့်အကြောင်း ရေးပါ...",
@@ -207,6 +219,9 @@ const emptyProfile: ProfileData = {
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phoneRegex = /^[0-9+\-\s()]{6,20}$/;
 const urlRegex = /^https?:\/\/[^\s]+\.[^\s]+/i;
+
+const gradientBtn =
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100";
 
 export default function SettingsPage() {
   const { lang } = useI18n();
@@ -313,6 +328,8 @@ export default function SettingsPage() {
   }
 
   function validateData() {
+    setError("");
+
     if (!form.degree?.trim()) {
       setActiveTab("personal");
       setError(`${t.degree}: ${t.validation.required}`);
@@ -331,16 +348,8 @@ export default function SettingsPage() {
       return false;
     }
 
-    if (form.socialLinks?.website && !urlRegex.test(form.socialLinks.website.trim())) {
-      setActiveTab("social");
-      setError(t.validation.invalidUrl);
-      return false;
-    }
-
     for (const [key, value] of Object.entries(form.socialLinks || {})) {
-      if (key === "website") continue;
-
-      if (value && value.startsWith("http") && !urlRegex.test(value)) {
+      if (value && !urlRegex.test(value)) {
         setActiveTab("social");
         setError(`${key}: ${t.validation.invalidUrl}`);
         return false;
@@ -503,8 +512,8 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <button type="submit" disabled={saving} className="save-btn">
-                <FaSave />
+              <button type="submit" disabled={saving} className={gradientBtn}>
+                <Save className="text-[11px]" />
                 {saving ? t.saving : t.saveChanges}
               </button>
             </div>
@@ -540,19 +549,31 @@ export default function SettingsPage() {
           </div>
         </header>
 
-        <div className={activeTab === "personal" ? "block" : "hidden"}>
+        {activeTab === "personal" && (
           <div className="grid gap-4 md:grid-cols-2">
             <Card title={t.profileInfo}>
               <div className="space-y-3">
                 <Input label={t.fullName} value={form.name || ""} disabled />
                 <Input label={t.email} type="email" value={form.email || ""} disabled />
-                <Input
-                  required
-                  label={t.degree}
-                  value={form.degree || ""}
-                  placeholder="B.C.Sc / B.C.Tech / M.C.Sc"
-                  onChange={(v) => updateField("degree", v)}
-                />
+
+                <div>
+                  <Label>
+                    {t.degree} *
+                  </Label>
+                  <Select
+                    required
+                    value={form.degree || ""}
+                    onChange={(v) => updateField("degree", v)}
+                  >
+                    <option value="">{t.selectDegree}</option>
+                    {degrees.map((degree) => (
+                      <option key={degree} value={degree}>
+                        {degree}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
                 <Input label={t.graduatedYear} value={String(form.graduatedYear || "")} disabled />
 
                 <div>
@@ -601,14 +622,14 @@ export default function SettingsPage() {
               </div>
             </Card>
           </div>
-        </div>
+        )}
 
-        <div className={activeTab === "experience" ? "block" : "hidden"}>
+        {activeTab === "experience" && (
           <Card
             title={t.workExperience}
             action={
-              <button type="button" onClick={addExperience} className="add-btn">
-                <FaPlus size={11} /> {t.addExperience}
+              <button type="button" onClick={addExperience} className={gradientBtn}>
+                <FaPlus className="text-[11px]" /> {t.addExperience}
               </button>
             }
           >
@@ -645,8 +666,8 @@ export default function SettingsPage() {
                     </div>
 
                     <Input required label={t.location} value={exp.location || ""} onChange={(v) => updateExperience(idx, "location", v)} />
-                    <Input required label={t.salary} type="number" min="100" placeholder="100000" value={exp.salary || ""} onChange={(v) => updateExperience(idx, "salary", v)} />
-                    <Input required label={t.experienceYear} type="number" min="0" placeholder="2" value={exp.experienceYear || ""} onChange={(v) => updateExperience(idx, "experienceYear", v)} />
+                    <Input required label={t.salary} type="number" min="100" value={exp.salary || ""} onChange={(v) => updateExperience(idx, "salary", v)} />
+                    <Input required label={t.experienceYear} type="number" min="0" value={exp.experienceYear || ""} onChange={(v) => updateExperience(idx, "experienceYear", v)} />
                     <Input required label={t.startDate} type="month" value={exp.startDate || ""} onChange={(v) => updateExperience(idx, "startDate", v)} />
                     <Input required={!exp.isCurrent} label={t.endDate} type="month" value={exp.endDate || ""} disabled={Boolean(exp.isCurrent)} onChange={(v) => updateExperience(idx, "endDate", v)} />
 
@@ -660,17 +681,17 @@ export default function SettingsPage() {
                       {t.currentJob}
                     </label>
 
-                    <Input icon={<FaPhone />} label={t.phone} value={exp.phone || ""} placeholder="+959123456789" onChange={(v) => updateExperience(idx, "phone", v)} />
-                    <Input icon={<FaEnvelope />} label={t.email} type="email" value={exp.email || ""} placeholder="hr@example.com" onChange={(v) => updateExperience(idx, "email", v)} />
+                    <Input icon={<FaPhone />} label={t.phone} value={exp.phone || ""} onChange={(v) => updateExperience(idx, "phone", v)} />
+                    <Input icon={<FaEnvelope />} label={t.email} type="email" value={exp.email || ""} onChange={(v) => updateExperience(idx, "email", v)} />
                     <Input label={t.website} type="url" value={exp.website || ""} placeholder="https://example.com" onChange={(v) => updateExperience(idx, "website", v)} />
                   </div>
                 </div>
               ))}
             </div>
           </Card>
-        </div>
+        )}
 
-        <div className={activeTab === "social" ? "block" : "hidden"}>
+        {activeTab === "social" && (
           <Card title={t.socialLinks}>
             <div className="grid gap-3 sm:grid-cols-2">
               <SocialInput icon={<FaFacebook />} label="Facebook" value={form.socialLinks?.facebook || ""} onChange={(v) => updateSocial("facebook", v)} />
@@ -686,22 +707,34 @@ export default function SettingsPage() {
               <SocialInput icon={<FaLocationDot />} label={t.website} value={form.socialLinks?.website || ""} onChange={(v) => updateSocial("website", v)} />
             </div>
           </Card>
-        </div>
+        )}
 
-        <button type="submit" disabled={saving} className="save-btn w-full sm:w-auto">
-          <FaSave />
-          {saving ? t.saving : t.saveChanges}
-        </button>
+        <div className="flex justify-center sm:justify-end">
+          <button type="submit" disabled={saving} className={gradientBtn}>
+            <Save className="text-[11px]" />
+            {saving ? t.saving : t.saveChanges}
+          </button>
+        </div>
       </form>
     </section>
   );
 }
 
-function Card({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Card({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">{title}</h2>
+        <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">
+          {title}
+        </h2>
         {action}
       </div>
       {children}
@@ -710,7 +743,11 @@ function Card({ title, children, action }: { title: string; children: React.Reac
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-slate-500">{children}</label>;
+  return (
+    <label className="mb-1.5 block text-[10px] font-black uppercase tracking-wider text-slate-500">
+      {children}
+    </label>
+  );
 }
 
 function inputClass(extra = "") {
@@ -746,8 +783,14 @@ function Input({
           {required ? " *" : ""}
         </Label>
       )}
+
       <div className="relative">
-        {icon && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">{icon}</span>}
+        {icon && (
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+            {icon}
+          </span>
+        )}
+
         <input
           type={type}
           value={value}
@@ -775,7 +818,12 @@ function Select({
   required?: boolean;
 }) {
   return (
-    <select required={required} value={value} onChange={(e) => onChange(e.target.value)} className={inputClass("bg-white")}>
+    <select
+      required={required}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={inputClass("bg-white")}
+    >
       {children}
     </select>
   );
@@ -795,12 +843,16 @@ function SocialInput({
   return (
     <div>
       <Label>{label}</Label>
+
       <div className="flex h-[42px] items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition focus-within:border-[#25C9C8] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#25C9C8]/10">
-        <span className="flex w-10 shrink-0 justify-center text-sm text-slate-500">{icon}</span>
+        <span className="flex w-10 shrink-0 justify-center text-sm text-slate-500">
+          {icon}
+        </span>
+
         <input
           type="text"
           value={value || ""}
-          placeholder={label === "Website" ? "https://example.com" : "username or https://..."}
+          placeholder={label === "Website" ? "https://example.com" : "https://..."}
           onChange={(e) => onChange(e.target.value)}
           className="min-w-0 flex-1 bg-transparent px-2 text-sm font-bold text-slate-800 outline-none placeholder:text-slate-400"
         />
