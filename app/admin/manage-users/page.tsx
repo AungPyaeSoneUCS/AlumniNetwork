@@ -5,6 +5,7 @@ import Image from "next/image";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  ChevronDown,
   Download,
   FileSpreadsheet,
   FileText,
@@ -18,33 +19,19 @@ import {
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
-import PrintUsersButton from "@/components/admin/print-users-button";
 import AdminSidebar from "@/components/admin/admin-sidebar";
 import AutoSubmitManageUsersFilters from "@/components/admin/auto-submit-manage-users-filters";
+import PrintUsersButton from "@/components/admin/print-users-button";
 
 type Lang = "en" | "mm";
 
 const text = {
   en: {
-    admin: "Admin",
-    alumniPanel: "Alumni Panel",
-    dashboard: "Dashboard",
-    usersAnalytics: "Users Analytics",
-    manageUsers: "Manage Users",
-    jobs: "Jobs",
-    posts: "Posts",
-    registerData: "Register Data",
-    logout: "Logout",
-    english: "English",
-    myanmar: "Myanmar",
     pageTitle: "Manage Users",
     pageSubtitle: "Filter, export, and delete user accounts.",
     searchPlaceholder: "Search name, email, phone, degree...",
     allDegree: "All Degree",
     allYear: "All Year",
-    active: "Active",
-    blocked: "Blocked",
-    filter: "Filter",
     user: "User",
     degree: "Degree",
     year: "Year",
@@ -57,35 +44,23 @@ const text = {
     noUsersFound: "No Users Found",
     noUsersText: "Try changing search, year, or degree filters.",
     export: "Export",
-    exportExcel: "Excel (.csv)",
-    exportPdf: "PDF (.pdf)",
-    exportWeb: "Web (.html)",
+    exportExcel: "Excel",
+    exportPdf: "PDF",
+    exportPrint: "Print",
+    exportWeb: "Web",
     exportTitle: "Managed Users Export",
     name: "Name",
     email: "Email",
     graduatedYear: "Graduated Year",
+    totalUsers: "Users",
   },
   mm: {
-    admin: "အက်မင်",
-    alumniPanel: "Alumni Panel",
-    dashboard: "Dashboard",
-    usersAnalytics: "အသုံးပြုသူ စာရင်းဇယား",
-    manageUsers: "အသုံးပြုသူ စီမံရန်",
-    jobs: "အလုပ်အကိုင်များ",
-    posts: "ပို့စ်များ",
-    registerData: "မှတ်ပုံတင်ဒေတာ",
-    logout: "ထွက်ရန်",
-    english: "English",
-    myanmar: "မြန်မာ",
     pageTitle: "အသုံးပြုသူ စီမံရန်",
     pageSubtitle:
       "အသုံးပြုသူများကို ရှာဖွေ၊ export ထုတ် နှင့် delete ပြုလုပ်နိုင်သည်။",
     searchPlaceholder: "နာမည်၊ email၊ phone၊ degree ဖြင့် ရှာရန်...",
     allDegree: "Degree အားလုံး",
     allYear: "ခုနှစ် အားလုံး",
-    active: "အသုံးပြုနိုင်",
-    blocked: "ပိတ်ထားသည်",
-    filter: "ရှာမည်",
     user: "အသုံးပြုသူ",
     degree: "Degree",
     year: "ခုနှစ်",
@@ -98,13 +73,15 @@ const text = {
     noUsersFound: "အသုံးပြုသူ မတွေ့ပါ",
     noUsersText: "Search၊ ခုနှစ်၊ Degree filter ပြောင်းကြည့်ပါ။",
     export: "Export",
-    exportExcel: "Excel (.csv)",
-    exportPdf: "PDF (.pdf)",
-    exportWeb: "Web (.html)",
+    exportExcel: "Excel",
+    exportPdf: "PDF",
+    exportPrint: "Print",
+    exportWeb: "Web",
     exportTitle: "Managed Users Export",
     name: "Name",
     email: "Email",
     graduatedYear: "Graduated Year",
+    totalUsers: "Users",
   },
 };
 
@@ -186,11 +163,11 @@ function exportHtml(users: any[], title: string, t: typeof text.en) {
   <meta charset="utf-8" />
   <title>${escapeHtml(title)}</title>
   <style>
-    body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}
-    h1{font-size:24px;margin:0 0 18px}
-    table{width:100%;border-collapse:collapse}
+    body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#0f172a;background:#f8fafc}
+    h1{font-size:24px;margin:0 0 16px}
+    table{width:100%;border-collapse:collapse;background:#fff}
     th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
-    th{background:#f1f5f9;font-weight:700}
+    th{background:#ecfeff;font-weight:700;color:#0f766e}
     tr:nth-child(even){background:#f8fafc}
   </style>
 </head>
@@ -231,6 +208,7 @@ function pdfText(value: any, max = 30) {
   const clean = String(value ?? "")
     .replace(/[\r\n]+/g, " ")
     .trim();
+
   return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
 }
 
@@ -246,7 +224,6 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
   const rowHeight = 24;
   const colWidths = [140, 230, 140, 135, 95];
   const tableWidth = colWidths.reduce((sum, width) => sum + width, 0);
-
   const headerRow = [t.name, t.email, t.phone, t.degree, t.graduatedYear];
 
   const dataRows = users.map((user) => [
@@ -264,9 +241,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
     pages.push([headerRow, ...dataRows.slice(i, i + rowsPerPage)]);
   }
 
-  if (pages.length === 0) {
-    pages.push([headerRow]);
-  }
+  if (pages.length === 0) pages.push([headerRow]);
 
   const colX = colWidths.reduce<number[]>(
     (acc, width) => [...acc, acc[acc.length - 1] + width],
@@ -299,11 +274,8 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
       "ET",
     );
 
-    commands.push("0.94 0.96 0.99 rg");
-    commands.push(
-      `${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`,
-    );
-
+    commands.push("0.91 1 1 rg");
+    commands.push(`${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`);
     commands.push("0 0 0 RG");
     commands.push("0 0 0 rg");
     commands.push("0.7 w");
@@ -518,100 +490,107 @@ export default async function AdminManageUsersPage({
       <div className="flex min-h-screen">
         <AdminSidebar active="manage-users" lang={lang} />
 
-        <section className="min-w-0 flex-1 px-3 pb-5 pt-16 sm:px-4 lg:px-5 lg:pt-5">
+        <section className="min-w-0 flex-1 px-2 pb-4 pt-14 sm:px-3 lg:px-4 lg:pt-4">
           <div className="mx-auto max-w-7xl space-y-3">
-            <div className="overflow-visible rounded-2xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-4">
-              <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
+            <div className="relative z-40 overflow-visible rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
+              <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
                 <div className="min-w-0">
-                  <div className="inline-flex items-center gap-2 rounded-full bg-[#00BFC4]/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-[#008B8B]">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#00BFC4]/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#008B8B]">
                     <Users size={13} />
-                    {filteredUsers.length} / {users.length}
+                    {filteredUsers.length} / {users.length} {t.totalUsers}
                   </div>
-                  <h1 className="mt-2 text-xl font-black sm:text-2xl">
+
+                  <h1 className="mt-2 text-xl font-black leading-tight sm:text-2xl">
                     {t.pageTitle}
                   </h1>
-                  <p className="mt-0.5 text-xs font-semibold text-slate-400 sm:text-sm">
+
+                  <p className="mt-0.5 max-w-2xl text-xs font-semibold text-slate-500 sm:text-sm">
                     {t.pageSubtitle}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 overflow-visible">
+                <div className="relative z-50 flex w-full flex-wrap items-center gap-2 overflow-visible xl:w-auto xl:justify-end">
                   <ExportButton
                     href={excelHref}
                     fileName="managed-users.csv"
                     icon={<FileSpreadsheet size={15} />}
-                    text="Excel"
+                    text={t.exportExcel}
                   />
                   <ExportButton
                     href={pdfHref}
                     fileName="managed-users.pdf"
                     icon={<FileText size={15} />}
-                    text="PDF"
+                    text={t.exportPdf}
                   />
-                  <span className="inline-flex [&>button]:inline-flex [&>button]:items-center [&>button]:gap-2 [&>button]:rounded-xl [&>button]:bg-gradient-to-r [&>button]:from-[#00BFC4] [&>button]:to-[#008B8B] [&>button]:px-3 [&>button]:py-2 [&>button]:text-xs [&>button]:font-black [&>button]:text-white [&>button]:shadow-md [&>button]:shadow-cyan-500/20 [&>button]:transition [&>button]:hover:scale-[1.02]">
+
+                  <span className="inline-flex [&>button]:inline-flex [&>button]:h-9 [&>button]:items-center [&>button]:gap-2 [&>button]:rounded-xl [&>button]:bg-gradient-to-r [&>button]:from-[#00BFC4] [&>button]:to-[#008B8B] [&>button]:px-3 [&>button]:py-2 [&>button]:text-xs [&>button]:font-black [&>button]:text-white [&>button]:shadow-md [&>button]:shadow-cyan-500/20 [&>button]:transition [&>button]:hover:scale-[1.02]">
                     <PrintUsersButton html={printHtml} />
                   </span>
+
                   <ExportButton
                     href={webHref}
                     fileName="managed-users.html"
                     icon={<Globe2 size={15} />}
-                    text="Web"
+                    text={t.exportWeb}
                   />
 
-                  <div className="group relative z-[200] inline-flex overflow-visible">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-3 py-2 text-xs font-black text-white shadow-md shadow-slate-900/20 transition hover:scale-[1.02] hover:bg-[#008B8B] dark:bg-white dark:text-slate-950"
-                    >
+                  <details className="group relative z-[200] inline-flex overflow-visible">
+                    <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-xl bg-slate-950 px-3 py-2 text-xs font-black text-white shadow-md shadow-slate-900/20 transition hover:scale-[1.02] hover:bg-[#008B8B] marker:hidden dark:bg-white dark:text-slate-950 [&::-webkit-details-marker]:hidden">
                       <Download size={15} />
                       {t.export}
-                      <span className="text-[10px]">▾</span>
-                    </button>
+                      <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
+                    </summary>
 
-                    <div className="  absolute right-0 top-full z-[9999] mt-2 w-56 translate-y-1 rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-400/40 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
+                    <div className="absolute right-0 top-full z-[9999] mt-2 w-48 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-400/40 dark:border-slate-800 dark:bg-slate-950 max-[420px]:right-auto max-[420px]:left-0">
                       <ExportItem
                         href={excelHref}
                         fileName="managed-users.csv"
                         icon={<FileSpreadsheet size={16} />}
-                        text="Excel"
+                        text={t.exportExcel}
                       />
+
                       <ExportItem
                         href={pdfHref}
                         fileName="managed-users.pdf"
                         icon={<FileText size={16} />}
-                        text="PDF"
+                        text={t.exportPdf}
                       />
+
+                      <div className="flex [&>button]:flex [&>button]:w-full [&>button]:items-center [&>button]:gap-3 [&>button]:rounded-xl [&>button]:px-3 [&>button]:py-2 [&>button]:text-left [&>button]:text-sm [&>button]:font-black [&>button]:text-slate-700 [&>button]:transition [&>button]:hover:bg-slate-100 dark:[&>button]:text-slate-200 dark:[&>button]:hover:bg-slate-900">
                         <PrintUsersButton html={printHtml} />
-                      
+                      </div>
+
                       <ExportItem
                         href={webHref}
                         fileName="managed-users.html"
                         icon={<Globe2 size={16} />}
-                        text="Web"
+                        text={t.exportWeb}
                       />
                     </div>
-                  </div>
+                  </details>
                 </div>
               </div>
 
-              <AutoSubmitManageUsersFilters
-                lang={lang}
-                q={rawQ}
-                degree={selectedDegree}
-                year={selectedYear}
-                degreeOptions={degreeOptions}
-                yearOptions={yearOptions}
-                labels={{
-                  searchPlaceholder: t.searchPlaceholder,
-                  allDegree: t.allDegree,
-                  allYear: t.allYear,
-                }}
-              />
+              <div className="mt-3">
+                <AutoSubmitManageUsersFilters
+                  lang={lang}
+                  q={rawQ}
+                  degree={selectedDegree}
+                  year={selectedYear}
+                  degreeOptions={degreeOptions}
+                  yearOptions={yearOptions}
+                  labels={{
+                    searchPlaceholder: t.searchPlaceholder,
+                    allDegree: t.allDegree,
+                    allYear: t.allYear,
+                  }}
+                />
+              </div>
             </div>
 
-            <div className="hidden overflow-visible rounded-2xl border border-slate-200 bg-white shadow-md shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
-              <div className="w-full overflow-x-auto rounded-2xl">
-                <table className="min-w-[920px] w-full border-separate border-spacing-0">
+            <div className="hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:block">
+              <div className="overflow-x-auto rounded-2xl">
+                <table className="w-full min-w-[920px] border-separate border-spacing-0">
                   <thead className="bg-slate-50 dark:bg-slate-950">
                     <tr>
                       <TableHead>{t.user}</TableHead>
@@ -626,7 +605,7 @@ export default async function AdminManageUsersPage({
                     {filteredUsers.map((user) => (
                       <tr
                         key={String(user._id)}
-                        className="border-t border-slate-100 transition hover:bg-[#00BFC4]/5 dark:border-slate-800 dark:hover:bg-slate-950"
+                        className="transition hover:bg-[#00BFC4]/5 dark:hover:bg-slate-950"
                       >
                         <td className="border-t border-slate-100 px-4 py-2.5 dark:border-slate-800">
                           <UserCell user={user} t={t} />
@@ -672,11 +651,11 @@ export default async function AdminManageUsersPage({
               {filteredUsers.map((user) => (
                 <article
                   key={String(user._id)}
-                  className="rounded-2xl border border-slate-200 bg-white p-3 shadow-md shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+                  className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900"
                 >
                   <UserCell user={user} t={t} />
 
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
                     <MiniInfo label={t.phone} value={getPhone(user, t)} />
                     <MiniInfo label={t.degree} value={getDegree(user, t)} />
                     <MiniInfo
@@ -688,7 +667,7 @@ export default async function AdminManageUsersPage({
                   <div className="mt-3 flex justify-end">
                     <form action={deleteUserAccount}>
                       <input type="hidden" name="id" value={String(user._id)} />
-                      <button className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-3 py-1.5 text-[11px] font-black text-white">
+                      <button className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-3 py-1.5 text-[11px] font-black text-white shadow-sm transition hover:bg-red-600">
                         <Trash2 size={13} />
                         {t.delete}
                       </button>
@@ -706,7 +685,6 @@ export default async function AdminManageUsersPage({
   );
 }
 
-
 function ExportButton({
   href,
   fileName,
@@ -722,7 +700,7 @@ function ExportButton({
     <a
       href={href}
       download={fileName}
-      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-2 text-xs font-black text-white shadow-md shadow-cyan-500/20 transition hover:scale-[1.02]"
+      className="inline-flex h-9 items-center gap-2 rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-3 py-2 text-xs font-black text-white shadow-md shadow-cyan-500/20 transition hover:scale-[1.02]"
     >
       {icon}
       {text}
@@ -779,7 +757,7 @@ function UserCell({ user, t }: { user: any; t: typeof text.en }) {
         alt={user.name || t.user}
         width={40}
         height={40}
-        className="h-10 w-10 rounded-xl object-cover"
+        className="h-10 w-10 rounded-xl border border-slate-100 bg-slate-50 object-cover dark:border-slate-800 dark:bg-slate-950"
       />
 
       <div className="min-w-0">
@@ -788,7 +766,7 @@ function UserCell({ user, t }: { user: any; t: typeof text.en }) {
         </h3>
 
         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
-          <Mail size={12} />
+          <Mail size={12} className="shrink-0" />
           <span className="line-clamp-1">{user.email || t.noEmail}</span>
         </p>
       </div>
@@ -798,7 +776,7 @@ function UserCell({ user, t }: { user: any; t: typeof text.en }) {
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-[#00BFC4]/10 px-2.5 py-1 text-[11px] font-black text-[#008B8B] dark:bg-slate-950 dark:text-cyan-300">
+    <span className="inline-flex rounded-full bg-[#00BFC4]/10 px-2.5 py-1 text-[11px] font-black text-[#008B8B] dark:bg-slate-950 dark:text-cyan-300">
       {children}
     </span>
   );
@@ -806,18 +784,18 @@ function Badge({ children }: { children: React.ReactNode }) {
 
 function MiniInfo({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-slate-950">
+    <div className="min-w-0 rounded-xl bg-slate-50 p-2.5 dark:bg-slate-950">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
         {label}
       </p>
-      <p className="mt-0.5 text-xs font-black">{value}</p>
+      <p className="mt-0.5 break-words text-xs font-black">{value}</p>
     </div>
   );
 }
 
 function EmptyUsers({ t }: { t: typeof text.en }) {
   return (
-    <div className="p-8 text-center">
+    <div className="rounded-2xl bg-white p-8 text-center dark:bg-slate-900">
       <Users className="mx-auto h-10 w-10 text-slate-400" />
       <h2 className="mt-4 text-xl font-black">{t.noUsersFound}</h2>
       <p className="mt-1 text-sm font-bold text-slate-400">{t.noUsersText}</p>
