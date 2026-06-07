@@ -378,7 +378,7 @@ export default async function AdminJobsPage({
 
         <section className="min-w-0 flex-1 px-3 pb-5 pt-16 sm:px-4 md:px-5 lg:px-6 lg:pt-5">
           <div className="mx-auto max-w-7xl space-y-3">
-            <div className="rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm sm:p-4">
+            <div className="relative z-30 overflow-visible rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm sm:p-4">
               <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-w-0">
                   <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
@@ -389,7 +389,7 @@ export default async function AdminJobsPage({
                   </p>
                 </div>
 
-                <div className="relative z-50 flex flex-wrap items-center gap-2 overflow-visible">
+                <div className="relative z-50 flex w-full flex-wrap items-center gap-2 overflow-visible sm:justify-end xl:w-auto">
                   <ExportButton
                     href={excelHref}
                     fileName="jobs.csv"
@@ -415,13 +415,13 @@ export default async function AdminJobsPage({
                     label={t.web}
                   />
 
-                  <details className="group relative">
-                    <summary className="inline-flex h-9 cursor-pointer list-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md [&::-webkit-details-marker]:hidden">
+                  <details className="group relative z-[90] overflow-visible">
+                    <summary className="inline-flex h-9 flex-none cursor-pointer list-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md [&::-webkit-details-marker]:hidden">
                       {t.export}
                       <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
                     </summary>
 
-                    <div className="absolute right-0 top-full z-[80] mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-2xl">
+                    <div className="absolute left-0 top-full z-[999] mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-2xl sm:left-auto sm:right-0">
                       <ExportMenuItem
                         href={excelHref}
                         fileName="jobs.csv"
@@ -721,7 +721,7 @@ function ExportButton({
       download={fileName}
       target={fileName.includes("print") ? "_blank" : undefined}
       rel={fileName.includes("print") ? "noreferrer" : undefined}
-      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md"
+      className="inline-flex h-9 flex-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md"
     >
       {icon}
       <span>{label}</span>
