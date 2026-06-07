@@ -186,7 +186,12 @@ function csvDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
   return `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csv}`)}`;
 }
 
-function exportHtml(jobs: JobItem[], title: string, t: typeof text.en) {
+function exportHtml(
+  jobs: JobItem[],
+  title: string,
+  t: typeof text.en,
+  autoPrint = false,
+) {
   const rows = jobs
     .map(
       (job) => `
@@ -212,22 +217,34 @@ function exportHtml(jobs: JobItem[], title: string, t: typeof text.en) {
   <title>${escapeHtml(title)}</title>
   <style>
     @page{size:A4 landscape;margin:12mm}
-    *{box-sizing:border-box}
+    *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
     body{font-family:Arial,sans-serif;padding:20px;color:#0f172a;background:#f8fafc}
-    h1{font-size:24px;margin:0 0 14px;color:#008B8B}
-    table{width:100%;border-collapse:collapse;background:white}
+    .sheet{overflow:hidden;border:1px solid #cbd5e1;border-radius:18px;background:white;box-shadow:0 10px 30px rgba(15,23,42,.08)}
+    .hero{background:linear-gradient(135deg,#25C9C8,#008B8B);padding:18px 20px;color:white}
+    h1{font-size:24px;margin:0;font-weight:900;color:white}
+    .meta{margin-top:4px;font-size:12px;font-weight:700;color:#d9fffb}
+    .table-wrap{padding:14px;background:white}
+    table{width:100%;border-collapse:collapse;background:white;border:1px solid #cbd5e1}
     th,td{border:1px solid #cbd5e1;padding:9px;text-align:left;font-size:12px;vertical-align:top}
-    th{background:#e6fffb;color:#0f766e;font-weight:800}
-    tr:nth-child(even){background:#f8fafc}
-    @media print{body{background:white;padding:0}.no-print{display:none}}
+    th{background:#e6fffb!important;color:#0f766e;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+    td{color:#0f172a;font-weight:600}
+    tr:nth-child(even) td{background:#f8fafc!important}
+    .no-print{margin-bottom:12px;padding:10px 16px;border:0;border-radius:10px;background:linear-gradient(135deg,#25C9C8,#008B8B);color:white;font-weight:800;cursor:pointer}
+    @media print{body{background:white;padding:0}.no-print{display:none}.sheet{box-shadow:none;border-radius:0}.table-wrap{padding:0}}
   </style>
 </head>
 <body>
-  <button class="no-print" onclick="window.print()" style="margin-bottom:12px;padding:10px 16px;border:0;border-radius:10px;background:#008B8B;color:white;font-weight:700;cursor:pointer">Print / Save PDF</button>
-  <h1>${escapeHtml(title)}</h1>
-  <table>
-    <thead>
-      <tr>
+  ${autoPrint ? `<script>window.addEventListener("load",()=>setTimeout(()=>{window.focus();window.print();},500));</script>` : ""}
+  <button class="no-print" onclick="window.focus();window.print()">Print / Save PDF</button>
+  <div class="sheet">
+    <div class="hero">
+      <h1>${escapeHtml(title)}</h1>
+      <div class="meta">${jobs.length} ${escapeHtml(t.job)} • Alumni Network Admin Export</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
         <th>${escapeHtml(t.job)}</th>
         <th>${escapeHtml(t.company)}</th>
         <th>${escapeHtml(t.type)}</th>
@@ -239,29 +256,52 @@ function exportHtml(jobs: JobItem[], title: string, t: typeof text.en) {
         <th>${escapeHtml(t.alumni)}</th>
         <th>${escapeHtml(t.status)}</th>
       </tr>
-    </thead>
-    <tbody>${rows}</tbody>
-  </table>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  </div>
 </body>
 </html>`;
 }
 
-function htmlDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
-  return `data:text/html;charset=utf-8,${encodeURIComponent(exportHtml(jobs, title, t))}`;
+function htmlDataUrl(
+  jobs: JobItem[],
+  title: string,
+  t: typeof text.en,
+  autoPrint = false,
+) {
+  return `data:text/html;charset=utf-8,${encodeURIComponent(exportHtml(jobs, title, t, autoPrint))}`;
+}
+
+function htmlBase64(
+  jobs: JobItem[],
+  title: string,
+  t: typeof text.en,
+  autoPrint = false,
+) {
+  return Buffer.from(exportHtml(jobs, title, t, autoPrint), "utf8").toString(
+    "base64",
+  );
 }
 
 function pdfEscape(value: unknown) {
   return String(value ?? "")
+    .replace(/[^\x20-\x7E]/g, "?")
     .replace(/\\/g, "\\\\")
     .replace(/\(/g, "\\(")
     .replace(/\)/g, "\\)")
     .replace(/[\r\n\t]+/g, " ")
-    .slice(0, 110);
+    .slice(0, 180);
 }
 
-function truncatePdfText(value: unknown, max = 18) {
-  const textValue = String(value ?? "").replace(/\s+/g, " ").trim();
-  return textValue.length > max ? `${textValue.slice(0, Math.max(0, max - 1))}…` : textValue;
+function truncatePdfText(value: unknown, max = 20) {
+  const textValue = String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return textValue.length > max
+    ? `${textValue.slice(0, Math.max(0, max - 1))}…`
+    : textValue;
 }
 
 function makePdfDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
@@ -272,6 +312,7 @@ function makePdfDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
     t.location,
     t.salary,
     t.phone,
+    t.contact,
     t.duration,
     t.alumni,
     t.status,
@@ -284,37 +325,92 @@ function makePdfDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
     job.location || t.notAvailable,
     job.salary || t.notAvailable,
     job.phone || t.notAvailable,
+    getContact(job, t),
     getDuration(job, t),
     job.userName,
     job.isCurrent ? t.current : t.past,
   ]);
 
-  const rows = [headers, ...bodyRows];
-  const rowsPerPage = 26;
+  const allRows = [headers, ...bodyRows];
+  const pageWidth = 842;
+  const pageHeight = 595;
+  const margin = 26;
+  const tableX = margin;
+  const tableTop = 508;
+  const rowHeight = 24;
+  const colWidths = [96, 88, 64, 72, 62, 70, 92, 86, 80, 50];
+  const rowsPerPage = 18;
   const pages: string[] = [];
 
-  for (let pageStart = 0; pageStart < rows.length; pageStart += rowsPerPage) {
-    const pageRows = rows.slice(pageStart, pageStart + rowsPerPage);
-    const commands: string[] = [
-      "BT",
-      "/F1 18 Tf",
-      "36 555 Td",
-      `(${pdfEscape(title)}) Tj`,
-      "/F1 8 Tf",
-      "0 -24 Td",
-    ];
+  for (let start = 0; start < allRows.length; start += rowsPerPage) {
+    const rows = allRows.slice(start, start + rowsPerPage);
+    const commands: string[] = [];
 
-    if (pageStart === 0) {
-      commands.push(`(${pdfEscape(`${jobs.length} ${t.job}`)}) Tj`, "0 -16 Td");
-    }
+    const rect = (
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      rgb: [number, number, number],
+    ) => {
+      commands.push(
+        `q ${rgb[0]} ${rgb[1]} ${rgb[2]} rg ${x} ${y} ${w} ${h} re f Q`,
+      );
+    };
 
-    pageRows.forEach((row, index) => {
-      const line = row.map((cell) => truncatePdfText(cell, 15).padEnd(16, " ")).join(" ");
-      commands.push(index === 0 && pageStart === 0 ? "/F1 7 Tf" : "/F1 6.8 Tf");
-      commands.push(`(${pdfEscape(line)}) Tj`, "0 -16 Td");
+    const strokeRect = (x: number, y: number, w: number, h: number) => {
+      commands.push(`q 0.8 0.84 0.9 RG 0.7 w ${x} ${y} ${w} ${h} re S Q`);
+    };
+
+    const textAt = (
+      x: number,
+      y: number,
+      value: unknown,
+      size = 7.5,
+      color: [number, number, number] = [0.08, 0.1, 0.16],
+    ) => {
+      commands.push(
+        "BT",
+        `${color[0]} ${color[1]} ${color[2]} rg`,
+        `/F1 ${size} Tf`,
+        `${x} ${y} Td`,
+        `(${pdfEscape(value)}) Tj`,
+        "ET",
+      );
+    };
+
+    rect(0, 0, pageWidth, pageHeight, [0.97, 0.98, 0.99]);
+    rect(margin, 544, pageWidth - margin * 2, 34, [0, 0.55, 0.55]);
+    textAt(margin + 14, 557, title, 18, [1, 1, 1]);
+    textAt(pageWidth - 160, 559, `${jobs.length} ${t.job}`, 9, [0.85, 1, 1]);
+
+    let y = tableTop;
+    rows.forEach((row, rowIndex) => {
+      const isHeader = start === 0 && rowIndex === 0;
+      const fill: [number, number, number] = isHeader
+        ? [0.9, 1, 0.98]
+        : rowIndex % 2 === 0
+          ? [1, 1, 1]
+          : [0.97, 0.98, 0.99];
+
+      let x = tableX;
+      colWidths.forEach((width, colIndex) => {
+        rect(x, y, width, rowHeight, fill);
+        strokeRect(x, y, width, rowHeight);
+        const maxChars = Math.max(6, Math.floor(width / 5.2));
+        textAt(
+          x + 4,
+          y + 9,
+          truncatePdfText(row[colIndex], maxChars),
+          isHeader ? 7.2 : 6.7,
+          isHeader ? [0, 0.46, 0.42] : [0.1, 0.12, 0.18],
+        );
+        x += width;
+      });
+      y -= rowHeight;
     });
 
-    commands.push("ET");
+    textAt(margin, 18, `Page ${pages.length + 1}`, 8, [0.38, 0.44, 0.52]);
     pages.push(commands.join("\n"));
   }
 
@@ -324,35 +420,43 @@ function makePdfDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
     return objects.length;
   };
 
-  const fontObject = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const fontObject = addObject(
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  );
   const pageObjectIds: number[] = [];
   const contentObjectIds: number[] = [];
 
   pages.forEach((content) => {
-    const contentId = addObject(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    const contentId = addObject(
+      `<< /Length ${Buffer.byteLength(content, "binary")} >>\nstream\n${content}\nendstream`,
+    );
     contentObjectIds.push(contentId);
     const pageId = addObject("");
     pageObjectIds.push(pageId);
   });
 
   const pagesObject = addObject("");
-  const catalogObject = addObject(`<< /Type /Catalog /Pages ${pagesObject} 0 R >>`);
+  const catalogObject = addObject(
+    `<< /Type /Catalog /Pages ${pagesObject} 0 R >>`,
+  );
 
   pageObjectIds.forEach((pageId, index) => {
-    objects[pageId - 1] = `<< /Type /Page /Parent ${pagesObject} 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 ${fontObject} 0 R >> >> /Contents ${contentObjectIds[index]} 0 R >>`;
+    objects[pageId - 1] =
+      `<< /Type /Page /Parent ${pagesObject} 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObject} 0 R >> >> /Contents ${contentObjectIds[index]} 0 R >>`;
   });
 
-  objects[pagesObject - 1] = `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjectIds.length} >>`;
+  objects[pagesObject - 1] =
+    `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjectIds.length} >>`;
 
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
 
   objects.forEach((object, index) => {
-    offsets.push(pdf.length);
+    offsets.push(Buffer.byteLength(pdf, "binary"));
     pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
   });
 
-  const xrefOffset = pdf.length;
+  const xrefOffset = Buffer.byteLength(pdf, "binary");
   pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   offsets.slice(1).forEach((offset) => {
     pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
@@ -482,8 +586,8 @@ export default async function AdminJobsPage({
 
   const excelHref = csvDataUrl(filteredJobs, t.exportTitle, t);
   const pdfHref = makePdfDataUrl(filteredJobs, t.exportTitle, t);
-  const htmlExport = exportHtml(filteredJobs, t.exportTitle, t);
-  const webHref = `data:text/html;charset=utf-8,${encodeURIComponent(htmlExport)}`;
+  const webHtmlBase64 = htmlBase64(filteredJobs, t.exportTitle, t, false);
+  const printHtmlBase64 = htmlBase64(filteredJobs, t.exportTitle, t, true);
 
   return (
     <main className="min-h-screen bg-[#eef2f7] text-slate-950">
@@ -516,10 +620,17 @@ export default async function AdminJobsPage({
                     icon={<FileText size={15} />}
                     label={t.pdf}
                   />
-                  <PrintButton icon={<Printer size={15} />} label={t.print} />
-                  <ExportButton
-                    href={webHref}
+                  <ExportHtmlButton
+                    htmlBase64={printHtmlBase64}
+                    fileName="jobs-print.html"
+                    action="print"
+                    icon={<Printer size={15} />}
+                    label={t.print}
+                  />
+                  <ExportHtmlButton
+                    htmlBase64={webHtmlBase64}
                     fileName="jobs.html"
+                    action="download"
                     icon={<Download size={15} />}
                     label={t.web}
                   />
@@ -543,10 +654,17 @@ export default async function AdminJobsPage({
                         icon={<FileText size={15} />}
                         label={t.pdf}
                       />
-                      <PrintMenuItem icon={<Printer size={15} />} label={t.print} />
-                      <ExportMenuItem
-                        href={webHref}
+                      <ExportHtmlMenuItem
+                        htmlBase64={printHtmlBase64}
+                        fileName="jobs-print.html"
+                        action="print"
+                        icon={<Printer size={15} />}
+                        label={t.print}
+                      />
+                      <ExportHtmlMenuItem
+                        htmlBase64={webHtmlBase64}
                         fileName="jobs.html"
+                        action="download"
                         icon={<Download size={15} />}
                         label={t.web}
                       />
@@ -557,7 +675,9 @@ export default async function AdminJobsPage({
 
               <form
                 id="jobs-auto-filter-form"
+                suppressHydrationWarning
                 className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]"
+                action="/admin/jobs"
               >
                 <input type="hidden" name="lang" value={lang} />
 
@@ -613,7 +733,8 @@ export default async function AdminJobsPage({
                 </Link>
               </form>
 
-              <AdminJobsClientScript printHtml={htmlExport} />
+              <AutoFilterScript />
+              <ExportActionScript />
             </div>
 
             <div className="hidden overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
@@ -752,71 +873,39 @@ export default async function AdminJobsPage({
   );
 }
 
-function AdminJobsClientScript({ printHtml }: { printHtml: string }) {
+function AutoFilterScript() {
   return (
     <script
+      suppressHydrationWarning
       dangerouslySetInnerHTML={{
         __html: `
-          (() => {
+          window.addEventListener("load", function () {
             const form = document.getElementById("jobs-auto-filter-form");
-            if (form && !form.dataset.autoFilterReady) {
-              form.dataset.autoFilterReady = "true";
-              let timer = null;
+            if (!form || form.dataset.autoReady === "1") return;
+            form.dataset.autoReady = "1";
 
-              const submitForm = () => {
-                if (typeof form.requestSubmit === "function") {
-                  form.requestSubmit();
-                } else {
-                  form.submit();
-                }
-              };
+            let timer = null;
 
-              form.querySelectorAll("select").forEach((el) => {
-                el.addEventListener("change", submitForm);
-              });
+            const submitForm = () => {
+              const params = new URLSearchParams(new FormData(form));
+              for (const key of Array.from(params.keys())) {
+                if (!params.get(key)) params.delete(key);
+              }
+              const query = params.toString();
+              window.location.href = form.getAttribute("action") + (query ? "?" + query : "");
+            };
 
-              form.querySelectorAll("[data-auto-filter='true']").forEach((el) => {
-                el.addEventListener("input", () => {
-                  clearTimeout(timer);
-                  timer = setTimeout(submitForm, 450);
-                });
-              });
-            }
+            form.querySelectorAll("select").forEach((el) => {
+              el.addEventListener("change", submitForm);
+            });
 
-            const printHtml = ${JSON.stringify(printHtml)};
-            const printButtons = document.querySelectorAll("[data-admin-jobs-print]");
-
-            printButtons.forEach((button) => {
-              if (button.dataset.printReady) return;
-              button.dataset.printReady = "true";
-
-              button.addEventListener("click", () => {
-                const printWindow = window.open("", "_blank", "noopener,noreferrer,width=1200,height=800");
-                if (!printWindow) {
-                  alert("Please allow popups to print this report.");
-                  return;
-                }
-
-                printWindow.document.open();
-                printWindow.document.write(printHtml);
-                printWindow.document.close();
-
-                const runPrint = () => {
-                  printWindow.focus();
-                  setTimeout(() => {
-                    printWindow.print();
-                  }, 250);
-                };
-
-                if (printWindow.document.readyState === "complete") {
-                  runPrint();
-                } else {
-                  printWindow.onload = runPrint;
-                  setTimeout(runPrint, 700);
-                }
+            form.querySelectorAll("[data-auto-filter='true']").forEach((el) => {
+              el.addEventListener("input", () => {
+                clearTimeout(timer);
+                timer = setTimeout(submitForm, 450);
               });
             });
-          })();
+          });
         `,
       }}
     />
@@ -840,44 +929,6 @@ function SelectBox({
     >
       {children}
     </select>
-  );
-}
-
-function PrintButton({
-  icon,
-  label,
-}: {
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      data-admin-jobs-print="true"
-      className="inline-flex h-9 flex-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md"
-    >
-      {icon}
-      <span>{label}</span>
-    </button>
-  );
-}
-
-function PrintMenuItem({
-  icon,
-  label,
-}: {
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      data-admin-jobs-print="true"
-      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-black text-slate-700 transition hover:bg-cyan-50 hover:text-[#008B8B]"
-    >
-      {icon}
-      {label}
-    </button>
   );
 }
 
@@ -924,6 +975,135 @@ function ExportMenuItem({
       {icon}
       {label}
     </a>
+  );
+}
+
+function ExportHtmlButton({
+  htmlBase64,
+  fileName,
+  action,
+  icon,
+  label,
+}: {
+  htmlBase64: string;
+  fileName: string;
+  action: "print" | "download";
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      data-export-html={htmlBase64}
+      data-export-file={fileName}
+      data-export-action={action}
+      className="inline-flex h-9 flex-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md"
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+function ExportHtmlMenuItem({
+  htmlBase64,
+  fileName,
+  action,
+  icon,
+  label,
+}: {
+  htmlBase64: string;
+  fileName: string;
+  action: "print" | "download";
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      data-export-html={htmlBase64}
+      data-export-file={fileName}
+      data-export-action={action}
+      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-black text-slate-700 transition hover:bg-cyan-50 hover:text-[#008B8B]"
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+function ExportActionScript() {
+  return (
+    <script
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{
+        __html: `
+          (function () {
+            if (window.__adminJobsExportReady) return;
+            window.__adminJobsExportReady = true;
+
+            function decodeBase64Html(base64) {
+              var binary = atob(base64 || "");
+              var bytes = new Uint8Array(binary.length);
+              for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+              return new TextDecoder("utf-8").decode(bytes);
+            }
+
+            function downloadHtml(html, fileName) {
+              var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+              var url = URL.createObjectURL(blob);
+              var link = document.createElement("a");
+              link.href = url;
+              link.download = fileName || "jobs.html";
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            }
+
+            function printHtml(html) {
+              var printWindow = window.open("", "_blank", "noopener,noreferrer,width=1200,height=800");
+              if (!printWindow) {
+                alert("Please allow pop-ups to print this report.");
+                return;
+              }
+
+              printWindow.document.open();
+              printWindow.document.write(html);
+              printWindow.document.close();
+
+              var runPrint = function () {
+                try {
+                  printWindow.focus();
+                  printWindow.print();
+                } catch (error) {
+                  console.error(error);
+                }
+              };
+
+              if (printWindow.document.readyState === "complete") {
+                setTimeout(runPrint, 700);
+              } else {
+                printWindow.addEventListener("load", function () {
+                  setTimeout(runPrint, 700);
+                });
+              }
+            }
+
+            document.addEventListener("click", function (event) {
+              var button = event.target && event.target.closest ? event.target.closest("[data-export-html]") : null;
+              if (!button) return;
+              event.preventDefault();
+              var html = decodeBase64Html(button.getAttribute("data-export-html"));
+              var fileName = button.getAttribute("data-export-file") || "jobs.html";
+              var action = button.getAttribute("data-export-action") || "download";
+              if (action === "print") printHtml(html);
+              else downloadHtml(html, fileName);
+            });
+          })();
+        `,
+      }}
+    />
   );
 }
 
