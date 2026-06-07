@@ -2,14 +2,10 @@
 
 import type React from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
-  Ban,
-  CheckCircle2,
   Download,
-  Eye,
   FileSpreadsheet,
   FileText,
   Mail,
@@ -40,9 +36,8 @@ const text = {
     english: "English",
     myanmar: "Myanmar",
     pageTitle: "Manage Users",
-    pageSubtitle:
-      "Filter, export, view, block, unblock, and delete user accounts.",
-    searchPlaceholder: "Search name, email, degree...",
+    pageSubtitle: "Filter, export, and delete user accounts.",
+    searchPlaceholder: "Search name, email, phone, degree...",
     allDegree: "All Degree",
     allYear: "All Year",
     active: "Active",
@@ -51,11 +46,8 @@ const text = {
     user: "User",
     degree: "Degree",
     year: "Year",
-    status: "Status",
+    phone: "Phone Number",
     actions: "Actions",
-    view: "View",
-    block: "Block",
-    unblock: "Unblock",
     delete: "Delete",
     unknownUser: "Unknown User",
     noEmail: "No email",
@@ -86,8 +78,8 @@ const text = {
     myanmar: "မြန်မာ",
     pageTitle: "အသုံးပြုသူ စီမံရန်",
     pageSubtitle:
-      "အသုံးပြုသူများကို ရှာဖွေ၊ export ထုတ်၊ ကြည့်ရှု၊ block / unblock နှင့် delete ပြုလုပ်နိုင်သည်။",
-    searchPlaceholder: "နာမည်၊ email၊ degree ဖြင့် ရှာရန်...",
+      "အသုံးပြုသူများကို ရှာဖွေ၊ export ထုတ် နှင့် delete ပြုလုပ်နိုင်သည်။",
+    searchPlaceholder: "နာမည်၊ email၊ phone၊ degree ဖြင့် ရှာရန်...",
     allDegree: "Degree အားလုံး",
     allYear: "ခုနှစ် အားလုံး",
     active: "အသုံးပြုနိုင်",
@@ -96,11 +88,8 @@ const text = {
     user: "အသုံးပြုသူ",
     degree: "Degree",
     year: "ခုနှစ်",
-    status: "အခြေအနေ",
+    phone: "ဖုန်းနံပါတ်",
     actions: "လုပ်ဆောင်ချက်များ",
-    view: "ကြည့်ရန်",
-    block: "ပိတ်ရန်",
-    unblock: "ပြန်ဖွင့်ရန်",
     delete: "ဖျက်ရန်",
     unknownUser: "အမည်မရှိသော အသုံးပြုသူ",
     noEmail: "Email မရှိပါ",
@@ -133,6 +122,16 @@ function getGraduatedYear(user: any, t?: typeof text.en) {
     : t?.unknown || "Unknown";
 }
 
+function getPhone(user: any, t?: typeof text.en) {
+  return (
+    cleanText(user?.contactInfo?.phone) ||
+    cleanText(user?.phone) ||
+    cleanText(user?.phoneNumber) ||
+    t?.unknown ||
+    "Unknown"
+  );
+}
+
 function escapeHtml(value: any) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -144,13 +143,13 @@ function escapeHtml(value: any) {
 
 function exportRows(users: any[], t: typeof text.en) {
   return [
-    [t.name, t.email, t.degree, t.graduatedYear, t.status],
+    [t.name, t.email, t.phone, t.degree, t.graduatedYear],
     ...users.map((user) => [
       user.name || t.unknownUser,
       user.email || "",
+      getPhone(user, t),
       getDegree(user, t),
       getGraduatedYear(user, t),
-      user.isBlocked ? t.blocked : t.active,
     ]),
   ];
 }
@@ -174,10 +173,10 @@ function exportHtml(users: any[], title: string, t: typeof text.en) {
         <tr>
           <td>${escapeHtml(user.name || t.unknownUser)}</td>
           <td>${escapeHtml(user.email || "")}</td>
+          <td>${escapeHtml(getPhone(user, t))}</td>
           <td>${escapeHtml(getDegree(user, t))}</td>
           <td>${escapeHtml(getGraduatedYear(user, t))}</td>
-          <td>${escapeHtml(user.isBlocked ? t.blocked : t.active)}</td>
-        </tr>`
+        </tr>`,
     )
     .join("");
 
@@ -202,9 +201,9 @@ function exportHtml(users: any[], title: string, t: typeof text.en) {
       <tr>
         <th>${escapeHtml(t.name)}</th>
         <th>${escapeHtml(t.email)}</th>
+        <th>${escapeHtml(t.phone)}</th>
         <th>${escapeHtml(t.degree)}</th>
         <th>${escapeHtml(t.graduatedYear)}</th>
-        <th>${escapeHtml(t.status)}</th>
       </tr>
     </thead>
     <tbody>${rows}</tbody>
@@ -215,13 +214,13 @@ function exportHtml(users: any[], title: string, t: typeof text.en) {
 
 function htmlDataUrl(users: any[], title: string, t: typeof text.en) {
   return `data:text/html;charset=utf-8,${encodeURIComponent(
-    exportHtml(users, title, t)
+    exportHtml(users, title, t),
   )}`;
 }
 
 function wordDataUrl(users: any[], title: string, t: typeof text.en) {
   return `data:application/msword;charset=utf-8,${encodeURIComponent(
-    exportHtml(users, title, t)
+    exportHtml(users, title, t),
   )}`;
 }
 
@@ -235,7 +234,9 @@ function pdfEscape(value: any) {
 }
 
 function pdfText(value: any, max = 30) {
-  const clean = String(value ?? "").replace(/[\r\n]+/g, " ").trim();
+  const clean = String(value ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .trim();
   return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
 }
 
@@ -249,17 +250,17 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
   const margin = 32;
   const tableTop = 492;
   const rowHeight = 24;
-  const colWidths = [145, 250, 135, 110, 100];
+  const colWidths = [140, 230, 140, 135, 95];
   const tableWidth = colWidths.reduce((sum, width) => sum + width, 0);
 
-  const headerRow = [t.name, t.email, t.degree, t.graduatedYear, t.status];
+  const headerRow = [t.name, t.email, t.phone, t.degree, t.graduatedYear];
 
   const dataRows = users.map((user) => [
     user.name || t.unknownUser,
     user.email || "",
+    getPhone(user, t),
     getDegree(user, t),
     getGraduatedYear(user, t),
-    user.isBlocked ? t.blocked : t.active,
   ]);
 
   const rowsPerPage = 17;
@@ -275,7 +276,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
 
   const colX = colWidths.reduce<number[]>(
     (acc, width) => [...acc, acc[acc.length - 1] + width],
-    [margin]
+    [margin],
   );
 
   const pageStreams = pages.map((pageRows, pageIndex) => {
@@ -288,7 +289,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
       "0 0 0 rg",
       `${margin} 552 Td`,
       `(${pdfEscape(title)}) Tj`,
-      "ET"
+      "ET",
     );
 
     commands.push(
@@ -299,14 +300,14 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
       `(${pdfEscape(
         `Total users: ${users.length}    Page ${pageIndex + 1} of ${
           pages.length
-        }`
+        }`,
       )}) Tj`,
-      "ET"
+      "ET",
     );
 
     commands.push("0.94 0.96 0.99 rg");
     commands.push(
-      `${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`
+      `${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`,
     );
 
     commands.push("0 0 0 RG");
@@ -326,7 +327,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
       row.forEach((cell, colIndex) => {
         const x = colX[colIndex] + 6;
         const y = tableTop - rowIndex * rowHeight - 16;
-        const maxChars = [23, 42, 22, 16, 14][colIndex];
+        const maxChars = [22, 38, 20, 22, 14][colIndex];
 
         commands.push(
           "BT",
@@ -334,7 +335,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
           "0 0 0 rg",
           `${x} ${y} Td`,
           `(${pdfEscape(pdfText(cell, maxChars))}) Tj`,
-          "ET"
+          "ET",
         );
       });
     });
@@ -353,7 +354,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
   objects.push(
     `2 0 obj\n<< /Type /Pages /Kids [${pageObjectNumbers
       .map((num) => `${num} 0 R`)
-      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`
+      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`,
   );
 
   pageStreams.forEach((stream, index) => {
@@ -364,7 +365,7 @@ function pdfDataUrl(users: any[], title: string, t: typeof text.en) {
       `${pageObj} 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObjectNumber} 0 R >> >> /Contents ${contentObj} 0 R >>
 endobj
-`
+`,
     );
 
     objects.push(
@@ -374,7 +375,7 @@ stream
 ${stream}
 endstream
 endobj
-`
+`,
     );
   });
 
@@ -382,7 +383,7 @@ endobj
     `${fontObjectNumber} 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
-`
+`,
   );
 
   const offsets = [0];
@@ -432,33 +433,6 @@ async function deleteUserAccount(formData: FormData) {
   revalidatePath("/admin/dashboard");
 }
 
-async function updateUserStatus(formData: FormData) {
-  "use server";
-
-  const id = String(formData.get("id") || "");
-  const status = String(formData.get("status") || "");
-  if (!id) return;
-
-  const session = await auth();
-  if (!session?.user?.email) redirect("/admin/login");
-
-  await connectDB();
-
-  const admin: any = await User.findOne({ email: session.user.email })
-    .select("_id role")
-    .lean();
-
-  if (!admin || admin.role !== "admin") redirect("/admin/login");
-  if (String(admin._id) === id) return;
-
-  await User.findByIdAndUpdate(id, {
-    isBlocked: status === "blocked",
-  });
-
-  revalidatePath("/admin/manage-users");
-  revalidatePath(`/admin/users/${id}`);
-}
-
 export default async function AdminManageUsersPage({
   searchParams,
 }: {
@@ -499,7 +473,7 @@ export default async function AdminManageUsersPage({
   const allUsers: any[] = await User.find({})
     .sort({ createdAt: -1 })
     .select(
-      "_id name email image role isBlocked degree department graduatedYear createdAt"
+      "_id name email image role degree department graduatedYear contactInfo.phone phone phoneNumber createdAt",
     )
     .lean();
 
@@ -509,28 +483,30 @@ export default async function AdminManageUsersPage({
     new Set(
       users
         .map((user) => getDegree(user))
-        .filter((degree) => degree && degree !== "Unknown")
-    )
+        .filter((degree) => degree && degree !== "Unknown"),
+    ),
   ).sort((a, b) => a.localeCompare(b));
 
   const yearOptions = Array.from(
     new Set(
       users
         .map((user) => getGraduatedYear(user))
-        .filter((year) => year && year !== "Unknown")
-    )
+        .filter((year) => year && year !== "Unknown"),
+    ),
   ).sort((a, b) => Number(b) - Number(a));
 
   const filteredUsers = users.filter((user) => {
     const name = cleanText(user.name).toLowerCase();
     const email = cleanText(user.email).toLowerCase();
     const degree = getDegree(user);
+    const phone = getPhone(user).toLowerCase();
     const year = getGraduatedYear(user);
 
     return (
       (!q ||
         name.includes(q) ||
         email.includes(q) ||
+        phone.includes(q) ||
         degree.toLowerCase().includes(q)) &&
       (!selectedDegree || degree === selectedDegree) &&
       (!selectedYear || year === selectedYear)
@@ -550,259 +526,204 @@ export default async function AdminManageUsersPage({
         <AdminSidebar active="manage-users" lang={lang} />
 
         <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
-        <div className="mx-auto max-w-7xl space-y-5">
-          <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-              <div>
-                <h1 className="text-2xl font-black sm:text-3xl">
-                  {t.pageTitle}
-                </h1>
-                <p className="mt-1 text-sm font-semibold text-slate-400">
-                  {t.pageSubtitle}
-                </p>
-              </div>
-
-              <div className="group relative inline-flex self-start xl:self-auto">
-                <div className="inline-flex rounded-2xl shadow-lg shadow-slate-900/20">
-                  <a
-                    href={excelHref}
-                    download="managed-users.csv"
-                    className="inline-flex items-center gap-2 rounded-l-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
-                  >
-                    <Download size={16} />
-                    {t.export}
-                  </a>
-
-                  <button
-                    type="button"
-                    className="rounded-r-2xl border-l border-white/15 bg-slate-950 px-3 py-3 text-sm font-black text-white transition hover:bg-indigo-600 focus:outline-none dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
-                  >
-                    ▾
-                  </button>
+          <div className="mx-auto max-w-7xl space-y-5">
+            <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+              <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+                <div>
+                  <h1 className="text-2xl font-black sm:text-3xl">
+                    {t.pageTitle}
+                  </h1>
+                  <p className="mt-1 text-sm font-semibold text-slate-400">
+                    {t.pageSubtitle}
+                  </p>
                 </div>
 
-                <div className="invisible absolute right-0 top-full z-30 mt-2 w-56 translate-y-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-300/60 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
-                  <ExportItem
-                    href={excelHref}
-                    fileName="managed-users.csv"
-                    icon={<FileSpreadsheet size={16} />}
-                    text={t.exportExcel}
-                  />
-                  <ExportItem
-                    href={wordHref}
-                    fileName="managed-users.doc"
-                    icon={<FileText size={16} />}
-                    text={t.exportWord}
-                  />
-                  <ExportItem
-                    href={pdfHref}
-                    fileName="managed-users.pdf"
-                    icon={<FileText size={16} />}
-                    text={t.exportPdf}
-                  />
-                 
-
-                  <ExportItem
-                    href={webHref}
-                    fileName="managed-users.html"
-                    icon={<FileText size={16} />}
-                    text={t.exportWeb}
-                  />
-
-                   <PrintUsersButton html={printHtml} />
-
-                 
-                </div>
-              </div>
-            </div>
-
-            <form className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(260px,1.5fr)_minmax(160px,1fr)_minmax(140px,1fr)_auto]">
-              <input type="hidden" name="lang" value={lang} />
-
-              <div className="relative md:col-span-2 xl:col-span-1">
-                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  name="q"
-                  defaultValue={rawQ}
-                  placeholder={t.searchPlaceholder}
-                  className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
-                />
-              </div>
-
-              <select
-                name="degree"
-                defaultValue={selectedDegree}
-                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950"
-              >
-                <option value="">{t.allDegree}</option>
-                {degreeOptions.map((degree) => (
-                  <option key={degree} value={degree}>
-                    {degree}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                name="year"
-                defaultValue={selectedYear}
-                className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950"
-              >
-                <option value="">{t.allYear}</option>
-                {yearOptions.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-
-              <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-indigo-600 dark:bg-white dark:text-slate-950 md:col-span-2 xl:col-span-1">
-                {t.filter}
-              </button>
-            </form>
-          </div>
-
-          <div className="hidden overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
-            <div className="w-full overflow-x-auto">
-              <table className="min-w-[980px]">
-                <thead className="bg-slate-50 dark:bg-slate-950">
-                  <tr>
-                    <TableHead>{t.user}</TableHead>
-                    <TableHead>{t.degree}</TableHead>
-                    <TableHead>{t.year}</TableHead>
-                    <TableHead>{t.status}</TableHead>
-                    <TableHead align="right">{t.actions}</TableHead>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {filteredUsers.map((user) => (
-                    <tr
-                      key={String(user._id)}
-                      className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                <div className="group relative inline-flex self-start xl:self-auto">
+                  <div className="inline-flex rounded-2xl shadow-lg shadow-slate-900/20">
+                    <a
+                      href={excelHref}
+                      download="managed-users.csv"
+                      className="inline-flex items-center gap-2 rounded-l-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
                     >
-                      <td className="px-6 py-4">
-                        <UserCell user={user} t={t} />
-                      </td>
+                      <Download size={16} />
+                      {t.export}
+                    </a>
 
-                      <td className="px-6 py-4">
-                        <Badge>{getDegree(user, t)}</Badge>
-                      </td>
-
-                      <td className="px-6 py-4 text-sm font-black">
-                        {getGraduatedYear(user, t)}
-                      </td>
-
-                      <td className="px-6 py-4">
-                        <StatusBadge blocked={Boolean(user.isBlocked)} t={t} />
-                      </td>
-
-                      <td className="px-6 py-4">
-                        <div className="flex justify-end gap-2">
-                          <Link
-                            href={`/admin/users/${user._id}?lang=${lang}`}
-                            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-black text-white hover:bg-indigo-700"
-                          >
-                            <Eye size={14} />
-                            {t.view}
-                          </Link>
-
-                          <form action={updateUserStatus}>
-                            <input
-                              type="hidden"
-                              name="id"
-                              value={String(user._id)}
-                            />
-                            <button
-                              name="status"
-                              value={user.isBlocked ? "active" : "blocked"}
-                              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black text-white ${
-                                user.isBlocked
-                                  ? "bg-emerald-500 hover:bg-emerald-600"
-                                  : "bg-amber-500 hover:bg-amber-600"
-                              }`}
-                            >
-                              {user.isBlocked ? (
-                                <CheckCircle2 size={14} />
-                              ) : (
-                                <Ban size={14} />
-                              )}
-                              {user.isBlocked ? t.unblock : t.block}
-                            </button>
-                          </form>
-
-                          <form action={deleteUserAccount}>
-                            <input
-                              type="hidden"
-                              name="id"
-                              value={String(user._id)}
-                            />
-                            <button className="inline-flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white hover:bg-red-600">
-                              <Trash2 size={14} />
-                              {t.delete}
-                            </button>
-                          </form>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {filteredUsers.length === 0 && <EmptyUsers t={t} />}
-          </div>
-
-          <div className="grid gap-3 lg:hidden">
-            {filteredUsers.map((user) => (
-              <article
-                key={String(user._id)}
-                className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
-              >
-                <UserCell user={user} t={t} />
-
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <MiniInfo label={t.degree} value={getDegree(user, t)} />
-                  <MiniInfo label={t.year} value={getGraduatedYear(user, t)} />
-                  <MiniInfo
-                    label={t.status}
-                    value={user.isBlocked ? t.blocked : t.active}
-                  />
-                </div>
-
-                <div className="mt-4 grid grid-cols-3 gap-2">
-                  <Link
-                    href={`/admin/users/${user._id}?lang=${lang}`}
-                    className="rounded-xl bg-indigo-600 px-3 py-2 text-center text-xs font-black text-white"
-                  >
-                    {t.view}
-                  </Link>
-
-                  <form action={updateUserStatus}>
-                    <input type="hidden" name="id" value={String(user._id)} />
                     <button
-                      name="status"
-                      value={user.isBlocked ? "active" : "blocked"}
-                      className={`w-full rounded-xl px-3 py-2 text-xs font-black text-white ${
-                        user.isBlocked ? "bg-emerald-500" : "bg-amber-500"
-                      }`}
+                      type="button"
+                      className="rounded-r-2xl border-l border-white/15 bg-slate-950 px-3 py-3 text-sm font-black text-white transition hover:bg-indigo-600 focus:outline-none dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
                     >
-                      {user.isBlocked ? t.unblock : t.block}
+                      ▾
                     </button>
-                  </form>
+                  </div>
 
-                  <form action={deleteUserAccount}>
-                    <input type="hidden" name="id" value={String(user._id)} />
-                    <button className="w-full rounded-xl bg-red-500 px-3 py-2 text-xs font-black text-white">
-                      {t.delete}
-                    </button>
-                  </form>
+                  <div className="invisible absolute right-0 top-full z-30 mt-2 w-56 translate-y-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-300/60 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
+                    <ExportItem
+                      href={excelHref}
+                      fileName="managed-users.csv"
+                      icon={<FileSpreadsheet size={16} />}
+                      text={t.exportExcel}
+                    />
+                    <ExportItem
+                      href={wordHref}
+                      fileName="managed-users.doc"
+                      icon={<FileText size={16} />}
+                      text={t.exportWord}
+                    />
+                    <ExportItem
+                      href={pdfHref}
+                      fileName="managed-users.pdf"
+                      icon={<FileText size={16} />}
+                      text={t.exportPdf}
+                    />
+
+                    <ExportItem
+                      href={webHref}
+                      fileName="managed-users.html"
+                      icon={<FileText size={16} />}
+                      text={t.exportWeb}
+                    />
+
+                    <PrintUsersButton html={printHtml} />
+                  </div>
                 </div>
-              </article>
-            ))}
+              </div>
 
-            {filteredUsers.length === 0 && <EmptyUsers t={t} />}
+              <form className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(260px,1.5fr)_minmax(160px,1fr)_minmax(140px,1fr)_auto]">
+                <input type="hidden" name="lang" value={lang} />
+
+                <div className="relative md:col-span-2 xl:col-span-1">
+                  <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    name="q"
+                    defaultValue={rawQ}
+                    placeholder={t.searchPlaceholder}
+                    className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                  />
+                </div>
+
+                <select
+                  name="degree"
+                  defaultValue={selectedDegree}
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950"
+                >
+                  <option value="">{t.allDegree}</option>
+                  {degreeOptions.map((degree) => (
+                    <option key={degree} value={degree}>
+                      {degree}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  name="year"
+                  defaultValue={selectedYear}
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none dark:border-slate-800 dark:bg-slate-950"
+                >
+                  <option value="">{t.allYear}</option>
+                  {yearOptions.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+
+                <button className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white hover:bg-indigo-600 dark:bg-white dark:text-slate-950 md:col-span-2 xl:col-span-1">
+                  {t.filter}
+                </button>
+              </form>
+            </div>
+
+            <div className="hidden overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
+              <div className="w-full overflow-x-auto">
+                <table className="min-w-[980px]">
+                  <thead className="bg-slate-50 dark:bg-slate-950">
+                    <tr>
+                      <TableHead>{t.user}</TableHead>
+                      <TableHead>{t.phone}</TableHead>
+                      <TableHead>{t.degree}</TableHead>
+                      <TableHead>{t.year}</TableHead>
+                      <TableHead align="right">{t.actions}</TableHead>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {filteredUsers.map((user) => (
+                      <tr
+                        key={String(user._id)}
+                        className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                      >
+                        <td className="px-6 py-4">
+                          <UserCell user={user} t={t} />
+                        </td>
+
+                        <td className="px-6 py-4 text-sm font-black text-slate-700 dark:text-slate-200">
+                          {getPhone(user, t)}
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <Badge>{getDegree(user, t)}</Badge>
+                        </td>
+
+                        <td className="px-6 py-4 text-sm font-black">
+                          {getGraduatedYear(user, t)}
+                        </td>
+
+                        <td className="px-6 py-4">
+                          <div className="flex justify-end gap-2">
+                            <form action={deleteUserAccount}>
+                              <input
+                                type="hidden"
+                                name="id"
+                                value={String(user._id)}
+                              />
+                              <button className="inline-flex items-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white hover:bg-red-600">
+                                <Trash2 size={14} />
+                                {t.delete}
+                              </button>
+                            </form>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {filteredUsers.length === 0 && <EmptyUsers t={t} />}
+            </div>
+
+            <div className="grid gap-3 lg:hidden">
+              {filteredUsers.map((user) => (
+                <article
+                  key={String(user._id)}
+                  className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <UserCell user={user} t={t} />
+
+                  <div className="mt-4 grid grid-cols-2 gap-3">
+                    <MiniInfo label={t.phone} value={getPhone(user, t)} />
+                    <MiniInfo label={t.degree} value={getDegree(user, t)} />
+                    <MiniInfo
+                      label={t.year}
+                      value={getGraduatedYear(user, t)}
+                    />
+                  </div>
+
+                  <div className="mt-4 flex justify-end">
+                    <form action={deleteUserAccount}>
+                      <input type="hidden" name="id" value={String(user._id)} />
+                      <button className="rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white">
+                        {t.delete}
+                      </button>
+                    </form>
+                  </div>
+                </article>
+              ))}
+
+              {filteredUsers.length === 0 && <EmptyUsers t={t} />}
+            </div>
           </div>
-        </div>
         </section>
       </div>
     </main>
@@ -875,27 +796,6 @@ function UserCell({ user, t }: { user: any; t: typeof text.en }) {
   );
 }
 
-function StatusBadge({
-  blocked,
-  t,
-}: {
-  blocked: boolean;
-  t: typeof text.en;
-}) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black ${
-        blocked
-          ? "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300"
-          : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-      }`}
-    >
-      {blocked ? <Ban size={13} /> : <CheckCircle2 size={13} />}
-      {blocked ? t.blocked : t.active}
-    </span>
-  );
-}
-
 function Badge({ children }: { children: React.ReactNode }) {
   return (
     <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-950 dark:text-slate-300">
@@ -904,13 +804,7 @@ function Badge({ children }: { children: React.ReactNode }) {
   );
 }
 
-function MiniInfo({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
+function MiniInfo({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
