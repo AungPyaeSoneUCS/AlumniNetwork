@@ -250,6 +250,125 @@ function htmlDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
   return `data:text/html;charset=utf-8,${encodeURIComponent(exportHtml(jobs, title, t))}`;
 }
 
+function pdfEscape(value: unknown) {
+  return String(value ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)")
+    .replace(/[\r\n\t]+/g, " ")
+    .slice(0, 110);
+}
+
+function truncatePdfText(value: unknown, max = 18) {
+  const textValue = String(value ?? "").replace(/\s+/g, " ").trim();
+  return textValue.length > max ? `${textValue.slice(0, Math.max(0, max - 1))}…` : textValue;
+}
+
+function makePdfDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
+  const headers = [
+    t.job,
+    t.company,
+    t.type,
+    t.location,
+    t.salary,
+    t.phone,
+    t.duration,
+    t.alumni,
+    t.status,
+  ];
+
+  const bodyRows = jobs.map((job) => [
+    job.position || t.positionNotProvided,
+    job.company || t.companyNotProvided,
+    job.employmentType || t.notAvailable,
+    job.location || t.notAvailable,
+    job.salary || t.notAvailable,
+    job.phone || t.notAvailable,
+    getDuration(job, t),
+    job.userName,
+    job.isCurrent ? t.current : t.past,
+  ]);
+
+  const rows = [headers, ...bodyRows];
+  const rowsPerPage = 26;
+  const pages: string[] = [];
+
+  for (let pageStart = 0; pageStart < rows.length; pageStart += rowsPerPage) {
+    const pageRows = rows.slice(pageStart, pageStart + rowsPerPage);
+    const commands: string[] = [
+      "BT",
+      "/F1 18 Tf",
+      "36 555 Td",
+      `(${pdfEscape(title)}) Tj`,
+      "/F1 8 Tf",
+      "0 -24 Td",
+    ];
+
+    if (pageStart === 0) {
+      commands.push(`(${pdfEscape(`${jobs.length} ${t.job}`)}) Tj`, "0 -16 Td");
+    }
+
+    pageRows.forEach((row, index) => {
+      const line = row.map((cell) => truncatePdfText(cell, 15).padEnd(16, " ")).join(" ");
+      commands.push(index === 0 && pageStart === 0 ? "/F1 7 Tf" : "/F1 6.8 Tf");
+      commands.push(`(${pdfEscape(line)}) Tj`, "0 -16 Td");
+    });
+
+    commands.push("ET");
+    pages.push(commands.join("\n"));
+  }
+
+  const objects: string[] = [];
+  const addObject = (value: string) => {
+    objects.push(value);
+    return objects.length;
+  };
+
+  const fontObject = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  const pageObjectIds: number[] = [];
+  const contentObjectIds: number[] = [];
+
+  pages.forEach((content) => {
+    const contentId = addObject(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    contentObjectIds.push(contentId);
+    const pageId = addObject("");
+    pageObjectIds.push(pageId);
+  });
+
+  const pagesObject = addObject("");
+  const catalogObject = addObject(`<< /Type /Catalog /Pages ${pagesObject} 0 R >>`);
+
+  pageObjectIds.forEach((pageId, index) => {
+    objects[pageId - 1] = `<< /Type /Page /Parent ${pagesObject} 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 ${fontObject} 0 R >> >> /Contents ${contentObjectIds[index]} 0 R >>`;
+  });
+
+  objects[pagesObject - 1] = `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjectIds.length} >>`;
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+
+  objects.forEach((object, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach((offset) => {
+    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  });
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogObject} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i += 1) bytes[i] = pdf.charCodeAt(i) & 0xff;
+  let binary = "";
+  bytes.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+
+  return `data:application/pdf;base64,${btoa(binary)}`;
+}
+
 export default async function AdminJobsPage({
   searchParams,
 }: {
@@ -369,6 +488,7 @@ export default async function AdminJobsPage({
   });
 
   const excelHref = csvDataUrl(filteredJobs, t.exportTitle, t);
+  const pdfHref = makePdfDataUrl(filteredJobs, t.exportTitle, t);
   const webHref = htmlDataUrl(filteredJobs, t.exportTitle, t);
 
   return (
@@ -397,8 +517,8 @@ export default async function AdminJobsPage({
                     label={t.excel}
                   />
                   <ExportButton
-                    href={webHref}
-                    fileName="jobs-print.html"
+                    href={pdfHref}
+                    fileName="jobs.pdf"
                     icon={<FileText size={15} />}
                     label={t.pdf}
                   />
@@ -429,8 +549,8 @@ export default async function AdminJobsPage({
                         label={t.excel}
                       />
                       <ExportMenuItem
-                        href={webHref}
-                        fileName="jobs-print.html"
+                        href={pdfHref}
+                        fileName="jobs.pdf"
                         icon={<FileText size={15} />}
                         label={t.pdf}
                       />
