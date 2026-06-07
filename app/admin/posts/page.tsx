@@ -5,24 +5,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import {
-  Download,
-  FileSpreadsheet,
-  FileText,
-  Heart,
-  MessageCircle,
-  Newspaper,
-  Printer,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { MessageCircle, Newspaper, Search, Trash2 } from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import Post from "@/models/Post";
 import AdminSidebar from "@/components/admin/admin-sidebar";
-import PrintUsersButton from "@/components/admin/print-users-button";
+import PostsPrintExport, {
+  type PostExportRow,
+} from "@/components/admin/posts_print_export";
 
 type Lang = "en" | "mm";
 
@@ -31,19 +23,18 @@ const PAGE_SIZE = 10;
 const text = {
   en: {
     title: "Posts Management",
-    subtitle: "Review posts and remove unwanted content.",
-    searchPlaceholder: "Search content, author, category...",
+    subtitle: "Review alumni posts and remove unwanted content.",
+    searchPlaceholder: "Search content, author, email, category...",
     allCategories: "All Categories",
     allAuthors: "All Authors",
-    filter: "Filter",
     author: "Author",
+    email: "Email",
     category: "Category",
     content: "Content",
     likes: "Likes",
     comments: "Comments",
     date: "Date",
     actions: "Actions",
-    view: "View",
     delete: "Delete",
     noPosts: "No Posts Found",
     noPostsText: "Alumni posts will appear here.",
@@ -51,39 +42,35 @@ const text = {
     noEmail: "No email",
     general: "General",
     noContent: "No content",
-    excel: "Excel (.csv)",
-    word: "Word (.doc)",
-    web: "Web (.html)",
-    exportPdf: "PDF (.pdf)",
+    excel: "Excel",
+    web: "Web",
+    exportPdf: "PDF",
     print: "Print",
     export: "Export",
-    totalPosts: "Total Posts",
-    filteredPosts: "Filtered Posts",
-    totalLikes: "Total Likes",
-    totalComments: "Total Comments",
     showing: "Showing",
     of: "of",
     page: "Page",
     previous: "Previous",
     next: "Next",
+    from: "From",
+    to: "To",
   },
 
   mm: {
     title: "ပို့စ်များ စီမံရန်",
     subtitle:
-      "ပို့စ်များကို စစ်ဆေးပြီး မလိုအပ်သော content များကို ဖျက်နိုင်သည်။",
-    searchPlaceholder: "Content၊ author၊ category ဖြင့် ရှာရန်...",
+      "Alumni posts များကို စစ်ဆေးပြီး မလိုအပ်သော content များကို ဖျက်နိုင်သည်။",
+    searchPlaceholder: "Content၊ author၊ email၊ category ဖြင့် ရှာရန်...",
     allCategories: "Category အားလုံး",
     allAuthors: "Author အားလုံး",
-    filter: "ရှာမည်",
     author: "Author",
+    email: "Email",
     category: "Category",
     content: "Content",
     likes: "Likes",
     comments: "Comments",
     date: "ရက်စွဲ",
     actions: "လုပ်ဆောင်ချက်",
-    view: "ကြည့်ရန်",
     delete: "ဖျက်ရန်",
     noPosts: "ပို့စ် မတွေ့ပါ",
     noPostsText: "Alumni posts ရှိလာပါက ဒီနေရာတွင် ပြပါမည်။",
@@ -91,21 +78,18 @@ const text = {
     noEmail: "Email မရှိပါ",
     general: "General",
     noContent: "Content မရှိပါ",
-    excel: "Excel (.csv)",
-    word: "Word (.doc)",
-    web: "Web (.html)",
-    exportPdf: "PDF (.pdf)",
+    excel: "Excel",
+    web: "Web",
+    exportPdf: "PDF",
     print: "Print",
     export: "Export",
-    totalPosts: "ပို့စ်စုစုပေါင်း",
-    filteredPosts: "ရှာထားသော ပို့စ်များ",
-    totalLikes: "Like စုစုပေါင်း",
-    totalComments: "Comment စုစုပေါင်း",
     showing: "ပြနေသည်",
     of: "ထဲမှ",
     page: "စာမျက်နှာ",
     previous: "ရှေ့သို့",
     next: "နောက်သို့",
+    from: "မှ",
+    to: "ထိ",
   },
 };
 
@@ -151,11 +135,8 @@ function formatDate(value?: string | Date) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
 
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const month = date.toLocaleString("en-US", { month: "short" });
+  return `${month} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
 function isDateInRange(value: any, from: string, to: string) {
@@ -164,7 +145,7 @@ function isDateInRange(value: any, from: string, to: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return false;
 
-  const current = new Date(date.toDateString());
+  const current = new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
   if (from) {
     const fromDate = new Date(from);
@@ -189,49 +170,73 @@ function getCommentsCount(post: any) {
     : post.commentsCount || 0;
 }
 
+function getAuthorImage(author: any) {
+  return (
+    author?.profileImage ||
+    author?.image ||
+    author?.googleImage ||
+    author?.googleProfileImage ||
+    "/avatar.png"
+  );
+}
+
 function csvCell(value: any) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
+function makeExportRows(posts: any[], t: typeof text.en) {
+  return posts.map((post) => {
+    const author = post.author || {};
+
+    return {
+      author: author.name || t.unknownAlumni,
+      email: author.email || "",
+      category: post.category || t.general,
+      content: post.content || "",
+      likes: String(getLikesCount(post)),
+      comments: String(getCommentsCount(post)),
+      date: formatDate(post.createdAt),
+    };
+  });
+}
+
 function csvDataUrl(posts: any[], t: typeof text.en) {
   const rows = [
-    [t.author, "Email", t.category, t.content, t.likes, t.comments, t.date],
-    ...posts.map((post) => {
-      const author = post.author || {};
-
-      return [
-        author.name || t.unknownAlumni,
-        author.email || "",
-        post.category || t.general,
-        post.content || "",
-        String(getLikesCount(post)),
-        String(getCommentsCount(post)),
-        formatDate(post.createdAt),
-      ];
-    }),
+    [t.author, t.email, t.category, t.content, t.likes, t.comments, t.date],
+    ...makeExportRows(posts, t).map((row) => [
+      row.author,
+      row.email,
+      row.category,
+      row.content,
+      row.likes,
+      row.comments,
+      row.date,
+    ]),
   ];
 
   const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
-
   return `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csv}`)}`;
 }
 
-function exportHtml(posts: any[], t: typeof text.en) {
-  const rows = posts
-    .map((post) => {
-      const author = post.author || {};
-
-      return `
+function exportDocumentHtml(
+  posts: any[],
+  t: typeof text.en,
+  autoPrint = false,
+) {
+  const rows = makeExportRows(posts, t)
+    .map(
+      (row, index) => `
         <tr>
-          <td>${escapeHtml(author.name || t.unknownAlumni)}</td>
-          <td>${escapeHtml(author.email || "")}</td>
-          <td>${escapeHtml(post.category || t.general)}</td>
-          <td>${escapeHtml(post.content || "")}</td>
-          <td>${escapeHtml(getLikesCount(post))}</td>
-          <td>${escapeHtml(getCommentsCount(post))}</td>
-          <td>${escapeHtml(formatDate(post.createdAt))}</td>
-        </tr>`;
-    })
+          <td>${index + 1}</td>
+          <td>${escapeHtml(row.author)}</td>
+          <td>${escapeHtml(row.email)}</td>
+          <td>${escapeHtml(row.category)}</td>
+          <td class="content">${escapeHtml(row.content || t.noContent)}</td>
+          <td class="center">${escapeHtml(row.likes)}</td>
+          <td class="center">${escapeHtml(row.comments)}</td>
+          <td>${escapeHtml(row.date)}</td>
+        </tr>`,
+    )
     .join("");
 
   return `<!doctype html>
@@ -240,42 +245,77 @@ function exportHtml(posts: any[], t: typeof text.en) {
   <meta charset="utf-8" />
   <title>${escapeHtml(t.title)}</title>
   <style>
-    body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}
-    h1{font-size:24px;margin:0 0 18px}
-    table{width:100%;border-collapse:collapse}
-    th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px;vertical-align:top}
-    th{background:#f1f5f9;font-weight:700}
-    tr:nth-child(even){background:#f8fafc}
+    *{box-sizing:border-box}
+    body{margin:0;background:#f1f5f9;color:#0f172a;font-family:Arial,Helvetica,sans-serif;padding:24px}
+    .sheet{max-width:1200px;margin:0 auto;background:white;border:1px solid #cbd5e1;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(15,23,42,.12)}
+    .hero{background:linear-gradient(135deg,#25C9C8,#008B8B);color:white;padding:22px 24px}
+    .hero h1{font-size:24px;line-height:1.2;margin:0;font-weight:900}
+    .hero p{margin:6px 0 0;font-size:13px;font-weight:700;opacity:.92}
+    .body{padding:18px}
+    table{width:100%;border-collapse:collapse;table-layout:fixed}
+    th,td{border:1px solid #dbeafe;padding:10px 9px;text-align:left;font-size:12px;vertical-align:top;word-wrap:break-word}
+    th{background:#e0fafa;color:#075985;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+    tr:nth-child(even) td{background:#f8fafc}
+    td.center{text-align:center;font-weight:900}
+    td.content{line-height:1.45}
+    .footer{padding:0 18px 18px;color:#64748b;font-size:11px;font-weight:700}
+    @media print{
+      body{background:white;padding:0}
+      .sheet{max-width:none;border:0;border-radius:0;box-shadow:none}
+      .hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      tr:nth-child(even) td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      @page{size:landscape;margin:12mm}
+    }
   </style>
 </head>
 <body>
-  <h1>${escapeHtml(t.title)}</h1>
-  <table>
-    <thead>
-      <tr>
-        <th>${escapeHtml(t.author)}</th>
-        <th>Email</th>
-        <th>${escapeHtml(t.category)}</th>
-        <th>${escapeHtml(t.content)}</th>
-        <th>${escapeHtml(t.likes)}</th>
-        <th>${escapeHtml(t.comments)}</th>
-        <th>${escapeHtml(t.date)}</th>
-      </tr>
-    </thead>
-    <tbody>${rows}</tbody>
-  </table>
+  <main class="sheet">
+    <section class="hero">
+      <h1>${escapeHtml(t.title)}</h1>
+      <p>Total: ${posts.length} • Exported: ${escapeHtml(formatDate(new Date()))}</p>
+    </section>
+    <section class="body">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:44px">No</th>
+            <th style="width:150px">${escapeHtml(t.author)}</th>
+            <th style="width:190px">${escapeHtml(t.email)}</th>
+            <th style="width:100px">${escapeHtml(t.category)}</th>
+            <th>${escapeHtml(t.content)}</th>
+            <th style="width:70px">${escapeHtml(t.likes)}</th>
+            <th style="width:90px">${escapeHtml(t.comments)}</th>
+            <th style="width:110px">${escapeHtml(t.date)}</th>
+          </tr>
+        </thead>
+        <tbody>${rows || `<tr><td colspan="8" class="center">${escapeHtml(t.noPosts)}</td></tr>`}</tbody>
+      </table>
+    </section>
+    <p class="footer">Alumni Network Admin Export</p>
+  </main>
+  ${
+    autoPrint
+      ? `<script>
+          window.addEventListener("load", () => {
+            setTimeout(() => {
+              window.focus();
+              window.print();
+            }, 350);
+          });
+        </script>`
+      : ""
+  }
 </body>
 </html>`;
 }
 
-function wordDataUrl(posts: any[], t: typeof text.en) {
-  return `data:application/msword;charset=utf-8,${encodeURIComponent(
-    exportHtml(posts, t),
-  )}`;
+function htmlDataUrl(posts: any[], t: typeof text.en) {
+  return `data:text/html;charset=utf-8,${encodeURIComponent(exportDocumentHtml(posts, t))}`;
 }
 
-function htmlDataUrl(posts: any[], t: typeof text.en) {
-  return `data:text/html;charset=utf-8,${encodeURIComponent(exportHtml(posts, t))}`;
+function printDataUrl(posts: any[], t: typeof text.en) {
+  return `data:text/html;charset=utf-8,${encodeURIComponent(exportDocumentHtml(posts, t, true))}`;
 }
 
 function pdfEscape(value: any) {
@@ -301,15 +341,16 @@ function base64Encode(value: string) {
 function pdfDataUrl(posts: any[], t: typeof text.en) {
   const pageWidth = 842;
   const pageHeight = 595;
-  const margin = 32;
-  const tableTop = 492;
-  const rowHeight = 24;
-  const colWidths = [110, 155, 85, 230, 45, 60, 90];
+  const margin = 28;
+  const tableTop = 488;
+  const rowHeight = 25;
+  const colWidths = [32, 120, 165, 88, 235, 50, 70, 74];
   const tableWidth = colWidths.reduce((sum, width) => sum + width, 0);
 
   const headerRow = [
+    "No",
     t.author,
-    "Email",
+    t.email,
     t.category,
     t.content,
     t.likes,
@@ -317,19 +358,16 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
     t.date,
   ];
 
-  const dataRows = posts.map((post) => {
-    const author = post.author || {};
-
-    return [
-      author.name || t.unknownAlumni,
-      author.email || "",
-      post.category || t.general,
-      post.content || "",
-      String(getLikesCount(post)),
-      String(getCommentsCount(post)),
-      formatDate(post.createdAt),
-    ];
-  });
+  const dataRows = makeExportRows(posts, t).map((row, index) => [
+    String(index + 1),
+    row.author,
+    row.email,
+    row.category,
+    row.content,
+    row.likes,
+    row.comments,
+    row.date,
+  ]);
 
   const rowsPerPage = 17;
   const pages: string[][][] = [];
@@ -350,33 +388,28 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
     const commands: string[] = [];
 
     commands.push(
+      "0.145 0.788 0.784 rg",
+      `${margin} 528 ${tableWidth} 40 re f`,
       "BT",
-      "/F1 20 Tf",
-      "0 0 0 rg",
-      `${margin} 552 Td`,
+      "/F1 18 Tf",
+      "1 1 1 rg",
+      `${margin + 12} 552 Td`,
       `(${pdfEscape(t.title)}) Tj`,
       "ET",
-    );
-
-    commands.push(
       "BT",
-      "/F1 10 Tf",
-      "0 0 0 rg",
-      `${margin} 528 Td`,
-      `(${pdfEscape(
-        `Total posts: ${posts.length}    Page ${pageIndex + 1} of ${pages.length}`,
-      )}) Tj`,
+      "/F1 9 Tf",
+      "1 1 1 rg",
+      `${margin + 12} 536 Td`,
+      `(${pdfEscape(`Total: ${posts.length}   Page ${pageIndex + 1} of ${pages.length}`)}) Tj`,
       "ET",
     );
 
-    commands.push("0.94 0.96 0.99 rg");
     commands.push(
+      "0.878 0.980 0.980 rg",
       `${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`,
     );
 
-    commands.push("0 0 0 RG");
-    commands.push("0 0 0 rg");
-    commands.push("0.7 w");
+    commands.push("0.82 0.90 0.94 RG", "0.7 w");
 
     for (let i = 0; i <= pageRows.length; i += 1) {
       const y = tableTop - i * rowHeight;
@@ -389,14 +422,14 @@ function pdfDataUrl(posts: any[], t: typeof text.en) {
 
     pageRows.forEach((row, rowIndex) => {
       row.forEach((cell, colIndex) => {
-        const x = colX[colIndex] + 5;
+        const x = colX[colIndex] + 4;
         const y = tableTop - rowIndex * rowHeight - 16;
-        const maxChars = [17, 26, 13, 40, 6, 8, 12][colIndex];
+        const maxChars = [4, 18, 27, 12, 38, 6, 8, 11][colIndex];
 
         commands.push(
           "BT",
-          rowIndex === 0 ? "/F1 8 Tf" : "/F1 7 Tf",
-          "0 0 0 rg",
+          rowIndex === 0 ? "/F1 7.5 Tf" : "/F1 7 Tf",
+          rowIndex === 0 ? "0.028 0.365 0.416 rg" : "0.06 0.09 0.16 rg",
           `${x} ${y} Td`,
           `(${pdfEscape(pdfText(cell, maxChars))}) Tj`,
           "ET",
@@ -481,7 +514,6 @@ function getPagination(currentPage: number, totalPages: number) {
   }
 
   pages.push(1);
-
   if (currentPage > 4) pages.push("dots");
 
   const start = Math.max(2, currentPage - 1);
@@ -490,8 +522,8 @@ function getPagination(currentPage: number, totalPages: number) {
   for (let i = start; i <= end; i += 1) pages.push(i);
 
   if (currentPage < totalPages - 3) pages.push("dots");
-
   pages.push(totalPages);
+
   return pages;
 }
 
@@ -542,7 +574,10 @@ export default async function AdminPostsPage({
 
   const posts: any[] = await Post.find({})
     .sort({ createdAt: -1 })
-    .populate("author", "name email image department graduatedYear")
+    .populate(
+      "author",
+      "name email image profileImage googleImage googleProfileImage department graduatedYear",
+    )
     .lean();
 
   const categories = Array.from(
@@ -601,20 +636,36 @@ export default async function AdminPostsPage({
     startIndex + PAGE_SIZE,
   );
 
-  const totalLikes = filteredPosts.reduce(
-    (sum, post) => sum + getLikesCount(post),
-    0,
-  );
-  const totalComments = filteredPosts.reduce(
-    (sum, post) => sum + getCommentsCount(post),
-    0,
+  const exportRows: PostExportRow[] = makeExportRows(filteredPosts, t).map(
+    (row, index) => ({
+      no: index + 1,
+      author: row.author,
+      email: row.email,
+      category: row.category,
+      content: row.content,
+      likes: row.likes,
+      comments: row.comments,
+      date: row.date,
+    }),
   );
 
-  const excelHref = csvDataUrl(filteredPosts, t);
-  const wordHref = wordDataUrl(filteredPosts, t);
-  const webHref = htmlDataUrl(filteredPosts, t);
-  const pdfHref = pdfDataUrl(filteredPosts, t);
-  const printHtml = exportHtml(filteredPosts, t);
+  const exportLabels = {
+    title: t.title,
+    author: t.author,
+    email: t.email,
+    category: t.category,
+    content: t.content,
+    likes: t.likes,
+    comments: t.comments,
+    date: t.date,
+    noPosts: t.noPosts,
+    noContent: t.noContent,
+    excel: t.excel,
+    web: t.web,
+    exportPdf: t.exportPdf,
+    print: t.print,
+    export: t.export,
+  };
 
   const makePageHref = (pageNumber: number) => {
     const params = new URLSearchParams();
@@ -635,89 +686,42 @@ export default async function AdminPostsPage({
   const showingEnd = Math.min(startIndex + PAGE_SIZE, filteredPosts.length);
 
   return (
-    <main className="min-h-screen bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
+    <main className="min-h-screen bg-slate-100 text-slate-950">
       <div className="flex min-h-screen">
         <AdminSidebar active="posts" lang={lang} />
 
-        <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
-          <div className="mx-auto max-w-7xl space-y-5">
-            
-
-            <div className="sticky top-3 z-30 rounded-[30px] border border-slate-200 bg-white/95 p-5 shadow-lg shadow-slate-200/60 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-black/20">
-              <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                <div>
-                  <h1 className="text-2xl font-black sm:text-3xl">{t.title}</h1>
-                  <p className="mt-1 text-sm font-semibold text-slate-400">
+        <section className="min-w-0 flex-1 px-3 pb-5 pt-16 sm:px-4 lg:px-5 lg:pt-5">
+          <div className="mx-auto max-w-7xl space-y-3">
+            <div className="overflow-visible rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div className="min-w-0">
+                  <h1 className="text-xl font-black text-slate-950 sm:text-2xl">
+                    {t.title}
+                  </h1>
+                  <p className="mt-1 text-xs font-semibold text-slate-500 sm:text-sm">
                     {t.subtitle}
                   </p>
                 </div>
 
-                <div className="group relative inline-flex self-start xl:self-auto">
-                  <div className="inline-flex rounded-2xl shadow-lg shadow-slate-900/20">
-                    <a
-                      href={excelHref}
-                      download="posts.csv"
-                      className="inline-flex items-center gap-2 rounded-l-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
-                    >
-                      <Download size={16} />
-                      {t.export}
-                    </a>
-
-                    <button
-                      type="button"
-                      className="rounded-r-2xl border-l border-white/15 bg-slate-950 px-3 py-3 text-sm font-black text-white transition hover:bg-indigo-600 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-indigo-100"
-                    >
-                      ▾
-                    </button>
-                  </div>
-
-                  <div className="invisible absolute right-0 top-full z-40 mt-2 w-56 translate-y-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-300/60 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
-                    <ExportItem
-                      href={excelHref}
-                      fileName="posts.csv"
-                      icon={<FileSpreadsheet size={16} />}
-                      text={t.excel}
-                    />
-                    <ExportItem
-                      href={wordHref}
-                      fileName="posts.doc"
-                      icon={<FileText size={16} />}
-                      text={t.word}
-                    />
-                    <ExportItem
-                      href={pdfHref}
-                      fileName="posts.pdf"
-                      icon={<FileText size={16} />}
-                      text={t.exportPdf}
-                    />
-                    <ExportItem
-                      href={webHref}
-                      fileName="posts.html"
-                      icon={<Printer size={16} />}
-                      text={t.web}
-                    />
-                    <PrintUsersButton html={printHtml} />
-                  </div>
-                </div>
+                <PostsPrintExport rows={exportRows} labels={exportLabels} />
               </div>
 
               <form
                 id="posts-filter-form"
-                className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr]"
+                action="/admin/posts"
+                className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-[1.4fr_170px_170px_150px_150px]"
               >
                 <input type="hidden" name="lang" value={lang} />
 
-                <div className="relative md:col-span-2 xl:col-span-1">
-                  <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
+                <label className="relative block md:col-span-2 xl:col-span-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     name="q"
-                    data-auto-submit="true"
                     defaultValue={rawQ}
                     placeholder={t.searchPlaceholder}
-                    className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-xs font-bold text-slate-800 outline-none transition focus:border-[#25C9C8] focus:ring-2 focus:ring-[#25C9C8]/20"
                   />
-                </div>
+                </label>
 
                 <SelectBox name="category" defaultValue={selectedCategory}>
                   <option value="">{t.allCategories}</option>
@@ -740,17 +744,17 @@ export default async function AdminPostsPage({
                 <input
                   type="date"
                   name="from"
-                  data-auto-submit="true"
+                  aria-label={t.from}
                   defaultValue={selectedFrom}
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 outline-none transition focus:border-[#25C9C8] focus:ring-2 focus:ring-[#25C9C8]/20"
                 />
 
                 <input
                   type="date"
                   name="to"
-                  data-auto-submit="true"
+                  aria-label={t.to}
                   defaultValue={selectedTo}
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 outline-none transition focus:border-[#25C9C8] focus:ring-2 focus:ring-[#25C9C8]/20"
                 />
               </form>
 
@@ -762,10 +766,16 @@ export default async function AdminPostsPage({
                       if (!form) return;
 
                       let timer;
+
                       const submitForm = () => {
                         const pageInput = form.querySelector('input[name="page"]');
                         if (pageInput) pageInput.remove();
-                        form.requestSubmit();
+
+                        if (typeof form.requestSubmit === "function") {
+                          form.requestSubmit();
+                        } else {
+                          form.submit();
+                        }
                       };
 
                       form.querySelectorAll("select, input[type='date']").forEach((field) => {
@@ -776,7 +786,7 @@ export default async function AdminPostsPage({
                       if (search) {
                         search.addEventListener("input", () => {
                           clearTimeout(timer);
-                          timer = setTimeout(submitForm, 650);
+                          timer = setTimeout(submitForm, 550);
                         });
                       }
                     })();
@@ -785,10 +795,10 @@ export default async function AdminPostsPage({
               />
             </div>
 
-            <div className="hidden overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
-              <div className="w-full overflow-x-auto">
-                <table className="min-w-[980px]">
-                  <thead className="bg-slate-50 dark:bg-slate-950">
+            <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
+              <div className="overflow-x-auto">
+                <table className="min-w-[980px] w-full">
+                  <thead className="bg-[#E0FAFA]">
                     <tr>
                       <TableHead>{t.author}</TableHead>
                       <TableHead>{t.category}</TableHead>
@@ -809,35 +819,29 @@ export default async function AdminPostsPage({
                       return (
                         <tr
                           key={String(post._id)}
-                          className="border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-950"
+                          className="border-t border-slate-100 transition hover:bg-slate-50"
                         >
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-3">
                             <AuthorCell author={author} t={t} />
                           </td>
-
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-3">
                             <Badge>{post.category || t.general}</Badge>
                           </td>
-
-                          <td className="max-w-[420px] px-6 py-4">
-                            <p className="line-clamp-2 text-sm font-semibold leading-6 text-slate-600 dark:text-slate-300">
+                          <td className="max-w-[430px] px-4 py-3">
+                            <p className="line-clamp-2 text-xs font-semibold leading-5 text-slate-600">
                               {post.content || t.noContent}
                             </p>
                           </td>
-
-                          <td className="px-6 py-4 text-center text-sm font-black">
+                          <td className="px-4 py-3 text-center text-xs font-black">
                             {likesCount}
                           </td>
-
-                          <td className="px-6 py-4 text-center text-sm font-black">
+                          <td className="px-4 py-3 text-center text-xs font-black">
                             {commentsCount}
                           </td>
-
-                          <td className="px-6 py-4 text-sm font-black">
+                          <td className="px-4 py-3 text-xs font-black text-slate-600">
                             {formatDate(post.createdAt)}
                           </td>
-
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-3">
                             <PostActions post={post} t={t} />
                           </td>
                         </tr>
@@ -859,18 +863,18 @@ export default async function AdminPostsPage({
                 return (
                   <article
                     key={`mobile-${String(post._id)}`}
-                    className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+                    className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2">
                       <AuthorCell author={author} t={t} />
                       <Badge>{post.category || t.general}</Badge>
                     </div>
 
-                    <p className="mt-4 line-clamp-4 text-sm font-semibold leading-6 text-slate-600 dark:text-slate-300">
+                    <p className="mt-3 line-clamp-4 text-xs font-semibold leading-5 text-slate-600">
                       {post.content || t.noContent}
                     </p>
 
-                    <div className="mt-4 grid grid-cols-3 gap-3">
+                    <div className="mt-3 grid grid-cols-3 gap-2">
                       <MiniInfo label={t.likes} value={likesCount} />
                       <MiniInfo label={t.comments} value={commentsCount} />
                       <MiniInfo
@@ -879,7 +883,7 @@ export default async function AdminPostsPage({
                       />
                     </div>
 
-                    <div className="mt-4">
+                    <div className="mt-3">
                       <PostActions post={post} t={t} mobile />
                     </div>
                   </article>
@@ -921,61 +925,54 @@ function SelectBox({
     <select
       name={name}
       defaultValue={defaultValue}
-      data-auto-submit="true"
-      className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-950"
+      className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 outline-none transition focus:border-[#25C9C8] focus:ring-2 focus:ring-[#25C9C8]/20"
     >
       {children}
     </select>
   );
 }
 
-function ExportItem({
+function ExportButton({
   href,
   fileName,
-  icon,
-  text,
+  children,
 }: {
   href: string;
   fileName: string;
-  icon: React.ReactNode;
-  text: string;
+  children: React.ReactNode;
 }) {
   return (
     <a
       href={href}
       download={fileName}
-      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-black text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+      className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 py-2 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md"
     >
-      {icon}
-      {text}
+      {children}
     </a>
   );
 }
 
-function StatCard({
-  title,
-  value,
-  icon,
+function DropdownExportItem({
+  href,
+  fileName,
+  target,
+  children,
 }: {
-  title: string;
-  value: number;
-  icon: React.ReactNode;
+  href: string;
+  fileName?: string;
+  target?: boolean;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-black uppercase tracking-widest text-slate-400">
-            {title}
-          </p>
-          <h2 className="mt-3 text-3xl font-black">{value}</h2>
-        </div>
-
-        <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-indigo-100 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300 [&_svg]:h-6 [&_svg]:w-6">
-          {icon}
-        </div>
-      </div>
-    </div>
+    <a
+      href={href}
+      download={fileName}
+      target={target ? "_blank" : undefined}
+      rel={target ? "noreferrer" : undefined}
+      className="block rounded-lg px-3 py-2 text-xs font-black text-slate-700 transition hover:bg-[#E0FAFA] hover:text-[#008B8B]"
+    >
+      {children}
+    </a>
   );
 }
 
@@ -988,13 +985,13 @@ function TableHead({
 }) {
   return (
     <th
-      className={`px-6 py-4 ${
+      className={`px-4 py-3 ${
         align === "right"
           ? "text-right"
           : align === "center"
             ? "text-center"
             : "text-left"
-      } text-xs font-black uppercase tracking-widest text-slate-400`}
+      } text-[11px] font-black uppercase tracking-wider text-[#075985]`}
     >
       {children}
     </th>
@@ -1003,20 +1000,20 @@ function TableHead({
 
 function AuthorCell({ author, t }: { author: any; t: typeof text.en }) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-0 items-center gap-2">
       <Image
-        src={author.image || "/avatar.png"}
+        src={getAuthorImage(author)}
         alt={author.name || t.unknownAlumni}
-        width={44}
-        height={44}
-        className="h-11 w-11 rounded-2xl object-cover"
+        width={40}
+        height={40}
+        className="h-10 w-10 rounded-xl object-cover ring-1 ring-slate-100"
       />
 
       <div className="min-w-0">
-        <p className="line-clamp-1 text-sm font-black">
+        <p className="line-clamp-1 text-xs font-black text-slate-950">
           {author.name || t.unknownAlumni}
         </p>
-        <p className="line-clamp-1 text-xs font-bold text-slate-400">
+        <p className="line-clamp-1 text-[11px] font-bold text-slate-400">
           {author.email || t.noEmail}
         </p>
       </div>
@@ -1039,7 +1036,7 @@ function PostActions({
     >
       <form action={deletePost} className="w-full">
         <input type="hidden" name="id" value={String(post._id)} />
-        <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white hover:bg-red-600">
+        <button className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-500 px-3 py-2 text-xs font-black text-white shadow-sm transition hover:bg-red-600">
           <Trash2 size={14} />
           {t.delete}
         </button>
@@ -1050,7 +1047,7 @@ function PostActions({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-700 dark:bg-slate-950 dark:text-slate-300">
+    <span className="inline-flex rounded-full bg-[#E0FAFA] px-2.5 py-1 text-[11px] font-black text-[#008B8B]">
       {children}
     </span>
   );
@@ -1058,21 +1055,23 @@ function Badge({ children }: { children: React.ReactNode }) {
 
 function MiniInfo({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-950">
-      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+    <div className="rounded-xl bg-slate-50 p-2">
+      <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
         {label}
       </p>
-      <p className="mt-1 line-clamp-2 text-sm font-black">{value}</p>
+      <p className="mt-1 line-clamp-2 text-xs font-black text-slate-800">
+        {value}
+      </p>
     </div>
   );
 }
 
 function EmptyPosts({ t }: { t: typeof text.en }) {
   return (
-    <div className="p-10 text-center">
-      <Newspaper className="mx-auto h-10 w-10 text-slate-400" />
-      <h2 className="mt-4 text-xl font-black">{t.noPosts}</h2>
-      <p className="mt-1 text-sm font-bold text-slate-400">{t.noPostsText}</p>
+    <div className="p-8 text-center">
+      <Newspaper className="mx-auto h-9 w-9 text-slate-400" />
+      <h2 className="mt-3 text-lg font-black text-slate-900">{t.noPosts}</h2>
+      <p className="mt-1 text-xs font-bold text-slate-400">{t.noPostsText}</p>
     </div>
   );
 }
@@ -1097,14 +1096,14 @@ function Pagination({
   t: typeof text.en;
 }) {
   return (
-    <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs font-bold text-slate-500">
           {t.showing} {showingStart}-{showingEnd} {t.of} {totalItems} • {t.page}{" "}
           {currentPage}/{totalPages}
         </p>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <PageLink
             href={makePageHref(Math.max(currentPage - 1, 1))}
             disabled={currentPage === 1}
@@ -1116,7 +1115,7 @@ function Pagination({
             pageNumber === "dots" ? (
               <span
                 key={`dots-${index}`}
-                className="flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black text-slate-400"
+                className="flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-black text-slate-400"
               >
                 ...
               </span>
@@ -1156,7 +1155,7 @@ function PageLink({
 }) {
   if (disabled) {
     return (
-      <span className="flex h-10 min-w-10 cursor-not-allowed items-center justify-center rounded-xl bg-slate-100 px-3 text-sm font-black text-slate-400 dark:bg-slate-950 dark:text-slate-600">
+      <span className="flex h-9 min-w-9 cursor-not-allowed items-center justify-center rounded-xl bg-slate-100 px-2 text-xs font-black text-slate-400">
         {children}
       </span>
     );
@@ -1165,10 +1164,10 @@ function PageLink({
   return (
     <Link
       href={href}
-      className={`flex h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-black transition ${
+      className={`flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-black transition ${
         active
-          ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/25"
-          : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+          ? "bg-gradient-to-r from-[#25C9C8] to-[#008B8B] text-white shadow-sm"
+          : "bg-slate-100 text-slate-600 hover:bg-[#E0FAFA] hover:text-[#008B8B]"
       }`}
     >
       {children}
