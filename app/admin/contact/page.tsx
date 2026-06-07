@@ -52,7 +52,7 @@ const text = {
     updateFailed: "Failed to update contact information.",
     updated: "Contact information updated successfully.",
     mapPreview: "Map Live Preview",
-    mapPreviewSubtitle: "This preview updates from the Google Map Embed URL above.",
+    mapPreviewSubtitle: "Preview updates from the Google Map Embed URL.",
     mapEmpty: "Add Google Map Embed URL to preview map.",
     openMap: "Open Map",
     invalidMap: "Map preview works best with a Google Maps embed URL.",
@@ -74,7 +74,7 @@ const text = {
     updateFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မပြင်နိုင်ပါ။",
     updated: "ဆက်သွယ်ရန် အချက်အလက်များ ပြင်ပြီးပါပြီ။",
     mapPreview: "မြေပုံ Live Preview",
-    mapPreviewSubtitle: "အပေါ်ရှိ Google Map Embed URL မှ မြေပုံကို Preview ပြပါသည်။",
+    mapPreviewSubtitle: "Google Map Embed URL မှ Preview ပြပါသည်။",
     mapEmpty: "မြေပုံကြည့်ရန် Google Map Embed URL ထည့်ပါ။",
     openMap: "မြေပုံဖွင့်မည်",
     invalidMap: "Google Maps embed URL သုံးပါက Preview ပိုမှန်ပါသည်။",
@@ -203,15 +203,15 @@ export default function AdminContactPage() {
         <AdminSidebar active="contact" lang={currentLang} />
 
         <section className="min-w-0 flex-1 px-3 pb-6 pt-20 sm:px-5 lg:px-7 lg:pt-7">
-          <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-7xl">
             {loading ? (
-              <div className="flex min-h-[360px] items-center justify-center rounded-[26px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex min-h-[360px] items-center justify-center rounded-[24px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
                 <Loader2 className="h-9 w-9 animate-spin text-[#008B8B]" />
               </div>
             ) : (
               <form
                 onSubmit={submit}
-                className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+                className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="border-b border-slate-100 bg-gradient-to-r from-[#F7FFFF] via-white to-[#F4FBFB] px-4 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:px-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -232,144 +232,48 @@ export default function AdminContactPage() {
                       disabled={saving}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
-                      {saving ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        <Save size={18} />
-                      )}
+                      {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
                       {saving ? t.saving : t.save}
                     </button>
                   </div>
                 </div>
 
-                <div className="p-4 sm:p-5">
-                  <div className="grid gap-3 md:grid-cols-2">
-                    <InputCard
-                      icon={<Phone size={18} />}
-                      label={t.phone1}
-                      value={form.phone1}
-                      onChange={(value) => updateField("phone1", value)}
-                      placeholder="044 22725"
-                    />
-
-                    <InputCard
-                      icon={<Phone size={18} />}
-                      label={t.phone2}
-                      value={form.phone2}
-                      onChange={(value) => updateField("phone2", value)}
-                      placeholder="09783543901"
-                    />
-
-                    <InputCard
-                      icon={<Mail size={18} />}
-                      label={t.email}
-                      value={form.email}
-                      onChange={(value) => updateField("email", value)}
-                      placeholder="example@gmail.com"
-                    />
-
-                    <InputCard
-                      icon={<Globe size={18} />}
-                      label={t.website}
-                      value={form.website}
-                      onChange={(value) => updateField("website", value)}
-                      placeholder="ucsh.edu.mm"
-                    />
-
-                    <InputCard
-                      icon={<FaFacebookF size={18} />}
-                      label={t.facebookName}
-                      value={form.facebookName}
-                      onChange={(value) => updateField("facebookName", value)}
-                      placeholder="University of Computer Studies, Hinthada"
-                    />
-
-                    <InputCard
-                      icon={<FaFacebookF size={18} />}
-                      label={t.facebookUrl}
-                      value={form.facebookUrl}
-                      onChange={(value) => updateField("facebookUrl", value)}
-                      placeholder="https://www.facebook.com/..."
-                    />
-
-                    <div className="md:col-span-2">
-                      <TextareaCard
-                        icon={<MapPin size={18} />}
-                        label={t.address}
-                        value={form.address}
-                        onChange={(value) => updateField("address", value)}
-                        placeholder={t.address}
-                      />
-                    </div>
-
-                    <div className="md:col-span-2">
-                      <TextareaCard
-                        icon={<MapPin size={18} />}
-                        label={t.mapUrl}
-                        value={form.mapUrl}
-                        onChange={(value) => updateField("mapUrl", value)}
-                        placeholder="https://www.google.com/maps?q=...&output=embed"
-                      />
-                    </div>
+                <div className="space-y-3 p-3 sm:p-5">
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    <InputCard icon={<Phone size={17} />} label={t.phone1} value={form.phone1} onChange={(value) => updateField("phone1", value)} placeholder="044 22725" />
+                    <InputCard icon={<Phone size={17} />} label={t.phone2} value={form.phone2} onChange={(value) => updateField("phone2", value)} placeholder="09783543901" />
+                    <InputCard icon={<Mail size={17} />} label={t.email} value={form.email} onChange={(value) => updateField("email", value)} placeholder="example@gmail.com" />
+                    <InputCard icon={<Globe size={17} />} label={t.website} value={form.website} onChange={(value) => updateField("website", value)} placeholder="ucsh.edu.mm" />
+                    <InputCard icon={<FaFacebookF size={17} />} label={t.facebookName} value={form.facebookName} onChange={(value) => updateField("facebookName", value)} placeholder="University of Computer Studies, Hinthada" />
+                    <InputCard icon={<FaFacebookF size={17} />} label={t.facebookUrl} value={form.facebookUrl} onChange={(value) => updateField("facebookUrl", value)} placeholder="https://www.facebook.com/..." />
                   </div>
 
-                  <div className="mt-4 overflow-hidden rounded-[24px] border border-slate-200 bg-slate-50 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
-                    <div className="flex flex-col gap-2 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <div className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-100">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#EFFFFF] text-[#008B8B] dark:bg-[#00BFC4]/10">
-                            <MapPin size={17} />
-                          </span>
-                          {t.mapPreview}
-                        </div>
-                        <p className="mt-1 text-xs font-bold text-slate-400">
-                          {t.mapPreviewSubtitle}
-                        </p>
-                      </div>
+                  <TextareaCard icon={<MapPin size={17} />} label={t.address} value={form.address} onChange={(value) => updateField("address", value)} placeholder={t.address} rows={3} />
 
-                      {safeMapUrl && (
-                        <a
-                          href={safeMapUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#00BFC4]/30 bg-[#EFFFFF] px-4 py-2 text-xs font-black text-[#008B8B] transition hover:bg-[#DFFFFF] dark:bg-[#00BFC4]/10 dark:hover:bg-[#00BFC4]/15"
-                        >
-                          <ExternalLink size={15} />
-                          {t.openMap}
-                        </a>
-                      )}
-                    </div>
+                  <div className="grid gap-3 lg:grid-cols-[0.92fr_1.08fr]">
+                    <TextareaCard
+                      icon={<MapPin size={17} />}
+                      label={t.mapUrl}
+                      value={form.mapUrl}
+                      onChange={(value) => updateField("mapUrl", value)}
+                      placeholder="https://www.google.com/maps?q=...&output=embed"
+                      rows={8}
+                    />
 
-                    <div className="h-[260px] bg-slate-100 dark:bg-slate-950 sm:h-[340px]">
-                      {safeMapUrl ? (
-                        <iframe
-                          key={safeMapUrl}
-                          src={safeMapUrl}
-                          title="Contact map live preview"
-                          width="100%"
-                          height="100%"
-                          loading="lazy"
-                          allowFullScreen
-                          referrerPolicy="no-referrer-when-downgrade"
-                          className="block h-full w-full border-0"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center p-6 text-center text-sm font-black text-slate-400">
-                          {t.mapEmpty}
-                        </div>
-                      )}
-                    </div>
-
-                    {safeMapUrl && !isLikelyMapUrl && (
-                      <div className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs font-black text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-                        {t.invalidMap}
-                      </div>
-                    )}
+                    <MapPreview
+                      safeMapUrl={safeMapUrl}
+                      isLikelyMapUrl={isLikelyMapUrl}
+                      title={t.mapPreview}
+                      subtitle={t.mapPreviewSubtitle}
+                      emptyText={t.mapEmpty}
+                      openText={t.openMap}
+                      invalidText={t.invalidMap}
+                    />
                   </div>
 
                   {message && (
                     <div
-                      className={`mt-4 rounded-2xl border px-4 py-3 text-sm font-black ${
+                      className={`rounded-2xl border px-4 py-3 text-sm font-black ${
                         isError
                           ? "border-red-200 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
                           : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
@@ -390,7 +294,7 @@ export default function AdminContactPage() {
 
 function IconBox({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/20">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/20">
       {children}
     </div>
   );
@@ -410,19 +314,17 @@ function InputCard({
   placeholder: string;
 }) {
   return (
-    <label className="block rounded-[22px] border border-slate-200 bg-slate-50 p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950 sm:p-4">
-      <div className="mb-3 flex items-center gap-3">
+    <label className="block rounded-[20px] border border-slate-200 bg-slate-50 p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950">
+      <div className="mb-2.5 flex items-center gap-2.5">
         <IconBox>{icon}</IconBox>
-        <span className="text-sm font-black text-slate-700 dark:text-slate-200">
-          {label}
-        </span>
+        <span className="text-sm font-black text-slate-700 dark:text-slate-200">{label}</span>
       </div>
 
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+        className="w-full rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
       />
     </label>
   );
@@ -434,29 +336,90 @@ function TextareaCard({
   value,
   onChange,
   placeholder,
+  rows = 3,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  rows?: number;
 }) {
   return (
-    <label className="block rounded-[22px] border border-slate-200 bg-slate-50 p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950 sm:p-4">
-      <div className="mb-3 flex items-center gap-3">
+    <label className="block h-full rounded-[20px] border border-slate-200 bg-slate-50 p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950">
+      <div className="mb-2.5 flex items-center gap-2.5">
         <IconBox>{icon}</IconBox>
-        <span className="text-sm font-black text-slate-700 dark:text-slate-200">
-          {label}
-        </span>
+        <span className="text-sm font-black text-slate-700 dark:text-slate-200">{label}</span>
       </div>
 
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        rows={3}
-        className="w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+        rows={rows}
+        className="min-h-[110px] w-full resize-none rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
       />
     </label>
+  );
+}
+
+function MapPreview({
+  safeMapUrl,
+  isLikelyMapUrl,
+  title,
+  subtitle,
+  emptyText,
+  openText,
+  invalidText,
+}: {
+  safeMapUrl: string;
+  isLikelyMapUrl: boolean;
+  title: string;
+  subtitle: string;
+  emptyText: string;
+  openText: string;
+  invalidText: string;
+}) {
+  return (
+    <div className="overflow-hidden rounded-[20px] border border-slate-200 bg-slate-50 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+      <div className="flex flex-col gap-2 border-b border-slate-200 bg-white px-3 py-3 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-100">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#EFFFFF] text-[#008B8B] dark:bg-[#00BFC4]/10">
+              <MapPin size={17} />
+            </span>
+            <span className="truncate">{title}</span>
+          </div>
+          <p className="mt-1 text-xs font-bold text-slate-400">{subtitle}</p>
+        </div>
+
+      </div>
+
+      <div className="h-[260px] bg-slate-100 dark:bg-slate-950 sm:h-[320px] lg:h-[360px]">
+        {safeMapUrl ? (
+          <iframe
+            key={safeMapUrl}
+            src={safeMapUrl}
+            title="Contact map live preview"
+            width="100%"
+            height="100%"
+            loading="lazy"
+            allowFullScreen
+            referrerPolicy="no-referrer-when-downgrade"
+            className="block h-full w-full border-0"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center p-6 text-center text-sm font-black text-slate-400">
+            {emptyText}
+          </div>
+        )}
+      </div>
+
+      {safeMapUrl && !isLikelyMapUrl && (
+        <div className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs font-black text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          {invalidText}
+        </div>
+      )}
+    </div>
   );
 }
