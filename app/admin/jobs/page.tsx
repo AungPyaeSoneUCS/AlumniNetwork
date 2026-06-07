@@ -6,10 +6,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Briefcase,
-  Building2,
   ChevronDown,
   Download,
-  Eye,
   FileSpreadsheet,
   FileText,
   MapPin,
@@ -69,8 +67,6 @@ const text = {
     duration: "Duration",
     alumni: "Alumni",
     status: "Status",
-    actions: "Actions",
-    view: "View",
     reset: "Reset",
     noJobs: "No Jobs Found",
     noJobsText: "Alumni job experience data will appear here.",
@@ -84,14 +80,11 @@ const text = {
     print: "Print",
     export: "Export",
     exportTitle: "Jobs Export",
-    totalJobs: "Total Jobs",
-    currentJobs: "Current Jobs",
-    pastJobs: "Past Jobs",
-    companies: "Companies",
   },
   mm: {
     title: "အလုပ်အကိုင်များ စီမံရန်",
-    subtitle: "Alumni profile experience data မှ အလုပ်အကိုင်အချက်အလက်များကို ပြထားသည်။",
+    subtitle:
+      "Alumni profile experience data မှ အလုပ်အကိုင်အချက်အလက်များကို ပြထားသည်။",
     searchPlaceholder: "ရာထူး၊ ကုမ္ပဏီ၊ နေရာ၊ alumni နာမည် ဖြင့် ရှာရန်...",
     allCompanies: "ကုမ္ပဏီ အားလုံး",
     allLocations: "နေရာ အားလုံး",
@@ -109,8 +102,6 @@ const text = {
     duration: "ကာလ",
     alumni: "Alumni",
     status: "အခြေအနေ",
-    actions: "လုပ်ဆောင်ချက်",
-    view: "ကြည့်ရန်",
     reset: "Reset",
     noJobs: "အလုပ်အကိုင် မတွေ့ပါ",
     noJobsText: "Alumni experience data ရှိလာပါက ဒီနေရာတွင် ပြပါမည်။",
@@ -124,10 +115,6 @@ const text = {
     print: "Print",
     export: "Export",
     exportTitle: "အလုပ်အကိုင် စာရင်း Export",
-    totalJobs: "အလုပ်စုစုပေါင်း",
-    currentJobs: "လက်ရှိအလုပ်",
-    pastJobs: "ပြီးဆုံးအလုပ်",
-    companies: "ကုမ္ပဏီများ",
   },
 };
 
@@ -150,7 +137,9 @@ function csvCell(value: unknown) {
 
 function getDuration(job: Experience, t: typeof text.en) {
   const start = cleanText(job.startDate) || t.notAvailable;
-  const end = job.isCurrent ? t.current : cleanText(job.endDate) || t.notAvailable;
+  const end = job.isCurrent
+    ? t.current
+    : cleanText(job.endDate) || t.notAvailable;
   return `${start} - ${end}`;
 }
 
@@ -212,7 +201,7 @@ function exportHtml(jobs: JobItem[], title: string, t: typeof text.en) {
           <td>${escapeHtml(getDuration(job, t))}</td>
           <td>${escapeHtml(job.userName)}</td>
           <td>${escapeHtml(job.isCurrent ? t.current : t.past)}</td>
-        </tr>`
+        </tr>`,
     )
     .join("");
 
@@ -306,7 +295,9 @@ export default async function AdminJobsPage({
 
   const users: any[] = await User.find({})
     .sort({ createdAt: -1 })
-    .select("_id name email image profileImage googleImage role department degree graduatedYear experiences")
+    .select(
+      "_id name email image profileImage googleImage role department degree graduatedYear experiences",
+    )
     .lean();
 
   const normalUsers = users.filter((user) => user.role !== "admin");
@@ -323,30 +314,31 @@ export default async function AdminJobsPage({
               job.salary ||
               job.email ||
               job.phone ||
-              job.website
+              job.website,
           )
           .map((job: Experience) => ({
             ...job,
             userId: String(user._id),
             userName: user.name || t.unknownAlumni,
             userEmail: user.email || "",
-            userImage: user.profileImage || user.image || user.googleImage || "",
+            userImage:
+              user.profileImage || user.image || user.googleImage || "",
             userDepartment: user.degree || user.department || "",
             userGraduatedYear: user.graduatedYear || null,
           }))
-      : []
+      : [],
   );
 
   const companyOptions = Array.from(
-    new Set(jobs.map((job) => cleanText(job.company)).filter(Boolean))
+    new Set(jobs.map((job) => cleanText(job.company)).filter(Boolean)),
   ).sort((a, b) => a.localeCompare(b));
 
   const locationOptions = Array.from(
-    new Set(jobs.map((job) => cleanText(job.location)).filter(Boolean))
+    new Set(jobs.map((job) => cleanText(job.location)).filter(Boolean)),
   ).sort((a, b) => a.localeCompare(b));
 
   const typeOptions = Array.from(
-    new Set(jobs.map((job) => cleanText(job.employmentType)).filter(Boolean))
+    new Set(jobs.map((job) => cleanText(job.employmentType)).filter(Boolean)),
   ).sort((a, b) => a.localeCompare(b));
 
   const filteredJobs = jobs.filter((job) => {
@@ -376,10 +368,6 @@ export default async function AdminJobsPage({
     );
   });
 
-  const currentCount = filteredJobs.filter((job) => job.isCurrent).length;
-  const pastCount = filteredJobs.length - currentCount;
-  const companyCount = new Set(filteredJobs.map((job) => job.company).filter(Boolean)).size;
-
   const excelHref = csvDataUrl(filteredJobs, t.exportTitle, t);
   const webHref = htmlDataUrl(filteredJobs, t.exportTitle, t);
 
@@ -402,10 +390,30 @@ export default async function AdminJobsPage({
                 </div>
 
                 <div className="relative z-50 flex flex-wrap items-center gap-2 overflow-visible">
-                  <ExportButton href={excelHref} fileName="jobs.csv" icon={<FileSpreadsheet size={15} />} label={t.excel} />
-                  <ExportButton href={webHref} fileName="jobs-print.html" icon={<FileText size={15} />} label={t.pdf} />
-                  <ExportButton href={webHref} fileName="jobs-print.html" icon={<Printer size={15} />} label={t.print} />
-                  <ExportButton href={webHref} fileName="jobs.html" icon={<Download size={15} />} label={t.web} />
+                  <ExportButton
+                    href={excelHref}
+                    fileName="jobs.csv"
+                    icon={<FileSpreadsheet size={15} />}
+                    label={t.excel}
+                  />
+                  <ExportButton
+                    href={webHref}
+                    fileName="jobs-print.html"
+                    icon={<FileText size={15} />}
+                    label={t.pdf}
+                  />
+                  <ExportButton
+                    href={webHref}
+                    fileName="jobs-print.html"
+                    icon={<Printer size={15} />}
+                    label={t.print}
+                  />
+                  <ExportButton
+                    href={webHref}
+                    fileName="jobs.html"
+                    icon={<Download size={15} />}
+                    label={t.web}
+                  />
 
                   <details className="group relative">
                     <summary className="inline-flex h-9 cursor-pointer list-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md [&::-webkit-details-marker]:hidden">
@@ -414,10 +422,30 @@ export default async function AdminJobsPage({
                     </summary>
 
                     <div className="absolute right-0 top-full z-[80] mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-2xl">
-                      <ExportMenuItem href={excelHref} fileName="jobs.csv" icon={<FileSpreadsheet size={15} />} label={t.excel} />
-                      <ExportMenuItem href={webHref} fileName="jobs-print.html" icon={<FileText size={15} />} label={t.pdf} />
-                      <ExportMenuItem href={webHref} fileName="jobs-print.html" icon={<Printer size={15} />} label={t.print} />
-                      <ExportMenuItem href={webHref} fileName="jobs.html" icon={<Download size={15} />} label={t.web} />
+                      <ExportMenuItem
+                        href={excelHref}
+                        fileName="jobs.csv"
+                        icon={<FileSpreadsheet size={15} />}
+                        label={t.excel}
+                      />
+                      <ExportMenuItem
+                        href={webHref}
+                        fileName="jobs-print.html"
+                        icon={<FileText size={15} />}
+                        label={t.pdf}
+                      />
+                      <ExportMenuItem
+                        href={webHref}
+                        fileName="jobs-print.html"
+                        icon={<Printer size={15} />}
+                        label={t.print}
+                      />
+                      <ExportMenuItem
+                        href={webHref}
+                        fileName="jobs.html"
+                        icon={<Download size={15} />}
+                        label={t.web}
+                      />
                     </div>
                   </details>
                 </div>
@@ -484,22 +512,15 @@ export default async function AdminJobsPage({
               <AutoFilterScript />
             </div>
 
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard title={t.totalJobs} value={filteredJobs.length} icon={<Briefcase />} />
-              <StatCard title={t.currentJobs} value={currentCount} icon={<Building2 />} />
-              <StatCard title={t.pastJobs} value={pastCount} icon={<Briefcase />} />
-              <StatCard title={t.companies} value={companyCount} icon={<Building2 />} />
-            </div>
-
-            <div className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="hidden overflow-visible rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
               <div className="border-b border-slate-100 px-3 py-2 sm:px-4">
                 <p className="text-xs font-black uppercase tracking-widest text-slate-400">
-                  {filteredJobs.length} {t.totalJobs}
+                  {filteredJobs.length} {t.job}
                 </p>
               </div>
 
               <div className="w-full overflow-x-auto">
-                <table className="min-w-[1180px] text-left">
+                <table className="min-w-[1060px] text-left">
                   <thead className="bg-slate-50">
                     <tr>
                       <TableHead>{t.job}</TableHead>
@@ -511,7 +532,6 @@ export default async function AdminJobsPage({
                       <TableHead>{t.duration}</TableHead>
                       <TableHead>{t.alumni}</TableHead>
                       <TableHead>{t.status}</TableHead>
-                      <TableHead align="right">{t.actions}</TableHead>
                     </tr>
                   </thead>
 
@@ -564,18 +584,6 @@ export default async function AdminJobsPage({
                         <td className="px-4 py-3">
                           <StatusBadge current={Boolean(job.isCurrent)} t={t} />
                         </td>
-
-                        <td className="px-4 py-3">
-                          <div className="flex justify-end">
-                            <Link
-                              href={`/admin/users/${job.userId}?lang=${lang}`}
-                              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.03]"
-                            >
-                              <Eye size={13} />
-                              {t.view}
-                            </Link>
-                          </div>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -605,10 +613,22 @@ export default async function AdminJobsPage({
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <MiniInfo label={t.type} value={job.employmentType || t.notAvailable} />
-                    <MiniInfo label={t.location} value={job.location || t.notAvailable} />
-                    <MiniInfo label={t.salary} value={job.salary || t.notAvailable} />
-                    <MiniInfo label={t.phone} value={job.phone || t.notAvailable} />
+                    <MiniInfo
+                      label={t.type}
+                      value={job.employmentType || t.notAvailable}
+                    />
+                    <MiniInfo
+                      label={t.location}
+                      value={job.location || t.notAvailable}
+                    />
+                    <MiniInfo
+                      label={t.salary}
+                      value={job.salary || t.notAvailable}
+                    />
+                    <MiniInfo
+                      label={t.phone}
+                      value={job.phone || t.notAvailable}
+                    />
                     <MiniInfo label={t.duration} value={getDuration(job, t)} />
                     <MiniInfo label={t.contact} value={getContact(job, t)} />
                   </div>
@@ -616,14 +636,6 @@ export default async function AdminJobsPage({
                   <div className="mt-3 rounded-xl bg-slate-50 p-2">
                     <UserCell job={job} t={t} />
                   </div>
-
-                  <Link
-                    href={`/admin/users/${job.userId}?lang=${lang}`}
-                    className="mt-3 flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] text-sm font-black text-white"
-                  >
-                    <Eye size={15} />
-                    {t.view}
-                  </Link>
                 </article>
               ))}
 
@@ -742,33 +754,6 @@ function ExportMenuItem({
   );
 }
 
-function StatCard({
-  title,
-  value,
-  icon,
-}: {
-  title: string;
-  value: number;
-  icon: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-            {title}
-          </p>
-          <h2 className="mt-1 text-2xl font-black text-slate-900">{value}</h2>
-        </div>
-
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-[#008B8B] [&_svg]:h-5 [&_svg]:w-5">
-          {icon}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function TableHead({
   children,
   align = "left",
@@ -782,8 +767,8 @@ function TableHead({
         align === "right"
           ? "text-right"
           : align === "center"
-          ? "text-center"
-          : "text-left"
+            ? "text-center"
+            : "text-left"
       } text-[11px] font-black uppercase tracking-widest text-slate-400`}
     >
       {children}
@@ -816,17 +801,13 @@ function UserCell({ job, t }: { job: JobItem; t: typeof text.en }) {
   );
 }
 
-function StatusBadge({
-  current,
-  t,
-}: {
-  current: boolean;
-  t: typeof text.en;
-}) {
+function StatusBadge({ current, t }: { current: boolean; t: typeof text.en }) {
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-black ${
-        current ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
+        current
+          ? "bg-emerald-100 text-emerald-700"
+          : "bg-slate-100 text-slate-600"
       }`}
     >
       {current ? t.current : t.past}
@@ -842,19 +823,15 @@ function Badge({ children }: { children: React.ReactNode }) {
   );
 }
 
-function MiniInfo({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
+function MiniInfo({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-xl bg-slate-50 p-2">
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
         {label}
       </p>
-      <p className="mt-0.5 line-clamp-2 text-sm font-black text-slate-800">{value}</p>
+      <p className="mt-0.5 line-clamp-2 text-sm font-black text-slate-800">
+        {value}
+      </p>
     </div>
   );
 }
