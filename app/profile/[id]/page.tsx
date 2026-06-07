@@ -412,9 +412,9 @@ export default function ProfilePage() {
 
       <div className="mx-auto w-full max-w-5xl space-y-4">
         <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="relative h-32 bg-gradient-to-br from-[#00BFC4] via-[#25C9C8] to-[#008B8B] sm:h-44">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.28),transparent_35%)]" />
-          </div>
+          <div className="relative h-24 bg-gradient-to-br from-[#00BFC4] via-[#77edec] to-[#339e9e] sm:h-36">
+  <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.28),transparent_35%)]" />
+</div>
 
           <div className="relative px-4 pb-3 sm:px-6">
             <div className="-mt-12 flex flex-col gap-3 border-b border-slate-100 pb-4 sm:-mt-16 sm:flex-row sm:items-end sm:justify-between">
@@ -685,35 +685,24 @@ export default function ProfilePage() {
                 </div>
               </Card>
 
-              <Card title={t.about}>
-                <p className="whitespace-pre-line break-words text-xs font-semibold leading-6 text-slate-700">
-                  {profileData.bio || t.noBio}
-                </p>
-              </Card>
+              
             </div>
 
             <div className="space-y-4 md:col-span-7">
-              <Card title="Professional Info">
-                <div className="space-y-2">
-                  <InfoBox
-                    icon={<FaBriefcase />}
-                    label="Company"
-                    value={profileData.contactInfo?.company}
-                    emptyText={t.notProvided}
-                  />
-                  <InfoBox
-                    icon={<FaBriefcase />}
-                    label="Position"
-                    value={profileData.contactInfo?.position}
-                    emptyText={t.notProvided}
-                  />
-                  <InfoBox
+              <InfoBox
                     icon={<FaGraduationCap />}
                     label="Degree"
                     value={profileData.degree || profileData.department}
                     emptyText={t.notProvided}
                   />
-                </div>
+              <Card title={t.about}>
+                
+                <p className="whitespace-pre-line break-words text-xs font-semibold leading-6 text-slate-700">
+                  {profileData.bio || t.noBio}
+                </p>
+
+                
+
               </Card>
             </div>
           </div>
