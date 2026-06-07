@@ -3,9 +3,9 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Globe, Loader2, Mail, MapPin, Phone, Save } from "lucide-react";
+import { ExternalLink, Globe, Loader2, Mail, MapPin, Phone, Save } from "lucide-react";
 import { FaFacebookF } from "react-icons/fa6";
 
 import AdminSidebar from "@/components/admin/admin-sidebar";
@@ -51,13 +51,11 @@ const text = {
     loadFailed: "Failed to load contact information.",
     updateFailed: "Failed to update contact information.",
     updated: "Contact information updated successfully.",
-    previewTitle: "Live Preview",
-    previewSubtitle: "Preview of saved contact data.",
-    phones: "Phones",
-    facebook: "Facebook",
-    mapPreview: "Map Preview",
+    mapPreview: "Map Live Preview",
+    mapPreviewSubtitle: "This preview updates from the Google Map Embed URL above.",
     mapEmpty: "Add Google Map Embed URL to preview map.",
-    notSet: "Not set",
+    openMap: "Open Map",
+    invalidMap: "Map preview works best with a Google Maps embed URL.",
   },
   mm: {
     editTitle: "ဆက်သွယ်ရန် အချက်အလက် ပြင်ရန်",
@@ -75,13 +73,11 @@ const text = {
     loadFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မဖတ်နိုင်ပါ။",
     updateFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မပြင်နိုင်ပါ။",
     updated: "ဆက်သွယ်ရန် အချက်အလက်များ ပြင်ပြီးပါပြီ။",
-    previewTitle: "Live Preview",
-    previewSubtitle: "သိမ်းထားသော ဆက်သွယ်ရန် အချက်အလက် Preview",
-    phones: "ဖုန်းနံပါတ်များ",
-    facebook: "Facebook",
-    mapPreview: "မြေပုံ Preview",
+    mapPreview: "မြေပုံ Live Preview",
+    mapPreviewSubtitle: "အပေါ်ရှိ Google Map Embed URL မှ မြေပုံကို Preview ပြပါသည်။",
     mapEmpty: "မြေပုံကြည့်ရန် Google Map Embed URL ထည့်ပါ။",
-    notSet: "မထည့်ရသေးပါ",
+    openMap: "မြေပုံဖွင့်မည်",
+    invalidMap: "Google Maps embed URL သုံးပါက Preview ပိုမှန်ပါသည်။",
   },
 };
 
@@ -96,6 +92,12 @@ export default function AdminContactPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
+
+  const safeMapUrl = useMemo(() => form.mapUrl.trim(), [form.mapUrl]);
+  const isLikelyMapUrl = useMemo(() => {
+    if (!safeMapUrl) return false;
+    return /^(https?:\/\/)/i.test(safeMapUrl) && /google\.[^/]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(safeMapUrl);
+  }, [safeMapUrl]);
 
   useEffect(() => {
     async function loadContact() {
@@ -200,28 +202,48 @@ export default function AdminContactPage() {
       <div className="flex min-h-screen">
         <AdminSidebar active="contact" lang={currentLang} />
 
-        <section className="min-w-0 flex-1 px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-8">
-          <div className="mx-auto max-w-7xl space-y-5">
+        <section className="min-w-0 flex-1 px-3 pb-6 pt-20 sm:px-5 lg:px-7 lg:pt-7">
+          <div className="mx-auto max-w-6xl">
             {loading ? (
-              <div className="flex min-h-[420px] items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex min-h-[360px] items-center justify-center rounded-[26px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
                 <Loader2 className="h-9 w-9 animate-spin text-[#008B8B]" />
               </div>
             ) : (
-              <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-                <form
-                  onSubmit={submit}
-                  className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
-                >
-                  <div className="mb-6">
-                    <h1 className="text-2xl font-black sm:text-3xl">
-                      {t.editTitle}
-                    </h1>
-                    <p className="mt-1 text-sm font-semibold text-slate-400">
-                      {t.editSubtitle}
-                    </p>
-                  </div>
+              <form
+                onSubmit={submit}
+                className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="border-b border-slate-100 bg-gradient-to-r from-[#F7FFFF] via-white to-[#F4FBFB] px-4 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:px-5">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-[0.2em] text-[#008B8B]">
+                        Admin Contact
+                      </p>
+                      <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+                        {t.editTitle}
+                      </h1>
+                      <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                        {t.editSubtitle}
+                      </p>
+                    </div>
 
-                  <div className="grid gap-4 md:grid-cols-2">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                    >
+                      {saving ? (
+                        <Loader2 size={18} className="animate-spin" />
+                      ) : (
+                        <Save size={18} />
+                      )}
+                      {saving ? t.saving : t.save}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-5">
+                  <div className="grid gap-3 md:grid-cols-2">
                     <InputCard
                       icon={<Phone size={18} />}
                       label={t.phone1}
@@ -291,9 +313,63 @@ export default function AdminContactPage() {
                     </div>
                   </div>
 
+                  <div className="mt-4 overflow-hidden rounded-[24px] border border-slate-200 bg-slate-50 shadow-sm dark:border-slate-800 dark:bg-slate-950/60">
+                    <div className="flex flex-col gap-2 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <div className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-100">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#EFFFFF] text-[#008B8B] dark:bg-[#00BFC4]/10">
+                            <MapPin size={17} />
+                          </span>
+                          {t.mapPreview}
+                        </div>
+                        <p className="mt-1 text-xs font-bold text-slate-400">
+                          {t.mapPreviewSubtitle}
+                        </p>
+                      </div>
+
+                      {safeMapUrl && (
+                        <a
+                          href={safeMapUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#00BFC4]/30 bg-[#EFFFFF] px-4 py-2 text-xs font-black text-[#008B8B] transition hover:bg-[#DFFFFF] dark:bg-[#00BFC4]/10 dark:hover:bg-[#00BFC4]/15"
+                        >
+                          <ExternalLink size={15} />
+                          {t.openMap}
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="h-[260px] bg-slate-100 dark:bg-slate-950 sm:h-[340px]">
+                      {safeMapUrl ? (
+                        <iframe
+                          key={safeMapUrl}
+                          src={safeMapUrl}
+                          title="Contact map live preview"
+                          width="100%"
+                          height="100%"
+                          loading="lazy"
+                          allowFullScreen
+                          referrerPolicy="no-referrer-when-downgrade"
+                          className="block h-full w-full border-0"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center p-6 text-center text-sm font-black text-slate-400">
+                          {t.mapEmpty}
+                        </div>
+                      )}
+                    </div>
+
+                    {safeMapUrl && !isLikelyMapUrl && (
+                      <div className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs font-black text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                        {t.invalidMap}
+                      </div>
+                    )}
+                  </div>
+
                   {message && (
                     <div
-                      className={`mt-5 rounded-2xl border px-4 py-3 text-sm font-black ${
+                      className={`mt-4 rounded-2xl border px-4 py-3 text-sm font-black ${
                         isError
                           ? "border-red-200 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
                           : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
@@ -302,95 +378,8 @@ export default function AdminContactPage() {
                       {message}
                     </div>
                   )}
-
-                  <div className="mt-6 flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-6 py-3 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {saving ? (
-                        <Loader2 size={18} className="animate-spin" />
-                      ) : (
-                        <Save size={18} />
-                      )}
-                      {saving ? t.saving : t.save}
-                    </button>
-                  </div>
-                </form>
-
-                <aside className="space-y-5">
-                  <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 sm:p-6">
-                    <h2 className="text-2xl font-black">{t.previewTitle}</h2>
-                    <p className="mt-1 text-sm font-semibold text-slate-400">
-                      {t.previewSubtitle}
-                    </p>
-
-                    <div className="mt-5 space-y-3">
-                      <PreviewItem
-                        icon={<Phone size={17} />}
-                        label={t.phones}
-                        value={[form.phone1, form.phone2]
-                          .filter(Boolean)
-                          .join(" / ")}
-                        emptyText={t.notSet}
-                      />
-
-                      <PreviewItem
-                        icon={<Mail size={17} />}
-                        label={t.email}
-                        value={form.email}
-                        emptyText={t.notSet}
-                      />
-
-                      <PreviewItem
-                        icon={<Globe size={17} />}
-                        label={t.website}
-                        value={form.website}
-                        emptyText={t.notSet}
-                      />
-
-                      <PreviewItem
-                        icon={<FaFacebookF size={16} />}
-                        label={t.facebook}
-                        value={form.facebookName || form.facebookUrl}
-                        emptyText={t.notSet}
-                      />
-
-                      <PreviewItem
-                        icon={<MapPin size={17} />}
-                        label={t.address}
-                        value={form.address}
-                        emptyText={t.notSet}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
-                    <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-                      <h3 className="font-black">{t.mapPreview}</h3>
-                    </div>
-
-                    <div className="h-[320px] bg-slate-100 dark:bg-slate-950">
-                      {form.mapUrl ? (
-                        <iframe
-                          src={form.mapUrl}
-                          width="100%"
-                          height="100%"
-                          loading="lazy"
-                          allowFullScreen
-                          referrerPolicy="no-referrer-when-downgrade"
-                          className="border-0"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center p-6 text-center text-sm font-bold text-slate-400">
-                          {t.mapEmpty}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </aside>
-              </div>
+                </div>
+              </form>
             )}
           </div>
         </section>
@@ -401,7 +390,7 @@ export default function AdminContactPage() {
 
 function IconBox({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/20">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/20">
       {children}
     </div>
   );
@@ -421,7 +410,7 @@ function InputCard({
   placeholder: string;
 }) {
   return (
-    <label className="block rounded-[24px] border border-slate-200 bg-slate-50 p-4 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950">
+    <label className="block rounded-[22px] border border-slate-200 bg-slate-50 p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950 sm:p-4">
       <div className="mb-3 flex items-center gap-3">
         <IconBox>{icon}</IconBox>
         <span className="text-sm font-black text-slate-700 dark:text-slate-200">
@@ -453,7 +442,7 @@ function TextareaCard({
   placeholder: string;
 }) {
   return (
-    <label className="block rounded-[24px] border border-slate-200 bg-slate-50 p-4 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950">
+    <label className="block rounded-[22px] border border-slate-200 bg-slate-50 p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950 sm:p-4">
       <div className="mb-3 flex items-center gap-3">
         <IconBox>{icon}</IconBox>
         <span className="text-sm font-black text-slate-700 dark:text-slate-200">
@@ -465,38 +454,9 @@ function TextareaCard({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        rows={4}
+        rows={3}
         className="w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
       />
     </label>
-  );
-}
-
-function PreviewItem({
-  icon,
-  label,
-  value,
-  emptyText,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  emptyText: string;
-}) {
-  return (
-    <div className="flex gap-3 rounded-[22px] border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#EFFFFF] text-[#008B8B] dark:bg-[#00BFC4]/10">
-        {icon}
-      </div>
-
-      <div className="min-w-0">
-        <p className="text-xs font-black uppercase tracking-widest text-slate-400">
-          {label}
-        </p>
-        <p className="mt-1 break-words text-sm font-bold text-slate-700 dark:text-slate-200">
-          {value || emptyText}
-        </p>
-      </div>
-    </div>
   );
 }

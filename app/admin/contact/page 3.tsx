@@ -51,9 +51,6 @@ const text = {
     loadFailed: "Failed to load contact information.",
     updateFailed: "Failed to update contact information.",
     updated: "Contact information updated successfully.",
-    contactInfo: "Contact Information",
-    socialInfo: "Website & Social",
-    locationInfo: "Location Information",
   },
   mm: {
     editTitle: "ဆက်သွယ်ရန် အချက်အလက် ပြင်ရန်",
@@ -71,9 +68,6 @@ const text = {
     loadFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မဖတ်နိုင်ပါ။",
     updateFailed: "ဆက်သွယ်ရန် အချက်အလက်များ မပြင်နိုင်ပါ။",
     updated: "ဆက်သွယ်ရန် အချက်အလက်များ ပြင်ပြီးပါပြီ။",
-    contactInfo: "ဆက်သွယ်ရန် အချက်အလက်",
-    socialInfo: "Website နှင့် Social",
-    locationInfo: "တည်နေရာ အချက်အလက်",
   },
 };
 
@@ -90,8 +84,6 @@ export default function AdminContactPage() {
   const [isError, setIsError] = useState(false);
 
   useEffect(() => {
-    let mounted = true;
-
     async function loadContact() {
       setLoading(true);
 
@@ -104,43 +96,33 @@ export default function AdminContactPage() {
         }
 
         if (!res.ok) {
-          if (mounted) {
-            setIsError(true);
-            setMessage(t.loadFailed);
-          }
+          setIsError(true);
+          setMessage(t.loadFailed);
           return;
         }
 
         const data = await res.json();
 
-        if (mounted) {
-          setForm({
-            phone1: data.phone1 || "",
-            phone2: data.phone2 || "",
-            email: data.email || "",
-            address: data.address || "",
-            website: data.website || "",
-            facebookUrl: data.facebookUrl || "",
-            facebookName: data.facebookName || "",
-            mapUrl: data.mapUrl || "",
-          });
-        }
+        setForm({
+          phone1: data.phone1 || "",
+          phone2: data.phone2 || "",
+          email: data.email || "",
+          address: data.address || "",
+          website: data.website || "",
+          facebookUrl: data.facebookUrl || "",
+          facebookName: data.facebookName || "",
+          mapUrl: data.mapUrl || "",
+        });
       } catch (error) {
         console.error("Load contact failed:", error);
-        if (mounted) {
-          setIsError(true);
-          setMessage(t.loadFailed);
-        }
+        setIsError(true);
+        setMessage(t.loadFailed);
       } finally {
-        if (mounted) setLoading(false);
+        setLoading(false);
       }
     }
 
     loadContact();
-
-    return () => {
-      mounted = false;
-    };
   }, [t.loadFailed]);
 
   function updateField(name: keyof ContactForm, value: string) {
@@ -204,148 +186,120 @@ export default function AdminContactPage() {
       <div className="flex min-h-screen">
         <AdminSidebar active="contact" lang={currentLang} />
 
-        <section className="min-w-0 flex-1 px-3 pb-6 pt-20 sm:px-4 lg:px-6 lg:pt-6">
-          <div className="mx-auto max-w-6xl space-y-4">
-            <header className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900">
-              <div className="relative bg-gradient-to-r from-[#00BFC4] via-[#25C9C8] to-[#008B8B] px-4 py-5 sm:px-6">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(255,255,255,0.28),transparent_28%),radial-gradient(circle_at_85%_0%,rgba(255,255,255,0.22),transparent_30%)]" />
-                <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-xs font-black uppercase tracking-[0.22em] text-white/75">
-                      Admin Contact
-                    </p>
-                    <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">
-                      {t.editTitle}
-                    </h1>
-                    <p className="mt-1 max-w-2xl text-sm font-semibold text-white/85">
-                      {t.editSubtitle}
-                    </p>
-                  </div>
-
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/18 text-white shadow-lg ring-1 ring-white/25">
-                    <MapPin className="h-6 w-6" />
-                  </div>
-                </div>
-              </div>
-            </header>
-
+        <section className="min-w-0 flex-1 px-3 pb-6 pt-20 sm:px-5 lg:px-7 lg:pt-7">
+          <div className="mx-auto max-w-6xl">
             {loading ? (
-              <div className="flex min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex min-h-[360px] items-center justify-center rounded-[26px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900">
                 <Loader2 className="h-9 w-9 animate-spin text-[#008B8B]" />
               </div>
             ) : (
               <form
                 onSubmit={submit}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/70 dark:border-slate-800 dark:bg-slate-900"
+                className="overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900"
               >
-                <div className="border-b border-slate-100 px-4 py-4 dark:border-slate-800 sm:px-5">
+                <div className="border-b border-slate-100 bg-gradient-to-r from-[#F7FFFF] via-white to-[#F4FBFB] px-4 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 sm:px-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <h2 className="text-lg font-black text-slate-900 dark:text-white">
-                        {t.contactInfo}
-                      </h2>
-                      <p className="mt-1 text-xs font-bold text-slate-400">
-                        Fill all public contact data here. Live Preview is removed.
+                      <p className="text-xs font-black uppercase tracking-[0.2em] text-[#008B8B]">
+                        Admin Contact
+                      </p>
+                      <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+                        {t.editTitle}
+                      </h1>
+                      <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
+                        {t.editSubtitle}
                       </p>
                     </div>
 
                     <button
                       type="submit"
                       disabled={saving}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-4 py-2.5 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-5 py-3 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
                       {saving ? (
-                        <Loader2 size={17} className="animate-spin" />
+                        <Loader2 size={18} className="animate-spin" />
                       ) : (
-                        <Save size={17} />
+                        <Save size={18} />
                       )}
                       {saving ? t.saving : t.save}
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-4 p-4 sm:p-5">
-                  <SectionCard title={t.contactInfo}>
-                    <div className="grid gap-3 md:grid-cols-2">
-                      <InputCard
-                        icon={<Phone size={17} />}
-                        label={t.phone1}
-                        value={form.phone1}
-                        onChange={(value) => updateField("phone1", value)}
-                        placeholder="044 22725"
-                      />
+                <div className="p-4 sm:p-5">
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <InputCard
+                      icon={<Phone size={18} />}
+                      label={t.phone1}
+                      value={form.phone1}
+                      onChange={(value) => updateField("phone1", value)}
+                      placeholder="044 22725"
+                    />
 
-                      <InputCard
-                        icon={<Phone size={17} />}
-                        label={t.phone2}
-                        value={form.phone2}
-                        onChange={(value) => updateField("phone2", value)}
-                        placeholder="09783543901"
-                      />
+                    <InputCard
+                      icon={<Phone size={18} />}
+                      label={t.phone2}
+                      value={form.phone2}
+                      onChange={(value) => updateField("phone2", value)}
+                      placeholder="09783543901"
+                    />
 
-                      <InputCard
-                        icon={<Mail size={17} />}
-                        label={t.email}
-                        value={form.email}
-                        onChange={(value) => updateField("email", value)}
-                        placeholder="example@gmail.com"
-                      />
-                    </div>
-                  </SectionCard>
+                    <InputCard
+                      icon={<Mail size={18} />}
+                      label={t.email}
+                      value={form.email}
+                      onChange={(value) => updateField("email", value)}
+                      placeholder="example@gmail.com"
+                    />
 
-                  <SectionCard title={t.socialInfo}>
-                    <div className="grid gap-3 md:grid-cols-2">
-                      <InputCard
-                        icon={<Globe size={17} />}
-                        label={t.website}
-                        value={form.website}
-                        onChange={(value) => updateField("website", value)}
-                        placeholder="ucsh.edu.mm"
-                      />
+                    <InputCard
+                      icon={<Globe size={18} />}
+                      label={t.website}
+                      value={form.website}
+                      onChange={(value) => updateField("website", value)}
+                      placeholder="ucsh.edu.mm"
+                    />
 
-                      <InputCard
-                        icon={<FaFacebookF size={17} />}
-                        label={t.facebookName}
-                        value={form.facebookName}
-                        onChange={(value) => updateField("facebookName", value)}
-                        placeholder="University of Computer Studies, Hinthada"
-                      />
+                    <InputCard
+                      icon={<FaFacebookF size={18} />}
+                      label={t.facebookName}
+                      value={form.facebookName}
+                      onChange={(value) => updateField("facebookName", value)}
+                      placeholder="University of Computer Studies, Hinthada"
+                    />
 
-                      <div className="md:col-span-2">
-                        <InputCard
-                          icon={<FaFacebookF size={17} />}
-                          label={t.facebookUrl}
-                          value={form.facebookUrl}
-                          onChange={(value) => updateField("facebookUrl", value)}
-                          placeholder="https://www.facebook.com/..."
-                        />
-                      </div>
-                    </div>
-                  </SectionCard>
+                    <InputCard
+                      icon={<FaFacebookF size={18} />}
+                      label={t.facebookUrl}
+                      value={form.facebookUrl}
+                      onChange={(value) => updateField("facebookUrl", value)}
+                      placeholder="https://www.facebook.com/..."
+                    />
 
-                  <SectionCard title={t.locationInfo}>
-                    <div className="grid gap-3">
+                    <div className="md:col-span-2">
                       <TextareaCard
-                        icon={<MapPin size={17} />}
+                        icon={<MapPin size={18} />}
                         label={t.address}
                         value={form.address}
                         onChange={(value) => updateField("address", value)}
                         placeholder={t.address}
                       />
+                    </div>
 
+                    <div className="md:col-span-2">
                       <TextareaCard
-                        icon={<MapPin size={17} />}
+                        icon={<MapPin size={18} />}
                         label={t.mapUrl}
                         value={form.mapUrl}
                         onChange={(value) => updateField("mapUrl", value)}
                         placeholder="https://www.google.com/maps?q=...&output=embed"
                       />
                     </div>
-                  </SectionCard>
+                  </div>
 
                   {message && (
                     <div
-                      className={`rounded-xl border px-4 py-3 text-sm font-black ${
+                      className={`mt-4 rounded-2xl border px-4 py-3 text-sm font-black ${
                         isError
                           ? "border-red-200 bg-red-50 text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
                           : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
@@ -354,21 +308,6 @@ export default function AdminContactPage() {
                       {message}
                     </div>
                   )}
-
-                  <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-end">
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-5 py-2.5 text-sm font-black text-white shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {saving ? (
-                        <Loader2 size={17} className="animate-spin" />
-                      ) : (
-                        <Save size={17} />
-                      )}
-                      {saving ? t.saving : t.save}
-                    </button>
-                  </div>
                 </div>
               </form>
             )}
@@ -379,29 +318,9 @@ export default function AdminContactPage() {
   );
 }
 
-function SectionCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-950/40 sm:p-4">
-      <div className="mb-3 flex items-center gap-2">
-        <span className="h-2 w-2 rounded-full bg-[#00BFC4]" />
-        <h3 className="text-sm font-black text-slate-800 dark:text-slate-100">
-          {title}
-        </h3>
-      </div>
-      {children}
-    </section>
-  );
-}
-
 function IconBox({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-md shadow-cyan-500/20">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/20">
       {children}
     </div>
   );
@@ -421,8 +340,8 @@ function InputCard({
   placeholder: string;
 }) {
   return (
-    <label className="block rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:ring-4 focus-within:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-2 flex items-center gap-3">
+    <label className="block rounded-[22px] border border-slate-200 bg-slate-50 p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950 sm:p-4">
+      <div className="mb-3 flex items-center gap-3">
         <IconBox>{icon}</IconBox>
         <span className="text-sm font-black text-slate-700 dark:text-slate-200">
           {label}
@@ -433,7 +352,7 @@ function InputCard({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
       />
     </label>
   );
@@ -453,8 +372,8 @@ function TextareaCard({
   placeholder: string;
 }) {
   return (
-    <label className="block rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:ring-4 focus-within:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-2 flex items-center gap-3">
+    <label className="block rounded-[22px] border border-slate-200 bg-slate-50 p-3 shadow-sm transition focus-within:border-[#25C9C8] focus-within:bg-white dark:border-slate-800 dark:bg-slate-950/60 dark:focus-within:bg-slate-950 sm:p-4">
+      <div className="mb-3 flex items-center gap-3">
         <IconBox>{icon}</IconBox>
         <span className="text-sm font-black text-slate-700 dark:text-slate-200">
           {label}
@@ -466,7 +385,7 @@ function TextareaCard({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         rows={3}
-        className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white dark:border-slate-800 dark:bg-slate-950 dark:text-white"
+        className="w-full resize-none rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
       />
     </label>
   );
