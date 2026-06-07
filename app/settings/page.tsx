@@ -2,7 +2,8 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Save } from "lucide-react";
 import {
   FaEnvelope,
   FaFacebook,
@@ -19,7 +20,6 @@ import {
   FaYoutube,
 } from "react-icons/fa6";
 import { SiLine, SiViber } from "react-icons/si";
-import { Save } from "lucide-react";
 
 import ImageUploadEditor from "@/components/image-upload-editor";
 import { useI18n } from "@/components/providers";
@@ -39,6 +39,19 @@ type Experience = {
   experienceYear?: string;
 };
 
+type SocialLinks = {
+  facebook?: string;
+  telegram?: string;
+  instagram?: string;
+  youtube?: string;
+  linkedin?: string;
+  github?: string;
+  tiktok?: string;
+  viber?: string;
+  line?: string;
+  whatsapp?: string;
+};
+
 type ProfileData = {
   name?: string;
   email?: string;
@@ -54,30 +67,10 @@ type ProfileData = {
     position?: string;
   };
   experiences?: Experience[];
-  socialLinks?: {
-    facebook?: string;
-    telegram?: string;
-    instagram?: string;
-    youtube?: string;
-    linkedin?: string;
-    github?: string;
-    tiktok?: string;
-    viber?: string;
-    line?: string;
-    whatsapp?: string;
-    website?: string;
-  };
+  socialLinks?: SocialLinks;
 };
 
-const degrees = [
-  "B.C.Sc",
-  "B.C.Tech",
-  "M.C.Sc",
-  "M.C.Tech",
-  "D.C.Sc",
-  "M.I.Sc",
-  "Ph.D",
-];
+const degrees = ["B.C.Sc", "B.C.Tech", "M.C.Sc", "M.C.Tech", "D.C.Sc", "M.I.Sc", "Ph.D"];
 
 const employmentTypes = [
   "",
@@ -93,10 +86,29 @@ const employmentTypes = [
   "Self-Employed",
 ];
 
+const socialConfigs: {
+  key: keyof SocialLinks;
+  label: string;
+  prefix: string;
+  icon: React.ReactNode;
+}[] = [
+  { key: "facebook", label: "Facebook", prefix: "https://facebook.com/", icon: <FaFacebook /> },
+  { key: "telegram", label: "Telegram", prefix: "https://t.me/", icon: <FaTelegram /> },
+  { key: "instagram", label: "Instagram", prefix: "https://instagram.com/", icon: <FaInstagram /> },
+  { key: "youtube", label: "YouTube", prefix: "https://youtube.com/", icon: <FaYoutube /> },
+  { key: "linkedin", label: "LinkedIn", prefix: "https://linkedin.com/in/", icon: <FaLinkedin /> },
+  { key: "github", label: "GitHub", prefix: "https://github.com/", icon: <FaGithub /> },
+  { key: "tiktok", label: "TikTok", prefix: "https://tiktok.com/@", icon: <FaTiktok /> },
+  { key: "viber", label: "Viber", prefix: "viber://chat?number=", icon: <SiViber /> },
+  { key: "line", label: "Line", prefix: "https://line.me/ti/p/", icon: <SiLine /> },
+  { key: "whatsapp", label: "WhatsApp", prefix: "https://wa.me/", icon: <FaWhatsapp /> },
+];
+
 const text = {
   en: {
     title: "Profile Settings",
     subtitle: "Edit your alumni profile.",
+    loading: "Loading profile...",
     saveSuccess: "Profile updated successfully.",
     saveFailed: "Failed to save profile.",
     saving: "Saving...",
@@ -114,22 +126,19 @@ const text = {
     bioPlaceholder: "Tell alumni about yourself...",
     phone: "Phone",
     address: "Address",
-    company: "Company",
-    position: "Position",
-    addExperience: "Add",
+    addExperience: "Add Experience",
     employmentType: "Job Type",
     location: "Job Location",
     salary: "Salary",
     website: "Website",
+    company: "Company",
+    position: "Position",
     startDate: "Start Date",
     endDate: "End Date",
     currentJob: "Current",
     experienceYear: "Experience Year",
-    tabs: {
-      personal: "Personal",
-      experience: "Experience",
-      social: "Social",
-    },
+    username: "username",
+    tabs: { personal: "Personal", experience: "Experience", social: "Social" },
     validation: {
       required: "Please fill all required fields.",
       invalidEmail: "Please enter a valid mail.",
@@ -142,6 +151,7 @@ const text = {
   mm: {
     title: "ပရိုဖိုင် ဆက်တင်များ",
     subtitle: "သင့် alumni profile ကို ပြင်ဆင်ပါ။",
+    loading: "ပရိုဖိုင် ဖွင့်နေသည်...",
     saveSuccess: "ပရိုဖိုင် ပြင်ဆင်ပြီးပါပြီ။",
     saveFailed: "ပရိုဖိုင် သိမ်းဆည်းမှု မအောင်မြင်ပါ။",
     saving: "သိမ်းနေသည်...",
@@ -159,22 +169,19 @@ const text = {
     bioPlaceholder: "သင့်အကြောင်း ရေးပါ...",
     phone: "ဖုန်း",
     address: "လိပ်စာ",
-    company: "ကုမ္ပဏီ",
-    position: "ရာထူး",
-    addExperience: "ထည့်မည်",
+    addExperience: "အတွေ့အကြုံ ထည့်မည်",
     employmentType: "အလုပ်အမျိုးအစား",
     location: "အလုပ်တည်နေရာ",
     salary: "လစာ",
     website: "Website",
+    company: "ကုမ္ပဏီ",
+    position: "ရာထူး",
     startDate: "စတင်ရက်",
     endDate: "ပြီးဆုံးရက်",
     currentJob: "လက်ရှိ",
     experienceYear: "လုပ်သက်နှစ်",
-    tabs: {
-      personal: "အခြေခံ",
-      experience: "အတွေ့အကြုံ",
-      social: "Social",
-    },
+    username: "username",
+    tabs: { personal: "အခြေခံ", experience: "အတွေ့အကြုံ", social: "Social" },
     validation: {
       required: "လိုအပ်သော အချက်အလက်အားလုံး ဖြည့်ပါ။",
       invalidEmail: "မှန်ကန်သော မေးလ် ထည့်ပါ။",
@@ -193,13 +200,7 @@ const emptyProfile: ProfileData = {
   bio: "",
   degree: "",
   graduatedYear: "",
-  contactInfo: {
-    phone: "",
-    email: "",
-    address: "",
-    company: "",
-    position: "",
-  },
+  contactInfo: { phone: "", email: "", address: "", company: "", position: "" },
   experiences: [],
   socialLinks: {
     facebook: "",
@@ -212,7 +213,6 @@ const emptyProfile: ProfileData = {
     viber: "",
     line: "",
     whatsapp: "",
-    website: "",
   },
 };
 
@@ -222,6 +222,24 @@ const urlRegex = /^https?:\/\/[^\s]+\.[^\s]+/i;
 
 const gradientBtn =
   "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-4 py-2 text-xs font-black text-white shadow-sm transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100";
+
+function cleanSocialValue(value: string, prefix: string) {
+  let next = value.trim();
+
+  for (const config of socialConfigs) {
+    if (next.startsWith(config.prefix)) next = next.replace(config.prefix, "");
+  }
+
+  next = next.replace(/^https?:\/\/(www\.)?/i, "");
+  next = next.replace(/^@+/, "");
+  next = next.replace(/^\/+/, "");
+
+  if (prefix.includes("wa.me") || prefix.includes("viber")) {
+    next = next.replace(/[^\d+]/g, "");
+  }
+
+  return next;
+}
 
 export default function SettingsPage() {
   const { lang } = useI18n();
@@ -234,6 +252,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const lastExperienceRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     loadProfile();
@@ -257,7 +276,11 @@ export default function SettingsPage() {
         graduatedYear: data.graduatedYear || "",
         contactInfo: { ...emptyProfile.contactInfo, ...data.contactInfo },
         experiences: Array.isArray(data.experiences) ? data.experiences : [],
-        socialLinks: { ...emptyProfile.socialLinks, ...data.socialLinks },
+        socialLinks: {
+          ...emptyProfile.socialLinks,
+          ...data.socialLinks,
+          website: undefined,
+        },
       });
     } catch {
       setError(t.saveFailed);
@@ -277,14 +300,19 @@ export default function SettingsPage() {
     }));
   }
 
-  function updateSocial(key: keyof NonNullable<ProfileData["socialLinks"]>, value: string) {
+  function updateSocial(key: keyof SocialLinks, value: string, prefix: string) {
     setForm((prev) => ({
       ...prev,
-      socialLinks: { ...prev.socialLinks, [key]: value.trim() },
+      socialLinks: {
+        ...prev.socialLinks,
+        [key]: cleanSocialValue(value, prefix),
+      },
     }));
   }
 
   function addExperience() {
+    setActiveTab("experience");
+
     setForm((prev) => ({
       ...prev,
       experiences: [
@@ -305,6 +333,10 @@ export default function SettingsPage() {
         },
       ],
     }));
+
+    setTimeout(() => {
+      lastExperienceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
   }
 
   function removeExperience(index: number) {
@@ -319,9 +351,7 @@ export default function SettingsPage() {
       const experiences = [...(prev.experiences || [])];
       experiences[index] = { ...experiences[index], [key]: value };
 
-      if (key === "isCurrent" && value === true) {
-        experiences[index].endDate = "";
-      }
+      if (key === "isCurrent" && value === true) experiences[index].endDate = "";
 
       return { ...prev, experiences };
     });
@@ -346,14 +376,6 @@ export default function SettingsPage() {
       setActiveTab("personal");
       setError(t.validation.invalidPhone);
       return false;
-    }
-
-    for (const [key, value] of Object.entries(form.socialLinks || {})) {
-      if (value && !urlRegex.test(value)) {
-        setActiveTab("social");
-        setError(`${key}: ${t.validation.invalidUrl}`);
-        return false;
-      }
     }
 
     for (let i = 0; i < (form.experiences || []).length; i++) {
@@ -445,7 +467,18 @@ export default function SettingsPage() {
           email: item.email || "",
           website: item.website || "",
         })),
-        socialLinks: form.socialLinks || {},
+        socialLinks: {
+          facebook: form.socialLinks?.facebook || "",
+          telegram: form.socialLinks?.telegram || "",
+          instagram: form.socialLinks?.instagram || "",
+          youtube: form.socialLinks?.youtube || "",
+          linkedin: form.socialLinks?.linkedin || "",
+          github: form.socialLinks?.github || "",
+          tiktok: form.socialLinks?.tiktok || "",
+          viber: form.socialLinks?.viber || "",
+          line: form.socialLinks?.line || "",
+          whatsapp: form.socialLinks?.whatsapp || "",
+        },
       };
 
       const res = await fetch("/api/me", {
@@ -465,7 +498,7 @@ export default function SettingsPage() {
         graduatedYear: updated.graduatedYear || "",
         contactInfo: { ...emptyProfile.contactInfo, ...updated.contactInfo },
         experiences: Array.isArray(updated.experiences) ? updated.experiences : [],
-        socialLinks: { ...emptyProfile.socialLinks, ...updated.socialLinks },
+        socialLinks: { ...emptyProfile.socialLinks, ...updated.socialLinks, website: undefined },
       });
 
       setMessage(t.saveSuccess);
@@ -513,7 +546,7 @@ export default function SettingsPage() {
               </div>
 
               <button type="submit" disabled={saving} className={gradientBtn}>
-                <Save className="text-[11px]" />
+                <Save className="h-3.5 w-3.5" />
                 {saving ? t.saving : t.saveChanges}
               </button>
             </div>
@@ -557,14 +590,8 @@ export default function SettingsPage() {
                 <Input label={t.email} type="email" value={form.email || ""} disabled />
 
                 <div>
-                  <Label>
-                    {t.degree} *
-                  </Label>
-                  <Select
-                    required
-                    value={form.degree || ""}
-                    onChange={(v) => updateField("degree", v)}
-                  >
+                  <Label>{t.degree} *</Label>
+                  <Select required value={form.degree || ""} onChange={(v) => updateField("degree", v)}>
                     <option value="">{t.selectDegree}</option>
                     {degrees.map((degree) => (
                       <option key={degree} value={degree}>
@@ -625,17 +652,14 @@ export default function SettingsPage() {
         )}
 
         {activeTab === "experience" && (
-          <Card
-            title={t.workExperience}
-            action={
-              <button type="button" onClick={addExperience} className={gradientBtn}>
-                <FaPlus className="text-[11px]" /> {t.addExperience}
-              </button>
-            }
-          >
+          <Card title={t.workExperience}>
             <div className="space-y-4">
               {(form.experiences || []).map((exp, idx) => (
-                <div key={idx} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div
+                  key={idx}
+                  ref={idx === (form.experiences || []).length - 1 ? lastExperienceRef : null}
+                  className="rounded-2xl border border-slate-200 bg-slate-50 p-4"
+                >
                   <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
                     <p className="text-xs font-black uppercase tracking-wider text-slate-500">
                       {t.workExperience} {idx + 1}
@@ -656,7 +680,7 @@ export default function SettingsPage() {
 
                     <div>
                       <Label>{t.employmentType} *</Label>
-                      <Select value={exp.employmentType || ""} onChange={(v) => updateExperience(idx, "employmentType", v)} required>
+                      <Select required value={exp.employmentType || ""} onChange={(v) => updateExperience(idx, "employmentType", v)}>
                         {employmentTypes.map((type) => (
                           <option key={type || "empty"} value={type}>
                             {type || t.employmentType}
@@ -687,6 +711,13 @@ export default function SettingsPage() {
                   </div>
                 </div>
               ))}
+
+              <div className="flex justify-center pt-1 sm:justify-end">
+                <button type="button" onClick={addExperience} className={gradientBtn}>
+                  <FaPlus className="text-[11px]" />
+                  {t.addExperience}
+                </button>
+              </div>
             </div>
           </Card>
         )}
@@ -694,24 +725,23 @@ export default function SettingsPage() {
         {activeTab === "social" && (
           <Card title={t.socialLinks}>
             <div className="grid gap-3 sm:grid-cols-2">
-              <SocialInput icon={<FaFacebook />} label="Facebook" value={form.socialLinks?.facebook || ""} onChange={(v) => updateSocial("facebook", v)} />
-              <SocialInput icon={<FaLinkedin />} label="LinkedIn" value={form.socialLinks?.linkedin || ""} onChange={(v) => updateSocial("linkedin", v)} />
-              <SocialInput icon={<FaGithub />} label="GitHub" value={form.socialLinks?.github || ""} onChange={(v) => updateSocial("github", v)} />
-              <SocialInput icon={<FaTelegram />} label="Telegram" value={form.socialLinks?.telegram || ""} onChange={(v) => updateSocial("telegram", v)} />
-              <SocialInput icon={<FaInstagram />} label="Instagram" value={form.socialLinks?.instagram || ""} onChange={(v) => updateSocial("instagram", v)} />
-              <SocialInput icon={<FaYoutube />} label="YouTube" value={form.socialLinks?.youtube || ""} onChange={(v) => updateSocial("youtube", v)} />
-              <SocialInput icon={<FaTiktok />} label="TikTok" value={form.socialLinks?.tiktok || ""} onChange={(v) => updateSocial("tiktok", v)} />
-              <SocialInput icon={<SiLine />} label="Line" value={form.socialLinks?.line || ""} onChange={(v) => updateSocial("line", v)} />
-              <SocialInput icon={<SiViber />} label="Viber" value={form.socialLinks?.viber || ""} onChange={(v) => updateSocial("viber", v)} />
-              <SocialInput icon={<FaWhatsapp />} label="WhatsApp" value={form.socialLinks?.whatsapp || ""} onChange={(v) => updateSocial("whatsapp", v)} />
-              <SocialInput icon={<FaLocationDot />} label={t.website} value={form.socialLinks?.website || ""} onChange={(v) => updateSocial("website", v)} />
+              {socialConfigs.map((item) => (
+                <SocialInput
+                  key={item.key}
+                  icon={item.icon}
+                  label={item.label}
+                  prefix={item.prefix}
+                  value={form.socialLinks?.[item.key] || ""}
+                  onChange={(v) => updateSocial(item.key, v, item.prefix)}
+                />
+              ))}
             </div>
           </Card>
         )}
 
-        <div className="flex justify-center sm:justify-end">
+        <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
           <button type="submit" disabled={saving} className={gradientBtn}>
-            <Save className="text-[11px]" />
+            <Save className="h-3.5 w-3.5" />
             {saving ? t.saving : t.saveChanges}
           </button>
         </div>
@@ -732,9 +762,7 @@ function Card({
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">
-          {title}
-        </h2>
+        <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">{title}</h2>
         {action}
       </div>
       {children}
@@ -834,29 +862,39 @@ function SocialInput({
   value,
   onChange,
   icon,
+  prefix,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   icon: React.ReactNode;
+  prefix: string;
 }) {
   return (
     <div>
       <Label>{label}</Label>
 
-      <div className="flex h-[42px] items-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition focus-within:border-[#25C9C8] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#25C9C8]/10">
-        <span className="flex w-10 shrink-0 justify-center text-sm text-slate-500">
+      <div className="flex min-h-[42px] overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition focus-within:border-[#25C9C8] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#25C9C8]/10">
+        <span className="flex w-10 shrink-0 items-center justify-center text-sm text-slate-500">
           {icon}
+        </span>
+
+        <span className="hidden max-w-[180px] shrink-0 items-center truncate border-l border-slate-200 bg-white/80 px-2 text-[11px] font-black text-slate-400 sm:flex">
+          {prefix}
         </span>
 
         <input
           type="text"
           value={value || ""}
-          placeholder={label === "Website" ? "https://example.com" : "https://..."}
+          placeholder="username"
           onChange={(e) => onChange(e.target.value)}
           className="min-w-0 flex-1 bg-transparent px-2 text-sm font-bold text-slate-800 outline-none placeholder:text-slate-400"
         />
       </div>
+
+      <p className="mt-1 block truncate text-[10px] font-bold text-slate-400 sm:hidden">
+        {prefix}
+      </p>
     </div>
   );
 }
