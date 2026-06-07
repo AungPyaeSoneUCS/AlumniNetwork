@@ -6,12 +6,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Briefcase,
-  ChevronDown,
-  Download,
-  FileSpreadsheet,
-  FileText,
   MapPin,
-  Printer,
   Search,
 } from "lucide-react";
 
@@ -19,6 +14,7 @@ import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import AdminSidebar from "@/components/admin/admin-sidebar";
+import JobsPrintExport from "@/components/admin/jobs_print_export";
 
 type Lang = "en" | "mm";
 
@@ -122,19 +118,6 @@ function cleanText(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function escapeHtml(value: unknown) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
-
-function csvCell(value: unknown) {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
-}
-
 function getDuration(job: Experience, t: typeof text.en) {
   const start = cleanText(job.startDate) || t.notAvailable;
   const end = job.isCurrent
@@ -145,265 +128,6 @@ function getDuration(job: Experience, t: typeof text.en) {
 
 function getContact(job: Experience, t: typeof text.en) {
   return cleanText(job.email) || cleanText(job.phone) || t.notAvailable;
-}
-
-function exportRows(jobs: JobItem[], title: string, t: typeof text.en) {
-  return [
-    ["Title", title],
-    [],
-    [
-      t.job,
-      t.company,
-      t.type,
-      t.location,
-      t.salary,
-      t.phone,
-      t.contact,
-      t.duration,
-      t.alumni,
-      t.status,
-    ],
-    ...jobs.map((job) => [
-      job.position || t.positionNotProvided,
-      job.company || t.companyNotProvided,
-      job.employmentType || t.notAvailable,
-      job.location || t.notAvailable,
-      job.salary || t.notAvailable,
-      job.phone || t.notAvailable,
-      getContact(job, t),
-      getDuration(job, t),
-      job.userName,
-      job.isCurrent ? t.current : t.past,
-    ]),
-  ];
-}
-
-function csvDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
-  const csv = exportRows(jobs, title, t)
-    .map((row) => row.map(csvCell).join(","))
-    .join("\r\n");
-
-  return `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csv}`)}`;
-}
-
-function exportHtml(jobs: JobItem[], title: string, t: typeof text.en, autoPrint = false) {
-  const rows = jobs
-    .map(
-      (job) => `
-        <tr>
-          <td>${escapeHtml(job.position || t.positionNotProvided)}</td>
-          <td>${escapeHtml(job.company || t.companyNotProvided)}</td>
-          <td>${escapeHtml(job.employmentType || t.notAvailable)}</td>
-          <td>${escapeHtml(job.location || t.notAvailable)}</td>
-          <td>${escapeHtml(job.salary || t.notAvailable)}</td>
-          <td>${escapeHtml(job.phone || t.notAvailable)}</td>
-          <td>${escapeHtml(getContact(job, t))}</td>
-          <td>${escapeHtml(getDuration(job, t))}</td>
-          <td>${escapeHtml(job.userName)}</td>
-          <td>${escapeHtml(job.isCurrent ? t.current : t.past)}</td>
-        </tr>`,
-    )
-    .join("");
-
-  return `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>${escapeHtml(title)}</title>
-  <style>
-    @page{size:A4 landscape;margin:12mm}
-    *{box-sizing:border-box}
-    body{font-family:Arial,sans-serif;padding:20px;color:#0f172a;background:#f8fafc}
-    h1{font-size:24px;margin:0 0 14px;color:#008B8B}
-    table{width:100%;border-collapse:collapse;background:white}
-    th,td{border:1px solid #cbd5e1;padding:9px;text-align:left;font-size:12px;vertical-align:top}
-    th{background:#e6fffb;color:#0f766e;font-weight:800}
-    tr:nth-child(even){background:#f8fafc}
-    @media print{body{background:white;padding:0}.no-print{display:none}}
-  </style>
-</head>
-<body>
-  ${autoPrint ? `<script>window.addEventListener("load",()=>setTimeout(()=>window.print(),250));</script>` : ""}
-  <button class="no-print" onclick="window.print()" style="margin-bottom:12px;padding:10px 16px;border:0;border-radius:10px;background:#008B8B;color:white;font-weight:700;cursor:pointer">Print / Save PDF</button>
-  <h1>${escapeHtml(title)}</h1>
-  <table>
-    <thead>
-      <tr>
-        <th>${escapeHtml(t.job)}</th>
-        <th>${escapeHtml(t.company)}</th>
-        <th>${escapeHtml(t.type)}</th>
-        <th>${escapeHtml(t.location)}</th>
-        <th>${escapeHtml(t.salary)}</th>
-        <th>${escapeHtml(t.phone)}</th>
-        <th>${escapeHtml(t.contact)}</th>
-        <th>${escapeHtml(t.duration)}</th>
-        <th>${escapeHtml(t.alumni)}</th>
-        <th>${escapeHtml(t.status)}</th>
-      </tr>
-    </thead>
-    <tbody>${rows}</tbody>
-  </table>
-</body>
-</html>`;
-}
-
-function htmlDataUrl(jobs: JobItem[], title: string, t: typeof text.en, autoPrint = false) {
-  return `data:text/html;charset=utf-8,${encodeURIComponent(exportHtml(jobs, title, t, autoPrint))}`;
-}
-
-function pdfEscape(value: unknown) {
-  return String(value ?? "")
-    .replace(/[^\x20-\x7E]/g, "?")
-    .replace(/\\/g, "\\\\")
-    .replace(/\(/g, "\\(")
-    .replace(/\)/g, "\\)")
-    .replace(/[\r\n\t]+/g, " ")
-    .slice(0, 180);
-}
-
-function truncatePdfText(value: unknown, max = 20) {
-  const textValue = String(value ?? "").replace(/\s+/g, " ").trim();
-  return textValue.length > max ? `${textValue.slice(0, Math.max(0, max - 1))}…` : textValue;
-}
-
-function makePdfDataUrl(jobs: JobItem[], title: string, t: typeof text.en) {
-  const headers = [
-    t.job,
-    t.company,
-    t.type,
-    t.location,
-    t.salary,
-    t.phone,
-    t.contact,
-    t.duration,
-    t.alumni,
-    t.status,
-  ];
-
-  const bodyRows = jobs.map((job) => [
-    job.position || t.positionNotProvided,
-    job.company || t.companyNotProvided,
-    job.employmentType || t.notAvailable,
-    job.location || t.notAvailable,
-    job.salary || t.notAvailable,
-    job.phone || t.notAvailable,
-    getContact(job, t),
-    getDuration(job, t),
-    job.userName,
-    job.isCurrent ? t.current : t.past,
-  ]);
-
-  const allRows = [headers, ...bodyRows];
-  const pageWidth = 842;
-  const pageHeight = 595;
-  const margin = 26;
-  const tableX = margin;
-  const tableTop = 508;
-  const rowHeight = 24;
-  const colWidths = [96, 88, 64, 72, 62, 70, 92, 86, 80, 50];
-  const rowsPerPage = 18;
-  const pages: string[] = [];
-
-  for (let start = 0; start < allRows.length; start += rowsPerPage) {
-    const rows = allRows.slice(start, start + rowsPerPage);
-    const commands: string[] = [];
-
-    const rect = (x: number, y: number, w: number, h: number, rgb: [number, number, number]) => {
-      commands.push(`q ${rgb[0]} ${rgb[1]} ${rgb[2]} rg ${x} ${y} ${w} ${h} re f Q`);
-    };
-
-    const strokeRect = (x: number, y: number, w: number, h: number) => {
-      commands.push(`q 0.8 0.84 0.9 RG 0.7 w ${x} ${y} ${w} ${h} re S Q`);
-    };
-
-    const textAt = (x: number, y: number, value: unknown, size = 7.5, color: [number, number, number] = [0.08, 0.1, 0.16]) => {
-      commands.push(
-        "BT",
-        `${color[0]} ${color[1]} ${color[2]} rg`,
-        `/F1 ${size} Tf`,
-        `${x} ${y} Td`,
-        `(${pdfEscape(value)}) Tj`,
-        "ET",
-      );
-    };
-
-    rect(0, 0, pageWidth, pageHeight, [0.97, 0.98, 0.99]);
-    rect(margin, 544, pageWidth - margin * 2, 34, [0, 0.55, 0.55]);
-    textAt(margin + 14, 557, title, 18, [1, 1, 1]);
-    textAt(pageWidth - 160, 559, `${jobs.length} ${t.job}`, 9, [0.85, 1, 1]);
-
-    let y = tableTop;
-    rows.forEach((row, rowIndex) => {
-      const isHeader = start === 0 && rowIndex === 0;
-      const fill: [number, number, number] = isHeader
-        ? [0.9, 1, 0.98]
-        : rowIndex % 2 === 0
-          ? [1, 1, 1]
-          : [0.97, 0.98, 0.99];
-
-      let x = tableX;
-      colWidths.forEach((width, colIndex) => {
-        rect(x, y, width, rowHeight, fill);
-        strokeRect(x, y, width, rowHeight);
-        const maxChars = Math.max(6, Math.floor(width / 5.2));
-        textAt(
-          x + 4,
-          y + 9,
-          truncatePdfText(row[colIndex], maxChars),
-          isHeader ? 7.2 : 6.7,
-          isHeader ? [0, 0.46, 0.42] : [0.1, 0.12, 0.18],
-        );
-        x += width;
-      });
-      y -= rowHeight;
-    });
-
-    textAt(margin, 18, `Page ${pages.length + 1}`, 8, [0.38, 0.44, 0.52]);
-    pages.push(commands.join("\n"));
-  }
-
-  const objects: string[] = [];
-  const addObject = (value: string) => {
-    objects.push(value);
-    return objects.length;
-  };
-
-  const fontObject = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-  const pageObjectIds: number[] = [];
-  const contentObjectIds: number[] = [];
-
-  pages.forEach((content) => {
-    const contentId = addObject(`<< /Length ${Buffer.byteLength(content, "binary")} >>\nstream\n${content}\nendstream`);
-    contentObjectIds.push(contentId);
-    const pageId = addObject("");
-    pageObjectIds.push(pageId);
-  });
-
-  const pagesObject = addObject("");
-  const catalogObject = addObject(`<< /Type /Catalog /Pages ${pagesObject} 0 R >>`);
-
-  pageObjectIds.forEach((pageId, index) => {
-    objects[pageId - 1] = `<< /Type /Page /Parent ${pagesObject} 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObject} 0 R >> >> /Contents ${contentObjectIds[index]} 0 R >>`;
-  });
-
-  objects[pagesObject - 1] = `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjectIds.length} >>`;
-
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-
-  objects.forEach((object, index) => {
-    offsets.push(Buffer.byteLength(pdf, "binary"));
-    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-  });
-
-  const xrefOffset = Buffer.byteLength(pdf, "binary");
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  offsets.slice(1).forEach((offset) => {
-    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  });
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogObject} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-
-  return `data:application/pdf;base64,${Buffer.from(pdf, "binary").toString("base64")}`;
 }
 
 export default async function AdminJobsPage({
@@ -524,11 +248,6 @@ export default async function AdminJobsPage({
     );
   });
 
-  const excelHref = csvDataUrl(filteredJobs, t.exportTitle, t);
-  const pdfHref = makePdfDataUrl(filteredJobs, t.exportTitle, t);
-  const webHref = htmlDataUrl(filteredJobs, t.exportTitle, t);
-  const printHref = htmlDataUrl(filteredJobs, t.exportTitle, t, true);
-
   return (
     <main className="min-h-screen bg-[#eef2f7] text-slate-950">
       <div className="flex min-h-screen">
@@ -547,66 +266,32 @@ export default async function AdminJobsPage({
                   </p>
                 </div>
 
-                <div className="relative z-50 flex w-full flex-wrap items-center gap-2 overflow-visible sm:justify-end xl:w-auto">
-                  <ExportButton
-                    href={excelHref}
-                    fileName="jobs.csv"
-                    icon={<FileSpreadsheet size={15} />}
-                    label={t.excel}
-                  />
-                  <ExportButton
-                    href={pdfHref}
-                    fileName="jobs.pdf"
-                    icon={<FileText size={15} />}
-                    label={t.pdf}
-                  />
-                  <ExportButton
-                    href={printHref}
-                    fileName="jobs-print.html"
-                    icon={<Printer size={15} />}
-                    label={t.print}
-                  />
-                  <ExportButton
-                    href={webHref}
-                    fileName="jobs.html"
-                    icon={<Download size={15} />}
-                    label={t.web}
-                  />
-
-                  <details className="group relative z-[90] overflow-visible">
-                    <summary className="inline-flex h-9 flex-none cursor-pointer list-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md [&::-webkit-details-marker]:hidden">
-                      {t.export}
-                      <ChevronDown className="h-4 w-4 transition group-open:rotate-180" />
-                    </summary>
-
-                    <div className="absolute left-0 top-full z-[999] mt-2 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-2xl sm:left-auto sm:right-0">
-                      <ExportMenuItem
-                        href={excelHref}
-                        fileName="jobs.csv"
-                        icon={<FileSpreadsheet size={15} />}
-                        label={t.excel}
-                      />
-                      <ExportMenuItem
-                        href={pdfHref}
-                        fileName="jobs.pdf"
-                        icon={<FileText size={15} />}
-                        label={t.pdf}
-                      />
-                      <ExportMenuItem
-                        href={printHref}
-                        fileName="jobs-print.html"
-                        icon={<Printer size={15} />}
-                        label={t.print}
-                      />
-                      <ExportMenuItem
-                        href={webHref}
-                        fileName="jobs.html"
-                        icon={<Download size={15} />}
-                        label={t.web}
-                      />
-                    </div>
-                  </details>
-                </div>
+                <JobsPrintExport
+                  jobs={filteredJobs}
+                  title={t.exportTitle}
+                  labels={{
+                    job: t.job,
+                    company: t.company,
+                    type: t.type,
+                    location: t.location,
+                    salary: t.salary,
+                    phone: t.phone,
+                    contact: t.contact,
+                    duration: t.duration,
+                    alumni: t.alumni,
+                    status: t.status,
+                    current: t.current,
+                    past: t.past,
+                    positionNotProvided: t.positionNotProvided,
+                    companyNotProvided: t.companyNotProvided,
+                    notAvailable: t.notAvailable,
+                    excel: t.excel,
+                    pdf: t.pdf,
+                    print: t.print,
+                    web: t.web,
+                    export: t.export,
+                  }}
+                />
               </div>
 
               <form
@@ -864,56 +549,6 @@ function SelectBox({
     >
       {children}
     </select>
-  );
-}
-
-function ExportButton({
-  href,
-  fileName,
-  icon,
-  label,
-}: {
-  href: string;
-  fileName: string;
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <a
-      href={href}
-      download={fileName.includes("print") ? undefined : fileName}
-      target={fileName.includes("print") ? "_blank" : undefined}
-      rel={fileName.includes("print") ? "noreferrer" : undefined}
-      className="inline-flex h-9 flex-none items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#25C9C8] to-[#008B8B] px-3 text-xs font-black text-white shadow-sm transition hover:scale-[1.02] hover:shadow-md"
-    >
-      {icon}
-      <span>{label}</span>
-    </a>
-  );
-}
-
-function ExportMenuItem({
-  href,
-  fileName,
-  icon,
-  label,
-}: {
-  href: string;
-  fileName: string;
-  icon: React.ReactNode;
-  label: string;
-}) {
-  return (
-    <a
-      href={href}
-      download={fileName.includes("print") ? undefined : fileName}
-      target={fileName.includes("print") ? "_blank" : undefined}
-      rel={fileName.includes("print") ? "noreferrer" : undefined}
-      className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-cyan-50 hover:text-[#008B8B]"
-    >
-      {icon}
-      {label}
-    </a>
   );
 }
 
