@@ -11,7 +11,6 @@ import {
   Globe2,
   Mail,
   Printer,
-  Search,
   Trash2,
   Users,
 } from "lucide-react";
@@ -21,6 +20,7 @@ import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import PrintUsersButton from "@/components/admin/print-users-button";
 import AdminSidebar from "@/components/admin/admin-sidebar";
+import AutoSubmitManageUsersFilters from "@/components/admin/auto-submit-manage-users-filters";
 
 type Lang = "en" | "mm";
 
@@ -568,7 +568,7 @@ export default async function AdminManageUsersPage({
                       <span className="text-[10px]">▾</span>
                     </button>
 
-                    <div className="invisible absolute right-0 top-full z-[9999] mt-2 w-56 translate-y-1 rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-400/40 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
+                    <div className="  absolute right-0 top-full z-[9999] mt-2 w-56 translate-y-1 rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-400/40 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
                       <ExportItem
                         href={excelHref}
                         fileName="managed-users.csv"
@@ -581,10 +581,8 @@ export default async function AdminManageUsersPage({
                         icon={<FileText size={16} />}
                         text="PDF"
                       />
-                      <div className="rounded-xl px-3 py-2 text-sm font-black text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900 [&>button]:flex [&>button]:w-full [&>button]:items-center [&>button]:gap-3 [&>button]:text-left">
-                        <Printer size={16} />
                         <PrintUsersButton html={printHtml} />
-                      </div>
+                      
                       <ExportItem
                         href={webHref}
                         fileName="managed-users.html"
@@ -596,49 +594,19 @@ export default async function AdminManageUsersPage({
                 </div>
               </div>
 
-              <form className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-[minmax(250px,1.5fr)_minmax(150px,1fr)_minmax(130px,0.8fr)_auto]">
-                <input type="hidden" name="lang" value={lang} />
-
-                <div className="relative md:col-span-2 xl:col-span-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    name="q"
-                    defaultValue={rawQ}
-                    placeholder={t.searchPlaceholder}
-                    className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs font-bold outline-none transition focus:border-[#00BFC4] focus:ring-2 focus:ring-[#00BFC4]/15 dark:border-slate-800 dark:bg-slate-950 sm:text-sm"
-                  />
-                </div>
-
-                <select
-                  name="degree"
-                  defaultValue={selectedDegree}
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black outline-none transition focus:border-[#00BFC4] focus:ring-2 focus:ring-[#00BFC4]/15 dark:border-slate-800 dark:bg-slate-950 sm:text-sm"
-                >
-                  <option value="">{t.allDegree}</option>
-                  {degreeOptions.map((degree) => (
-                    <option key={degree} value={degree}>
-                      {degree}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  name="year"
-                  defaultValue={selectedYear}
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-black outline-none transition focus:border-[#00BFC4] focus:ring-2 focus:ring-[#00BFC4]/15 dark:border-slate-800 dark:bg-slate-950 sm:text-sm"
-                >
-                  <option value="">{t.allYear}</option>
-                  {yearOptions.map((year) => (
-                    <option key={year} value={year}>
-                      {year}
-                    </option>
-                  ))}
-                </select>
-
-                <button className="h-10 rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-4 text-xs font-black text-white shadow-md shadow-cyan-500/20 transition hover:scale-[1.02] md:col-span-2 xl:col-span-1">
-                  {t.filter}
-                </button>
-              </form>
+              <AutoSubmitManageUsersFilters
+                lang={lang}
+                q={rawQ}
+                degree={selectedDegree}
+                year={selectedYear}
+                degreeOptions={degreeOptions}
+                yearOptions={yearOptions}
+                labels={{
+                  searchPlaceholder: t.searchPlaceholder,
+                  allDegree: t.allDegree,
+                  allYear: t.allYear,
+                }}
+              />
             </div>
 
             <div className="hidden overflow-visible rounded-2xl border border-slate-200 bg-white shadow-md shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 lg:block">
