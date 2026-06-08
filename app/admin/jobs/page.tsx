@@ -3,12 +3,9 @@
 import type React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import Script from "next/script";
 import { redirect } from "next/navigation";
-import {
-  Briefcase,
-  MapPin,
-  Search,
-} from "lucide-react";
+import { Briefcase, MapPin, Search } from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
@@ -120,9 +117,7 @@ function cleanText(value: unknown) {
 
 function getDuration(job: Experience, t: typeof text.en) {
   const start = cleanText(job.startDate) || t.notAvailable;
-  const end = job.isCurrent
-    ? t.current
-    : cleanText(job.endDate) || t.notAvailable;
+  const end = job.isCurrent ? t.current : cleanText(job.endDate) || t.notAvailable;
   return `${start} - ${end}`;
 }
 
@@ -201,8 +196,7 @@ export default async function AdminJobsPage({
             userId: String(user._id),
             userName: user.name || t.unknownAlumni,
             userEmail: user.email || "",
-            userImage:
-              user.profileImage || user.image || user.googleImage || "",
+            userImage: user.profileImage || user.image || user.googleImage || "",
             userDepartment: user.degree || user.department || "",
             userGraduatedYear: user.graduatedYear || null,
           }))
@@ -296,7 +290,6 @@ export default async function AdminJobsPage({
 
               <form
                 id="jobs-auto-filter-form"
-                suppressHydrationWarning
                 className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr_1fr_auto]"
                 action="/admin/jobs"
               >
@@ -382,10 +375,7 @@ export default async function AdminJobsPage({
 
                   <tbody className="divide-y divide-slate-100">
                     {filteredJobs.map((job, index) => (
-                      <tr
-                        key={`${job.userId}-${index}`}
-                        className="transition hover:bg-cyan-50/40"
-                      >
+                      <tr key={`${job.userId}-${index}`} className="transition hover:bg-cyan-50/40">
                         <td className="px-4 py-3">
                           <h3 className="line-clamp-1 text-sm font-black text-slate-900">
                             {job.position || t.positionNotProvided}
@@ -458,22 +448,10 @@ export default async function AdminJobsPage({
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    <MiniInfo
-                      label={t.type}
-                      value={job.employmentType || t.notAvailable}
-                    />
-                    <MiniInfo
-                      label={t.location}
-                      value={job.location || t.notAvailable}
-                    />
-                    <MiniInfo
-                      label={t.salary}
-                      value={job.salary || t.notAvailable}
-                    />
-                    <MiniInfo
-                      label={t.phone}
-                      value={job.phone || t.notAvailable}
-                    />
+                    <MiniInfo label={t.type} value={job.employmentType || t.notAvailable} />
+                    <MiniInfo label={t.location} value={job.location || t.notAvailable} />
+                    <MiniInfo label={t.salary} value={job.salary || t.notAvailable} />
+                    <MiniInfo label={t.phone} value={job.phone || t.notAvailable} />
                     <MiniInfo label={t.duration} value={getDuration(job, t)} />
                     <MiniInfo label={t.contact} value={getContact(job, t)} />
                   </div>
@@ -495,40 +473,40 @@ export default async function AdminJobsPage({
 
 function AutoFilterScript() {
   return (
-    <script
-      suppressHydrationWarning
-      dangerouslySetInnerHTML={{
-        __html: `
-          window.addEventListener("load", function () {
-            const form = document.getElementById("jobs-auto-filter-form");
-            if (!form || form.dataset.autoReady === "1") return;
-            form.dataset.autoReady = "1";
+    <Script id="jobs-auto-filter-script" strategy="afterInteractive">
+      {`
+        (() => {
+          const form = document.getElementById("jobs-auto-filter-form");
+          if (!form || form.dataset.autoReady === "1") return;
+          form.dataset.autoReady = "1";
 
-            let timer = null;
+          let timer = null;
 
-            const submitForm = () => {
-              const params = new URLSearchParams(new FormData(form));
-              for (const key of Array.from(params.keys())) {
-                if (!params.get(key)) params.delete(key);
-              }
-              const query = params.toString();
-              window.location.href = form.getAttribute("action") + (query ? "?" + query : "");
-            };
+          const submitForm = () => {
+            const params = new URLSearchParams(new FormData(form));
 
-            form.querySelectorAll("select").forEach((el) => {
-              el.addEventListener("change", submitForm);
-            });
+            for (const key of Array.from(params.keys())) {
+              if (!params.get(key)) params.delete(key);
+            }
 
-            form.querySelectorAll("[data-auto-filter='true']").forEach((el) => {
-              el.addEventListener("input", () => {
-                clearTimeout(timer);
-                timer = setTimeout(submitForm, 450);
-              });
+            const query = params.toString();
+            const action = form.getAttribute("action") || "/admin/jobs";
+            window.location.href = action + (query ? "?" + query : "");
+          };
+
+          form.querySelectorAll("select").forEach((el) => {
+            el.addEventListener("change", submitForm);
+          });
+
+          form.querySelectorAll("[data-auto-filter='true']").forEach((el) => {
+            el.addEventListener("input", () => {
+              clearTimeout(timer);
+              timer = setTimeout(submitForm, 450);
             });
           });
-        `,
-      }}
-    />
+        })();
+      `}
+    </Script>
   );
 }
 
@@ -603,9 +581,7 @@ function StatusBadge({ current, t }: { current: boolean; t: typeof text.en }) {
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-black ${
-        current
-          ? "bg-emerald-100 text-emerald-700"
-          : "bg-slate-100 text-slate-600"
+        current ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
       }`}
     >
       {current ? t.current : t.past}
