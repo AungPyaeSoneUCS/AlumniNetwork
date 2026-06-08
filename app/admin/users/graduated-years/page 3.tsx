@@ -1,21 +1,15 @@
-// file: app/admin/users/page.tsx
+// file: app/admin/users/graduated-years/page.tsx
 
 import type React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  Download,
-  FileSpreadsheet,
-  FileText,
-  Filter,
-  Printer,
-} from "lucide-react";
 
 import { auth } from "@/auth";
 import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import AdminSidebar from "@/components/admin/admin-sidebar";
-import PrintUsersButton from "@/components/admin/print-users-button";
+import ExportGraphButtons from "@/components/admin/export-graph-buttons";
+import AutoSubmitSelect from "@/components/admin/auto-submit-select";
 
 type GraphItem = {
   label: string;
@@ -69,7 +63,7 @@ const text = {
     count: "Count",
     graduatedYear: "Graduated Year",
     salary: "Salary",
-    position: "Position",
+    position: "Job Title",
     min: "Min",
     max: "Max",
     percentage: "Percentage",
@@ -84,10 +78,10 @@ const text = {
 
     export: "Export",
     exportExcel: "Excel (.csv)",
-    exportWord: "Word (.doc)",
     exportWeb: "Web (.html)",
     exportPdf: "PDF (.pdf)",
     printPdf: "Print PDF",
+    exportWord: "Word (.doc)",
   },
   mm: {
     graduatedYearCount: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
@@ -124,10 +118,10 @@ const text = {
 
     export: "Export",
     exportExcel: "Excel (.csv)",
-    exportWord: "Word (.doc)",
     exportWeb: "Web (.html)",
     exportPdf: "PDF (.pdf)",
     printPdf: "Print PDF",
+    exportWord: "Word (.doc)",
   },
 };
 
@@ -213,7 +207,9 @@ function csvCell(value: any) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
 }
 
-function csvDataUrl(
+type ExportKind = "year" | "salary" | "employment";
+
+function exportCsv(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
   title: string,
   t: typeof text.en,
@@ -244,9 +240,9 @@ function csvDataUrl(
       ],
       ...(items as EmploymentItem[]).map((item) => [
         item.year,
-        String(item.totalPercent),
-        String(item.employedPercent),
-        String(item.unemployedPercent),
+        `${item.totalPercent}%`,
+        `${item.employedPercent}%`,
+        `${item.unemployedPercent}%`,
         String(item.totalCount),
         String(item.employedCount),
         String(item.unemployedCount),
@@ -260,8 +256,7 @@ function csvDataUrl(
     ];
   }
 
-  const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
-  return `data:text/csv;charset=utf-8,${encodeURIComponent(`\uFEFF${csv}`)}`;
+  return `\uFEFF${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}`;
 }
 
 function exportTableHtml(
@@ -269,26 +264,33 @@ function exportTableHtml(
   title: string,
   t: typeof text.en,
 ) {
-  let head = "";
-  let rows = "";
-
   if (items.length > 0 && "position" in items[0]) {
-    head = `<tr><th>${escapeHtml(t.position)}</th><th>Min Salary</th><th>Max Salary</th></tr>`;
-    rows = (items as SalaryItem[])
+    const rows = (items as SalaryItem[])
       .map(
         (item) =>
           `<tr><td>${escapeHtml(item.position)}</td><td>${escapeHtml(
-            item.minSalary,
-          )}</td><td>${escapeHtml(item.maxSalary)}</td></tr>`,
+            item.minSalary.toLocaleString(),
+          )}</td><td>${escapeHtml(item.maxSalary.toLocaleString())}</td></tr>`,
       )
       .join("");
-  } else if (items.length > 0 && "employedPercent" in items[0]) {
-    head = `<tr><th>${escapeHtml(t.graduatedYear)}</th><th>${escapeHtml(
-      t.totalGraduate,
-    )}</th><th>${escapeHtml(t.employed)}</th><th>${escapeHtml(
-      t.unemployed,
-    )}</th><th>Total Count</th><th>Employed Count</th><th>Unemployed Count</th></tr>`;
-    rows = (items as EmploymentItem[])
+
+    return `<h2 class="table-title">${escapeHtml(title)} ${escapeHtml(
+      t.position,
+    )}</h2>
+<table>
+  <thead>
+    <tr>
+      <th>${escapeHtml(t.position)}</th>
+      <th>${escapeHtml(t.min)} ${escapeHtml(t.salary)}</th>
+      <th>${escapeHtml(t.max)} ${escapeHtml(t.salary)}</th>
+    </tr>
+  </thead>
+  <tbody>${rows}</tbody>
+</table>`;
+  }
+
+  if (items.length > 0 && "employedPercent" in items[0]) {
+    const rows = (items as EmploymentItem[])
       .map(
         (item) =>
           `<tr><td>${escapeHtml(item.year)}</td><td>${escapeHtml(
@@ -300,19 +302,54 @@ function exportTableHtml(
           )}</td><td>${escapeHtml(item.unemployedCount)}</td></tr>`,
       )
       .join("");
-  } else {
-    head = `<tr><th>${escapeHtml(t.graduatedYear)}</th><th>${escapeHtml(
-      t.count,
-    )}</th></tr>`;
-    rows = (items as GraphItem[])
-      .map(
-        (item) =>
-          `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(
-            item.value,
-          )}</td></tr>`,
-      )
-      .join("");
+
+    return `<h2 class="table-title">${escapeHtml(title)} Table</h2>
+<table>
+  <thead>
+    <tr>
+      <th>${escapeHtml(t.graduatedYear)}</th>
+      <th>${escapeHtml(t.totalGraduate)}</th>
+      <th>${escapeHtml(t.employed)}</th>
+      <th>${escapeHtml(t.unemployed)}</th>
+      <th>Total Count</th>
+      <th>Employed Count</th>
+      <th>Unemployed Count</th>
+    </tr>
+  </thead>
+  <tbody>${rows}</tbody>
+</table>`;
   }
+
+  const rows = (items as GraphItem[])
+    .map(
+      (item) =>
+        `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(
+          item.value.toLocaleString(),
+        )}</td></tr>`,
+    )
+    .join("");
+
+  return `<h2 class="table-title">${escapeHtml(title)} Table</h2>
+<table>
+  <thead>
+    <tr>
+      <th>${escapeHtml(t.graduatedYear)}</th>
+      <th>${escapeHtml(t.count)}</th>
+    </tr>
+  </thead>
+  <tbody>${rows}</tbody>
+</table>`;
+}
+
+function exportGraphHtml(
+  items: GraphItem[] | SalaryItem[] | EmploymentItem[],
+  title: string,
+  subtitle: string,
+  kind: ExportKind,
+  t: typeof text.en,
+) {
+  const graphHtml = renderExportGraph(items, kind, t);
+  const tableHtml = exportTableHtml(items, title, t);
 
   return `<!doctype html>
 <html>
@@ -320,271 +357,127 @@ function exportTableHtml(
   <meta charset="utf-8" />
   <title>${escapeHtml(title)}</title>
   <style>
-    body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}
-    h1{font-size:24px;margin:0 0 18px}
-    table{width:100%;border-collapse:collapse}
+    *{box-sizing:border-box}
+    body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#0f172a;background:#f8fafc}
+    .sheet{max-width:1120px;margin:0 auto;background:#fff;border:1px solid #dbe4ef;border-radius:24px;padding:24px}
+    h1{font-size:26px;margin:0 0 6px;font-weight:900}
+    .subtitle{font-size:13px;color:#64748b;margin:0 0 20px;font-weight:700}
+    .chart-wrap{border:1px solid #e2e8f0;border-radius:22px;background:#f8fafc;padding:20px;margin-bottom:24px;overflow-x:auto}
+    .chart{height:360px;min-width:760px;display:flex;align-items:flex-end;gap:26px;border-left:4px solid #0f172a;border-bottom:4px solid #0f172a;padding:20px 20px 36px 26px}
+    .bar-group{display:flex;flex:1;min-width:72px;align-items:flex-end;justify-content:center;gap:8px;text-align:center;position:relative}
+    .bar-box{display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+    .bar{width:42px;min-height:6px;box-shadow:0 10px 20px rgba(15,23,42,.18)}
+    .bar.slim{width:28px}.bar.percent{width:34px}
+    .value{font-size:10px;font-weight:900;margin-bottom:6px;white-space:nowrap}
+    .label{position:absolute;bottom:-30px;left:0;right:0;font-size:10px;font-weight:900;color:#475569;line-height:1.1}
+    .legend{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 18px 8px;font-size:12px;font-weight:900;color:#475569}
+    .legend span{display:inline-flex;align-items:center;gap:7px}.dot{width:12px;height:12px;border-radius:999px;display:inline-block}
+    .table-title{font-size:18px;font-weight:900;margin:10px 0 12px}
+    table{width:100%;border-collapse:collapse;background:#fff;margin-top:16px}
     th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
-    th{background:#f1f5f9;font-weight:700}
-    tr:nth-child(even){background:#f8fafc}
+    th{background:#eef2f7;font-weight:900}tr:nth-child(even){background:#f8fafc}
+    @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{background:#fff;padding:0}.sheet{border:0;border-radius:0}.chart-wrap{break-inside:avoid}button{display:none}}
   </style>
 </head>
 <body>
-  <h1>${escapeHtml(title)}</h1>
-  <table>
-    <thead>${head}</thead>
-    <tbody>${rows}</tbody>
-  </table>
+  <div class="sheet">
+    <h1>${escapeHtml(title)}</h1>
+    <p class="subtitle">${escapeHtml(subtitle)}</p>
+    ${graphHtml}
+    ${tableHtml}
+  </div>
 </body>
 </html>`;
 }
 
-function wordDataUrl(
+function renderExportGraph(
   items: GraphItem[] | SalaryItem[] | EmploymentItem[],
-  title: string,
+  kind: ExportKind,
   t: typeof text.en,
 ) {
-  return `data:application/msword;charset=utf-8,${encodeURIComponent(
-    exportTableHtml(items, title, t),
-  )}`;
-}
-
-function webDataUrl(
-  items: GraphItem[] | SalaryItem[] | EmploymentItem[],
-  title: string,
-  t: typeof text.en,
-) {
-  return `data:text/html;charset=utf-8,${encodeURIComponent(
-    exportTableHtml(items, title, t),
-  )}`;
-}
-
-function tableRowsForExport(
-  items: GraphItem[] | SalaryItem[] | EmploymentItem[],
-  t: typeof text.en,
-) {
-  if (items.length > 0 && "position" in items[0]) {
-    return {
-      headers: [t.position, "Min Salary", "Max Salary"],
-      rows: (items as SalaryItem[]).map((item) => [
-        item.position,
-        String(item.minSalary),
-        String(item.maxSalary),
-      ]),
-      widths: [240, 160, 160],
-      maxChars: [34, 20, 20],
-    };
+  if (items.length === 0) {
+    return `<div class="chart-wrap"><p>No data found.</p></div>`;
   }
 
-  if (items.length > 0 && "employedPercent" in items[0]) {
-    return {
-      headers: [
-        t.graduatedYear,
-        t.totalGraduate,
-        t.employed,
-        t.unemployed,
-        "Total Count",
-        "Employed Count",
-        "Unemployed Count",
-      ],
-      rows: (items as EmploymentItem[]).map((item) => [
-        item.year,
-        `${item.totalPercent}%`,
-        `${item.employedPercent}%`,
-        `${item.unemployedPercent}%`,
-        String(item.totalCount),
-        String(item.employedCount),
-        String(item.unemployedCount),
-      ]),
-      widths: [95, 115, 115, 115, 95, 110, 110],
-      maxChars: [14, 16, 16, 16, 14, 16, 16],
-    };
+  if (kind === "salary") {
+    const salaryItems = items as SalaryItem[];
+    const max = Math.max(...salaryItems.map((item) => item.maxSalary), 1);
+    return `<div class="chart-wrap">
+      <div class="legend"><span><i class="dot" style="background:#f4762d"></i>${escapeHtml(t.min)}</span><span><i class="dot" style="background:#35ea25"></i>${escapeHtml(t.max)}</span></div>
+      <div class="chart">
+        ${salaryItems
+          .map((item) => {
+            const minHeight = Math.max(
+              (item.minSalary / max) * 245,
+              item.minSalary ? 26 : 6,
+            );
+            const maxHeight = Math.max(
+              (item.maxSalary / max) * 245,
+              item.maxSalary ? 26 : 6,
+            );
+            return `<div class="bar-group">
+              <div class="bar-box"><div class="value">${escapeHtml(item.minSalary.toLocaleString())}</div><div class="bar slim" style="height:${minHeight}px;background:#f4762d"></div></div>
+              <div class="bar-box"><div class="value">${escapeHtml(item.maxSalary.toLocaleString())}</div><div class="bar slim" style="height:${maxHeight}px;background:#35ea25"></div></div>
+              <div class="label">${escapeHtml(item.position)}</div>
+            </div>`;
+          })
+          .join("")}
+      </div>
+    </div>`;
   }
 
-  return {
-    headers: [t.graduatedYear, t.count],
-    rows: (items as GraphItem[]).map((item) => [
-      item.label,
-      String(item.value),
-    ]),
-    widths: [250, 120],
-    maxChars: [35, 16],
-  };
-}
-
-function pdfEscape(value: any) {
-  return String(value ?? "")
-    .replace(/[^\x20-\x7E]/g, "?")
-    .replace(/\\/g, "\\\\")
-    .replace(/\(/g, "\\(")
-    .replace(/\)/g, "\\)")
-    .replace(/[\r\n]+/g, " ");
-}
-
-function pdfText(value: any, max = 30) {
-  const clean = String(value ?? "")
-    .replace(/[\r\n]+/g, " ")
-    .trim();
-  return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean;
-}
-
-function base64Encode(value: string) {
-  return Buffer.from(value, "binary").toString("base64");
-}
-
-function pdfDataUrl(
-  items: GraphItem[] | SalaryItem[] | EmploymentItem[],
-  title: string,
-  t: typeof text.en,
-) {
-  const exportData = tableRowsForExport(items, t);
-  const pageWidth = 842;
-  const pageHeight = 595;
-  const margin = 32;
-  const rowHeight = 24;
-  const tableTop = 492;
-  const tableWidth = exportData.widths.reduce((sum, width) => sum + width, 0);
-  const rowsPerPage = 17;
-  const dataRows = exportData.rows;
-  const pages: string[][][] = [];
-
-  for (let i = 0; i < dataRows.length; i += rowsPerPage) {
-    pages.push([exportData.headers, ...dataRows.slice(i, i + rowsPerPage)]);
+  if (kind === "employment") {
+    const employmentItems = items as EmploymentItem[];
+    return `<div class="chart-wrap">
+      <div class="legend"><span><i class="dot" style="background:#0b67a3"></i>${escapeHtml(t.totalGraduate)}</span><span><i class="dot" style="background:#35a4df"></i>${escapeHtml(t.employed)}</span><span><i class="dot" style="background:#86e4f5"></i>${escapeHtml(t.unemployed)}</span></div>
+      <div class="chart">
+        ${employmentItems
+          .map((item) => {
+            const values = [
+              {
+                value: item.totalPercent,
+                count: item.totalCount,
+                color: "#0b67a3",
+              },
+              {
+                value: item.employedPercent,
+                count: item.employedCount,
+                color: "#35a4df",
+              },
+              {
+                value: item.unemployedPercent,
+                count: item.unemployedCount,
+                color: "#86e4f5",
+              },
+            ];
+            return `<div class="bar-group">
+              ${values
+                .map((bar) => {
+                  const height = Math.max(
+                    (bar.value / 100) * 245,
+                    bar.value ? 22 : 6,
+                  );
+                  return `<div class="bar-box"><div class="value">${bar.value}%</div><div class="bar percent" style="height:${height}px;background:${bar.color}"></div><div class="value">${bar.count}</div></div>`;
+                })
+                .join("")}
+              <div class="label">${escapeHtml(item.year)}</div>
+            </div>`;
+          })
+          .join("")}
+      </div>
+    </div>`;
   }
 
-  if (pages.length === 0) {
-    pages.push([exportData.headers]);
-  }
-
-  const colX = exportData.widths.reduce<number[]>(
-    (acc, width) => [...acc, acc[acc.length - 1] + width],
-    [margin],
-  );
-
-  const pageStreams = pages.map((pageRows, pageIndex) => {
-    const tableHeight = pageRows.length * rowHeight;
-    const commands: string[] = [];
-
-    commands.push(
-      "BT",
-      "/F1 20 Tf",
-      "0 0 0 rg",
-      `${margin} 552 Td`,
-      `(${pdfEscape(title)}) Tj`,
-      "ET",
-    );
-
-    commands.push(
-      "BT",
-      "/F1 10 Tf",
-      "0 0 0 rg",
-      `${margin} 528 Td`,
-      `(${pdfEscape(
-        `Total rows: ${dataRows.length}    Page ${pageIndex + 1} of ${pages.length}`,
-      )}) Tj`,
-      "ET",
-    );
-
-    commands.push("0.94 0.96 0.99 rg");
-    commands.push(
-      `${margin} ${tableTop - rowHeight} ${tableWidth} ${rowHeight} re f`,
-    );
-
-    commands.push("0 0 0 RG");
-    commands.push("0 0 0 rg");
-    commands.push("0.7 w");
-
-    for (let i = 0; i <= pageRows.length; i += 1) {
-      const y = tableTop - i * rowHeight;
-      commands.push(`${margin} ${y} m ${margin + tableWidth} ${y} l S`);
-    }
-
-    colX.forEach((x) => {
-      commands.push(`${x} ${tableTop} m ${x} ${tableTop - tableHeight} l S`);
-    });
-
-    pageRows.forEach((row, rowIndex) => {
-      row.forEach((cell, colIndex) => {
-        const x = colX[colIndex] + 6;
-        const y = tableTop - rowIndex * rowHeight - 16;
-        const maxChars = exportData.maxChars[colIndex] || 20;
-
-        commands.push(
-          "BT",
-          rowIndex === 0 ? "/F1 9 Tf" : "/F1 8 Tf",
-          "0 0 0 rg",
-          `${x} ${y} Td`,
-          `(${pdfEscape(pdfText(cell, maxChars))}) Tj`,
-          "ET",
-        );
-      });
-    });
-
-    return commands.join("\n");
-  });
-
-  let pdf = "%PDF-1.4\n";
-  const objects: string[] = [];
-
-  objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
-
-  const pageObjectNumbers = pageStreams.map((_, index) => 3 + index * 2);
-  const fontObjectNumber = 3 + pageStreams.length * 2;
-
-  objects.push(
-    `2 0 obj\n<< /Type /Pages /Kids [${pageObjectNumbers
-      .map((num) => `${num} 0 R`)
-      .join(" ")}] /Count ${pageStreams.length} >>\nendobj\n`,
-  );
-
-  pageStreams.forEach((stream, index) => {
-    const pageObj = 3 + index * 2;
-    const contentObj = pageObj + 1;
-
-    objects.push(
-      `${pageObj} 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 ${fontObjectNumber} 0 R >> >> /Contents ${contentObj} 0 R >>
-endobj
-`,
-    );
-
-    objects.push(
-      `${contentObj} 0 obj
-<< /Length ${stream.length} >>
-stream
-${stream}
-endstream
-endobj
-`,
-    );
-  });
-
-  objects.push(
-    `${fontObjectNumber} 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
-endobj
-`,
-  );
-
-  const offsets = [0];
-
-  objects.forEach((obj) => {
-    offsets.push(pdf.length);
-    pdf += obj;
-  });
-
-  const xrefOffset = pdf.length;
-
-  pdf += `xref\n0 ${objects.length + 1}\n`;
-  pdf += "0000000000 65535 f \n";
-
-  offsets.slice(1).forEach((offset) => {
-    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  });
-
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n`;
-  pdf += `startxref\n${xrefOffset}\n%%EOF`;
-
-  return `data:application/pdf;base64,${base64Encode(pdf)}`;
+  const graphItems = items as GraphItem[];
+  const max = Math.max(...graphItems.map((item) => item.value), 1);
+  return `<div class="chart-wrap"><div class="chart">
+    ${graphItems
+      .map((item) => {
+        const height = Math.max((item.value / max) * 245, item.value ? 26 : 6);
+        return `<div class="bar-group"><div class="bar-box"><div class="value">${escapeHtml(item.value.toLocaleString())}</div><div class="bar" style="height:${height}px;background:#af00f5"></div></div><div class="label">${escapeHtml(item.label)}</div></div>`;
+      })
+      .join("")}
+  </div></div>`;
 }
 
 export default async function AdminUsersPage({
@@ -773,145 +666,45 @@ export default async function AdminUsersPage({
         <section className="min-w-0 flex-1 p-4 pt-20 sm:p-6 sm:pt-20 lg:p-8">
           <div className="mx-auto max-w-[1600px] space-y-5">
             <div className="grid gap-5 xl:grid-cols-2">
-              <VerticalGraphCard
-                title={yearTitle}
-                subtitle={t.subtitleYear}
-                items={graduatedYearGraph}
-                barClassName={COLORS.yearBar}
-                emptyText={t.noYear}
-                axisY={t.count}
-                axisX={t.graduatedYear}
-                excelHref={csvDataUrl(graduatedYearGraph, yearTitle, t)}
-                wordHref={wordDataUrl(graduatedYearGraph, yearTitle, t)}
-                webHref={webDataUrl(graduatedYearGraph, yearTitle, t)}
-                pdfHref={pdfDataUrl(graduatedYearGraph, yearTitle, t)}
-                printHtml={exportTableHtml(graduatedYearGraph, yearTitle, t)}
-                fileTitle={yearTitle}
-                t={t}
-                selectBox={
-                  <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-                    <input type="hidden" name="lang" value={lang} />
-
-                    <select
-                      name="degree"
-                      defaultValue={selectedDegree}
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
-                    >
-                      <option value="">{t.anyDegree}</option>
-                      {degreeOptions.map((degree) => (
-                        <option key={degree} value={degree}>
-                          {degree}
-                        </option>
-                      ))}
-                    </select>
-
-                    <button className="rounded-2xl bg-[#0b67a3] px-4 py-3 text-sm font-black text-white transition hover:opacity-90">
-                      {t.apply}
-                    </button>
-
-                    <Link
-                      href={`/admin/users?lang=${lang}`}
-                      className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                    >
-                      {t.reset}
-                    </Link>
-                  </form>
-                }
-              />
-
-              <SalaryGraphCard
-                title={salaryTitle}
-                subtitle={t.subtitleSalary}
-                items={salaryItems}
-                emptyText={t.noSalary}
-                excelHref={csvDataUrl(salaryItems, salaryTitle, t)}
-                wordHref={wordDataUrl(salaryItems, salaryTitle, t)}
-                webHref={webDataUrl(salaryItems, salaryTitle, t)}
-                pdfHref={pdfDataUrl(salaryItems, salaryTitle, t)}
-                printHtml={exportTableHtml(salaryItems, salaryTitle, t)}
-                fileTitle={salaryTitle}
-                t={t}
-                selectBox={
-                  <form className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
-                    <input type="hidden" name="lang" value={lang} />
-
-                    <select
-                      name="experience"
-                      defaultValue={selectedExperience}
-                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35ea25] dark:border-slate-800 dark:bg-slate-950"
-                    >
-                      <option value="">{t.anyExperience}</option>
-                      {experienceOptions.map((position) => (
-                        <option key={position} value={position}>
-                          {position}
-                        </option>
-                      ))}
-                    </select>
-
-                    <button className="rounded-2xl bg-[#35a4df] px-4 py-3 text-sm font-black text-white transition hover:opacity-90">
-                      {t.apply}
-                    </button>
-
-                    <Link
-                      href={`/admin/users?lang=${lang}`}
-                      className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                    >
-                      {t.reset}
-                    </Link>
-                  </form>
-                }
-              />
-
               <div className="xl:col-span-2">
-                <EmploymentGraphCard
-                  title={jobTitle}
-                  subtitle={t.subtitleJob}
-                  items={employmentItems}
-                  emptyText={t.noJob}
-                  excelHref={csvDataUrl(employmentItems, jobTitle, t)}
-                  wordHref={wordDataUrl(employmentItems, jobTitle, t)}
-                  webHref={webDataUrl(employmentItems, jobTitle, t)}
-                  pdfHref={pdfDataUrl(employmentItems, jobTitle, t)}
-                  printHtml={exportTableHtml(employmentItems, jobTitle, t)}
-                  fileTitle={jobTitle}
+                <VerticalGraphCard
+                  title={yearTitle}
+                  subtitle={t.subtitleYear}
+                  items={graduatedYearGraph}
+                  barClassName={COLORS.yearBar}
+                  emptyText={t.noYear}
+                  axisY={t.count}
+                  axisX={t.graduatedYear}
+                  csvContent={exportCsv(graduatedYearGraph, yearTitle, t)}
+                  exportHtml={exportGraphHtml(
+                    graduatedYearGraph,
+                    yearTitle,
+                    t.subtitleYear,
+                    "year",
+                    t,
+                  )}
+                  fileTitle={yearTitle}
                   t={t}
                   selectBox={
-                    <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
+                    <form className="grid gap-2 sm:grid-cols-[1fr_auto]">
                       <input type="hidden" name="lang" value={lang} />
 
-                      <select
-                        name="jobStartYear"
-                        defaultValue={selectedJobStartYear}
-                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35a4df] dark:border-slate-800 dark:bg-slate-950"
+                      <AutoSubmitSelect
+                        name="degree"
+                        defaultValue={selectedDegree}
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#0b67a3] dark:border-slate-800 dark:bg-slate-950"
                       >
-                        <option value="">{t.startYear}</option>
-                        {yearOptions.map((year) => (
-                          <option key={year} value={year}>
-                            {year}
+                        <option value="">{t.anyDegree}</option>
+                        {degreeOptions.map((degree) => (
+                          <option key={degree} value={degree}>
+                            {degree}
                           </option>
                         ))}
-                      </select>
-
-                      <select
-                        name="jobEndYear"
-                        defaultValue={selectedJobEndYear}
-                        className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black outline-none transition focus:border-[#35a4df] dark:border-slate-800 dark:bg-slate-950"
-                      >
-                        <option value="">{t.endYear}</option>
-                        {yearOptions.map((year) => (
-                          <option key={year} value={year}>
-                            {year}
-                          </option>
-                        ))}
-                      </select>
-
-                      <button className="rounded-2xl bg-[#0b67a3] px-5 py-3 text-sm font-black text-white transition hover:opacity-90">
-                        {t.apply}
-                      </button>
+                      </AutoSubmitSelect>
 
                       <Link
-                        href={`/admin/users?lang=${lang}`}
-                        className="rounded-2xl bg-slate-100 px-5 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        href={`/admin/users/graduated-years?lang=${lang}`}
+                        className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-sm font-black text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         {t.reset}
                       </Link>
@@ -919,6 +712,9 @@ export default async function AdminUsersPage({
                   }
                 />
               </div>
+
+              
+              
             </div>
           </div>
         </section>
@@ -934,11 +730,8 @@ function VerticalGraphCard({
   barClassName,
   emptyText,
   selectBox,
-  excelHref,
-  wordHref,
-  webHref,
-  pdfHref,
-  printHtml,
+  csvContent,
+  exportHtml,
   fileTitle,
   axisY,
   axisX,
@@ -950,11 +743,8 @@ function VerticalGraphCard({
   barClassName: string;
   emptyText: string;
   selectBox: React.ReactNode;
-  excelHref: string;
-  wordHref: string;
-  webHref: string;
-  pdfHref: string;
-  printHtml: string;
+  csvContent: string;
+  exportHtml: string;
   fileTitle: string;
   axisY: string;
   axisX: string;
@@ -968,11 +758,8 @@ function VerticalGraphCard({
         title={title}
         subtitle={subtitle}
         selectBox={selectBox}
-        excelHref={excelHref}
-        wordHref={wordHref}
-        webHref={webHref}
-        pdfHref={pdfHref}
-        printHtml={printHtml}
+        csvContent={csvContent}
+        exportHtml={exportHtml}
         fileTitle={fileTitle}
         t={t}
       />
@@ -1014,11 +801,8 @@ function SalaryGraphCard({
   items,
   emptyText,
   selectBox,
-  excelHref,
-  wordHref,
-  webHref,
-  pdfHref,
-  printHtml,
+  csvContent,
+  exportHtml,
   fileTitle,
   t,
 }: {
@@ -1027,11 +811,8 @@ function SalaryGraphCard({
   items: SalaryItem[];
   emptyText: string;
   selectBox: React.ReactNode;
-  excelHref: string;
-  wordHref: string;
-  webHref: string;
-  pdfHref: string;
-  printHtml: string;
+  csvContent: string;
+  exportHtml: string;
   fileTitle: string;
   t: typeof text.en;
 }) {
@@ -1043,11 +824,8 @@ function SalaryGraphCard({
         title={title}
         subtitle={subtitle}
         selectBox={selectBox}
-        excelHref={excelHref}
-        wordHref={wordHref}
-        webHref={webHref}
-        pdfHref={pdfHref}
-        printHtml={printHtml}
+        csvContent={csvContent}
+        exportHtml={exportHtml}
         fileTitle={fileTitle}
         t={t}
       />
@@ -1113,11 +891,8 @@ function EmploymentGraphCard({
   items,
   emptyText,
   selectBox,
-  excelHref,
-  wordHref,
-  webHref,
-  pdfHref,
-  printHtml,
+  csvContent,
+  exportHtml,
   fileTitle,
   t,
 }: {
@@ -1126,11 +901,8 @@ function EmploymentGraphCard({
   items: EmploymentItem[];
   emptyText: string;
   selectBox: React.ReactNode;
-  excelHref: string;
-  wordHref: string;
-  webHref: string;
-  pdfHref: string;
-  printHtml: string;
+  csvContent: string;
+  exportHtml: string;
   fileTitle: string;
   t: typeof text.en;
 }) {
@@ -1140,11 +912,8 @@ function EmploymentGraphCard({
         title={title}
         subtitle={subtitle}
         selectBox={selectBox}
-        excelHref={excelHref}
-        wordHref={wordHref}
-        webHref={webHref}
-        pdfHref={pdfHref}
-        printHtml={printHtml}
+        csvContent={csvContent}
+        exportHtml={exportHtml}
         fileTitle={fileTitle}
         t={t}
       />
@@ -1212,22 +981,16 @@ function GraphHeader({
   title,
   subtitle,
   selectBox,
-  excelHref,
-  wordHref,
-  webHref,
-  pdfHref,
-  printHtml,
+  csvContent,
+  exportHtml,
   fileTitle,
   t,
 }: {
   title: string;
   subtitle: string;
   selectBox: React.ReactNode;
-  excelHref: string;
-  wordHref: string;
-  webHref: string;
-  pdfHref: string;
-  printHtml: string;
+  csvContent: string;
+  exportHtml: string;
   fileTitle: string;
   t: typeof text.en;
 }) {
@@ -1241,106 +1004,26 @@ function GraphHeader({
           </p>
         </div>
 
-        <ExportDropdown
-          excelHref={excelHref}
-          wordHref={wordHref}
-          webHref={webHref}
-          pdfHref={pdfHref}
-          printHtml={printHtml}
-          fileTitle={fileTitle}
-          t={t}
+        <ExportGraphButtons
+          title={fileTitle}
+          csv={csvContent}
+          html={exportHtml}
+          labels={{
+            export: t.export,
+            exportExcel: t.exportExcel,
+            exportWeb: t.exportWeb,
+            exportPdf: t.exportPdf,
+            printPdf: t.printPdf,
+            exportWord: t.exportWord,
+          }}
         />
       </div>
 
       <div className="mt-4 rounded-[24px] border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-        <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400">
-          
-        </div>
+        <div className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-slate-400"></div>
         {selectBox}
       </div>
     </div>
-  );
-}
-
-function ExportDropdown({
-  excelHref,
-  wordHref,
-  webHref,
-  pdfHref,
-  printHtml,
-  fileTitle,
-  t,
-}: {
-  excelHref: string;
-  wordHref: string;
-  webHref: string;
-  pdfHref: string;
-  printHtml: string;
-  fileTitle: string;
-  t: typeof text.en;
-}) {
-  return (
-    <div className="group relative inline-flex self-start">
-      <button
-        type="button"
-        className="inline-flex items-center gap-2 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-black text-white shadow-lg shadow-slate-900/20 transition hover:bg-[#0b67a3] dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
-      >
-        <Download className="h-4 w-4" />
-        {t.export}
-        <span>▾</span>
-      </button>
-
-      <div className="invisible absolute right-0 top-full z-40 mt-2 w-60 translate-y-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 opacity-0 shadow-2xl shadow-slate-300/60 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 dark:border-slate-800 dark:bg-slate-950">
-        <ExportItem
-          href={excelHref}
-          fileName={`${fileTitle}.csv`}
-          icon={<FileSpreadsheet className="h-4 w-4" />}
-          text={t.exportExcel}
-        />
-        <ExportItem
-          href={wordHref}
-          fileName={`${fileTitle}.doc`}
-          icon={<FileText className="h-4 w-4" />}
-          text={t.exportWord}
-        />
-        <ExportItem
-          href={webHref}
-          fileName={`${fileTitle}.html`}
-          icon={<Printer className="h-4 w-4" />}
-          text={t.exportWeb}
-        />
-        <ExportItem
-          href={pdfHref}
-          fileName={`${fileTitle}.pdf`}
-          icon={<FileText className="h-4 w-4" />}
-          text={t.exportPdf}
-        />
-        <PrintUsersButton html={printHtml} />
-      </div>
-    </div>
-  );
-}
-
-function ExportItem({
-  href,
-  fileName,
-  icon,
-  text,
-}: {
-  href: string;
-  fileName: string;
-  icon: React.ReactNode;
-  text: string;
-}) {
-  return (
-    <a
-      href={href}
-      download={fileName}
-      className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-black text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
-    >
-      {icon}
-      {text}
-    </a>
   );
 }
 
