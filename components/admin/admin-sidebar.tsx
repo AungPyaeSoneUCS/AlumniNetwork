@@ -22,7 +22,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { signOut } from "next-auth/react";
 
 type Lang = "en" | "mm";
@@ -46,6 +46,8 @@ type NavItem = {
   icon: React.ElementType;
 };
 
+const SIDEBAR_COLLAPSED_KEY = "admin-sidebar-collapsed";
+
 export default function AdminSidebar({
   active,
   lang = "en",
@@ -58,16 +60,41 @@ export default function AdminSidebar({
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [analyticsOpen, setAnalyticsOpen] = useState(
-    active === "users" ||
-      active === "users-graduated-years" ||
-      active === "users-salary-ranges" ||
-      active === "users-job-status",
-  );
+  const [loadedCollapsed, setLoadedCollapsed] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
 
   const urlLang = searchParams.get("lang");
   const currentLang: Lang = urlLang === "mm" ? "mm" : lang === "mm" ? "mm" : "en";
+  const currentPath = pathname || "/admin/dashboard";
   const year = new Date().getFullYear();
+
+  const isAnalyticsActive =
+    active === "users" ||
+    active === "users-graduated-years" ||
+    active === "users-salary-ranges" ||
+    active === "users-job-status";
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+    setCollapsed(saved === "true");
+    setLoadedCollapsed(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loadedCollapsed) return;
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
+  }, [collapsed, loadedCollapsed]);
+
+  useEffect(() => {
+    if (collapsed) {
+      setAnalyticsOpen(false);
+      return;
+    }
+
+    if (isAnalyticsActive) {
+      setAnalyticsOpen(true);
+    }
+  }, [collapsed, isAnalyticsActive]);
 
   const labels = useMemo(
     () => ({
@@ -107,7 +134,7 @@ export default function AdminSidebar({
         myanmar: "မြန်မာ",
         copyright: `© ${year} Alumni Network`,
         expand: "Sidebar ဖွင့်ရန်",
-        collapse: "Sidebar ချုံ့ရန်",
+        collapse: "Sidebar ပိတ်ရန်",
         openMenu: "Admin menu ဖွင့်ရန်",
         closeMenu: "Admin menu ပိတ်ရန်",
       },
@@ -117,111 +144,41 @@ export default function AdminSidebar({
 
   const t = labels[currentLang];
 
-  const makeHref = (
-    path: string,
-    nextLang: Lang = currentLang,
-    keepCurrentParams = false,
-  ) => {
-    const params = keepCurrentParams
+  const makeHref = (path: string, nextLang: Lang = currentLang, keepParams = false) => {
+    const params = keepParams
       ? new URLSearchParams(searchParams.toString())
       : new URLSearchParams();
 
     params.set("lang", nextLang);
-
     return `${path}?${params.toString()}`;
   };
 
-  const currentPath = pathname || "/admin/dashboard";
-
   const navs: NavItem[] = [
-    {
-      key: "dashboard",
-      label: t.dashboard,
-      href: makeHref("/admin/dashboard"),
-      icon: LayoutDashboard,
-    },
-    {
-      key: "manage-users",
-      label: t.manageUsers,
-      href: makeHref("/admin/manage-users"),
-      icon: Users,
-    },
-    {
-      key: "jobs",
-      label: t.jobs,
-      href: makeHref("/admin/jobs"),
-      icon: Briefcase,
-    },
-    {
-      key: "posts",
-      label: t.posts,
-      href: makeHref("/admin/posts"),
-      icon: Newspaper,
-    },
-    {
-      key: "register-users",
-      label: t.registerUsers,
-      href: makeHref("/admin/register-users"),
-      icon: FileSpreadsheet,
-    },
-    {
-      key: "contact",
-      label: t.contact,
-      href: makeHref("/admin/contact"),
-      icon: Contact,
-    },
+    { key: "dashboard", label: t.dashboard, href: makeHref("/admin/dashboard"), icon: LayoutDashboard },
+    { key: "manage-users", label: t.manageUsers, href: makeHref("/admin/manage-users"), icon: Users },
+    { key: "jobs", label: t.jobs, href: makeHref("/admin/jobs"), icon: Briefcase },
+    { key: "posts", label: t.posts, href: makeHref("/admin/posts"), icon: Newspaper },
+    { key: "register-users", label: t.registerUsers, href: makeHref("/admin/register-users"), icon: FileSpreadsheet },
+    { key: "contact", label: t.contact, href: makeHref("/admin/contact"), icon: Contact },
   ];
 
   const analyticsItems: NavItem[] = [
-    {
-      key: "users-graduated-years",
-      label: t.graduatedYears,
-      href: makeHref("/admin/users/graduated-years"),
-      icon: GraduationCap,
-    },
-    {
-      key: "users-salary-ranges",
-      label: t.salaryRanges,
-      href: makeHref("/admin/users/salary-ranges"),
-      icon: TrendingUp,
-    },
-    {
-      key: "users-job-status",
-      label: t.jobStatus,
-      href: makeHref("/admin/users/job-status"),
-      icon: LineChart,
-    },
+    { key: "users-graduated-years", label: t.graduatedYears, href: makeHref("/admin/users/graduated-years"), icon: GraduationCap },
+    { key: "users-salary-ranges", label: t.salaryRanges, href: makeHref("/admin/users/salary-ranges"), icon: TrendingUp },
+    { key: "users-job-status", label: t.jobStatus, href: makeHref("/admin/users/job-status"), icon: LineChart },
   ];
 
-  const isAnalyticsActive =
-    active === "users" ||
-    active === "users-graduated-years" ||
-    active === "users-salary-ranges" ||
-    active === "users-job-status";
-
-  async function handleLogout() {
-    await signOut({
-      callbackUrl: "/admin/login",
-      redirect: true,
-    });
+  function handleCollapseToggle() {
+    setCollapsed((prev) => !prev);
   }
 
-  function handleAnalyticsClick() {
-    if (collapsed) {
-      setCollapsed(false);
-      setAnalyticsOpen(false);
-      return;
-    }
-
+  function handleAnalyticsToggle() {
+    if (collapsed) return;
     setAnalyticsOpen((prev) => !prev);
   }
 
-  function handleCollapseToggle() {
-    setCollapsed((prev) => {
-      const next = !prev;
-      if (next) setAnalyticsOpen(false);
-      return next;
-    });
+  async function handleLogout() {
+    await signOut({ callbackUrl: "/admin/login", redirect: true });
   }
 
   return (
@@ -250,11 +207,7 @@ export default function AdminSidebar({
         } ${collapsed ? "lg:w-[92px]" : "lg:w-[290px]"} w-[290px]`}
       >
         <div className="flex min-h-0 flex-1 flex-col p-4">
-          <div
-            className={`mb-4 flex items-center ${
-              collapsed ? "justify-center" : "justify-between"
-            }`}
-          >
+          <div className={`mb-4 flex items-center ${collapsed ? "justify-center" : "justify-between"}`}>
             <button
               type="button"
               onClick={handleCollapseToggle}
@@ -262,11 +215,7 @@ export default function AdminSidebar({
               aria-label={collapsed ? t.expand : t.collapse}
               className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-lg shadow-slate-900/20 transition hover:scale-105 active:scale-95 dark:bg-white dark:text-slate-950 lg:flex"
             >
-              {collapsed ? (
-                <PanelLeftOpen className="h-5 w-5" />
-              ) : (
-                <PanelLeftClose className="h-5 w-5" />
-              )}
+              {collapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
             </button>
 
             {!collapsed && <div className="hidden flex-1 lg:block" />}
@@ -282,54 +231,58 @@ export default function AdminSidebar({
           </div>
 
           <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-            <NavLinkItem
-              item={navs[0]}
-              active={active}
-              collapsed={collapsed}
-              closeMobile={() => setMobileOpen(false)}
-            />
+            <NavLinkItem item={navs[0]} active={active} collapsed={collapsed} closeMobile={() => setMobileOpen(false)} />
 
             <div>
-              <button
-                type="button"
-                onClick={handleAnalyticsClick}
-                title={collapsed ? t.users : undefined}
-                className={`group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition-all ${
-                  isAnalyticsActive
-                    ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/25"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
-                } ${collapsed ? "justify-center px-0" : ""}`}
-              >
-                {isAnalyticsActive && !collapsed && (
-                  <span className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-white" />
-                )}
-
-                <BarChart3 className="h-5 w-5 shrink-0" />
-
-                {!collapsed && <span className="truncate">{t.users}</span>}
-
-                {!collapsed && (
-                  <ChevronDown
-                    className={`ml-auto h-4 w-4 transition ${
-                      analyticsOpen ? "rotate-180" : ""
+              {collapsed ? (
+                <Link
+                  href={makeHref("/admin/users/graduated-years")}
+                  title={t.users}
+                  onClick={() => setMobileOpen(false)}
+                  className={`group relative flex w-full items-center justify-center rounded-2xl px-0 py-3 text-sm font-black transition-all ${
+                    isAnalyticsActive
+                      ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/25"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  <BarChart3 className="h-5 w-5 shrink-0" />
+                </Link>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleAnalyticsToggle}
+                    className={`group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition-all ${
+                      isAnalyticsActive
+                        ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/25"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
                     }`}
-                  />
-                )}
-              </button>
+                  >
+                    {isAnalyticsActive && (
+                      <span className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-white" />
+                    )}
 
-              {!collapsed && analyticsOpen && (
-                <div className="mt-2 space-y-1 rounded-[22px] bg-slate-50 p-2 dark:bg-slate-900">
-                  {analyticsItems.map((item) => (
-                    <NavLinkItem
-                      key={item.key}
-                      item={item}
-                      active={active}
-                      collapsed={false}
-                      child
-                      closeMobile={() => setMobileOpen(false)}
-                    />
-                  ))}
-                </div>
+                    <BarChart3 className="h-5 w-5 shrink-0" />
+                    <span className="truncate">{t.users}</span>
+
+                    <ChevronDown className={`ml-auto h-4 w-4 transition ${analyticsOpen ? "rotate-180" : ""}`} />
+                  </button>
+
+                  {analyticsOpen && (
+                    <div className="mt-2 space-y-1 rounded-[22px] bg-slate-50 p-2 dark:bg-slate-900">
+                      {analyticsItems.map((item) => (
+                        <NavLinkItem
+                          key={item.key}
+                          item={item}
+                          active={active}
+                          collapsed={false}
+                          child
+                          closeMobile={() => setMobileOpen(false)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
@@ -370,11 +323,7 @@ export default function AdminSidebar({
             </div>
           </div>
 
-          <p
-            className={`mt-4 text-center text-[11px] font-bold text-slate-400 ${
-              collapsed ? "hidden" : ""
-            }`}
-          >
+          <p className={`mt-4 text-center text-[11px] font-bold text-slate-400 ${collapsed ? "hidden" : ""}`}>
             {t.copyright}
           </p>
         </div>
@@ -394,11 +343,7 @@ export default function AdminSidebar({
         </div>
       </aside>
 
-      <div
-        className={`hidden shrink-0 transition-all duration-300 lg:block ${
-          collapsed ? "w-[92px]" : "w-[290px]"
-        }`}
-      />
+      <div className={`hidden shrink-0 transition-all duration-300 lg:block ${collapsed ? "w-[92px]" : "w-[290px]"}`} />
     </>
   );
 }
