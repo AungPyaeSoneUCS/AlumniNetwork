@@ -320,15 +320,7 @@ export default async function AdminDashboardPage({
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-100 px-4 py-3">
-                  <h2 className="text-lg font-black text-slate-900 sm:text-xl">
-                    {t.totalRecords}
-                  </h2>
-                  <p className="mt-1 text-xs font-semibold text-slate-400">
-                    {t.allData}
-                  </p>
-                </div>
-
+                
                 <div className="p-4">
                   <div className="rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] p-5 text-white shadow-lg shadow-cyan-500/20">
                     <div className="flex items-center justify-between gap-3">
