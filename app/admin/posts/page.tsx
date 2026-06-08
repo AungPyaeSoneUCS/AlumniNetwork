@@ -3,6 +3,7 @@
 import type React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import Script from "next/script";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { MessageCircle, Newspaper, Search, Trash2 } from "lucide-react";
@@ -758,13 +759,14 @@ export default async function AdminPostsPage({
                 />
               </form>
 
-              <script
-                dangerouslySetInnerHTML={{
-                  __html: `
-                    (() => {
+              <Script id="posts-filter-auto-submit" strategy="afterInteractive">
+                {`
+                  (() => {
+                    const bindAutoSubmit = () => {
                       const form = document.getElementById("posts-filter-form");
-                      if (!form) return;
+                      if (!form || form.dataset.autoSubmitBound === "true") return;
 
+                      form.dataset.autoSubmitBound = "true";
                       let timer;
 
                       const submitForm = () => {
@@ -789,10 +791,16 @@ export default async function AdminPostsPage({
                           timer = setTimeout(submitForm, 550);
                         });
                       }
-                    })();
-                  `,
-                }}
-              />
+                    };
+
+                    if (document.readyState === "loading") {
+                      document.addEventListener("DOMContentLoaded", bindAutoSubmit, { once: true });
+                    } else {
+                      bindAutoSubmit();
+                    }
+                  })();
+                `}
+              </Script>
             </div>
 
             <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
