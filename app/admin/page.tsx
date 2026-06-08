@@ -111,6 +111,8 @@ export default async function AdminHomePage({
       <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-950/55 to-cyan-950/60" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(37,201,200,0.35),transparent_32%),radial-gradient(circle_at_86%_78%,rgba(0,191,196,0.28),transparent_30%)]" />
 
+    {/* Language Switcher 
+
       <div className="absolute right-4 top-4 z-20 flex gap-2 rounded-2xl bg-white/10 p-1 backdrop-blur-xl">
         <Link
           href="/admin?lang=en"
@@ -129,6 +131,8 @@ export default async function AdminHomePage({
           MM
         </Link>
       </div>
+
+      */}
 
       <section className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_430px] lg:px-8">
         <div className="admin-hero-in max-w-4xl">
