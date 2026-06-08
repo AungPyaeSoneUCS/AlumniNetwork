@@ -20,20 +20,6 @@ type GraphItem = {
 
 /*
   GRAPH DESIGN SETTINGS
-
-  Change here only:
-
-  BAR_COLOR = bar color
-  BAR_WIDTH = bar width
-  BAR_MAX_HEIGHT = max bar height
-  BAR_MIN_HEIGHT = smallest bar height
-  BAR_GAP_CLASS = spacing between bars
-  BAR_FONT_CLASS = value number font size
-  LABEL_FONT_CLASS = year label font size
-
-  Important:
-  CHART_HEIGHT must be bigger than BAR_MAX_HEIGHT.
-  If graph top is missing on mobile, reduce BAR_MAX_HEIGHT or increase CHART_HEIGHT.
 */
 const BAR_COLOR = "#b800f5";
 const BAR_WIDTH = 42;
@@ -59,6 +45,8 @@ const text = {
     web: "Web",
     print: "Print",
     exportTitle: "Graduated Year Export",
+    pdfLoading: "Creating PDF...",
+    pdfError: "PDF export failed. Please try again.",
   },
   mm: {
     title: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
@@ -74,6 +62,8 @@ const text = {
     web: "Web",
     print: "Print",
     exportTitle: "Graduated Year Export",
+    pdfLoading: "PDF ပြုလုပ်နေသည်...",
+    pdfError: "PDF export မအောင်မြင်ပါ။ ထပ်စမ်းကြည့်ပါ။",
   },
 };
 
@@ -310,7 +300,13 @@ export default async function AdminGraduatedYearsPage({
                 </Link>
               </form>
 
-              <AutoScripts csv={csv} html={html} title={t.exportTitle} />
+              <AutoScripts
+                csv={csv}
+                html={html}
+                title={t.exportTitle}
+                pdfLoading={t.pdfLoading}
+                pdfError={t.pdfError}
+              />
             </div>
 
             <div className="grid gap-3 xl:grid-cols-[1.35fr_0.65fr]">
@@ -435,10 +431,14 @@ function AutoScripts({
   csv,
   html,
   title,
+  pdfLoading,
+  pdfError,
 }: {
   csv: string;
   html: string;
   title: string;
+  pdfLoading: string;
+  pdfError: string;
 }) {
   return (
     <Script id="graduated-export-script" strategy="afterInteractive">
@@ -451,6 +451,8 @@ function AutoScripts({
           const csvData = ${JSON.stringify(csv)};
           const htmlData = ${JSON.stringify(html)};
           const fileTitle = ${JSON.stringify(title)};
+          const pdfLoadingText = ${JSON.stringify(pdfLoading)};
+          const pdfErrorText = ${JSON.stringify(pdfError)};
 
           const safeName = fileTitle
             .toLowerCase()
@@ -467,6 +469,96 @@ function AutoScripts({
             a.click();
             a.remove();
             URL.revokeObjectURL(url);
+          };
+
+          const loadScriptOnce = (src) => {
+            return new Promise((resolve, reject) => {
+              const old = document.querySelector("script[src='" + src + "']");
+              if (old) {
+                resolve();
+                return;
+              }
+
+              const script = document.createElement("script");
+              script.src = src;
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          };
+
+          const downloadPdfFile = async () => {
+            const oldText = toggle ? toggle.textContent : "";
+            try {
+              if (toggle) {
+                toggle.textContent = pdfLoadingText;
+                toggle.disabled = true;
+              }
+
+              await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+              await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+
+              const iframe = document.createElement("iframe");
+              iframe.style.position = "fixed";
+              iframe.style.left = "-99999px";
+              iframe.style.top = "0";
+              iframe.style.width = "1240px";
+              iframe.style.height = "900px";
+              iframe.style.border = "0";
+              document.body.appendChild(iframe);
+
+              const doc = iframe.contentDocument || iframe.contentWindow.document;
+              doc.open();
+              doc.write(htmlData);
+              doc.close();
+
+              await new Promise((resolve) => setTimeout(resolve, 700));
+
+              const sheet = doc.querySelector(".sheet") || doc.body;
+
+              const canvas = await window.html2canvas(sheet, {
+                scale: 2,
+                backgroundColor: "#ffffff",
+                useCORS: true,
+                logging: false,
+                windowWidth: 1240,
+              });
+
+              const imgData = canvas.toDataURL("image/png");
+              const jsPDF = window.jspdf.jsPDF;
+
+              const pdf = new jsPDF("p", "mm", "a4");
+              const pageWidth = pdf.internal.pageSize.getWidth();
+              const pageHeight = pdf.internal.pageSize.getHeight();
+
+              const imgWidth = pageWidth;
+              const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+              let heightLeft = imgHeight;
+              let position = 0;
+
+              pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+              heightLeft -= pageHeight;
+
+              while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+              }
+
+              pdf.save(safeName + ".pdf");
+              iframe.remove();
+            } catch (error) {
+              console.error(error);
+              alert(pdfErrorText);
+            } finally {
+              if (toggle) {
+                toggle.textContent = oldText || "Export";
+                toggle.disabled = false;
+              }
+            }
           };
 
           const openPrintWindow = () => {
@@ -521,7 +613,11 @@ function AutoScripts({
                   downloadFile(htmlData, "text/html;charset=utf-8", safeName + ".html");
                 }
 
-                if (action === "pdf" || action === "print") {
+                if (action === "pdf") {
+                  downloadPdfFile();
+                }
+
+                if (action === "print") {
                   openPrintWindow();
                 }
               });
