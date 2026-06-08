@@ -1,286 +1,241 @@
-// file: app/page.tsx
+// file: app/admin/login/page.tsx
 
 "use client";
 
+import type React from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { signIn, signOut, useSession } from "next-auth/react";
 import {
+  ArrowLeft,
   ArrowRight,
-  Briefcase,
+  Eye,
+  EyeOff,
+  Loader2,
+  LockKeyhole,
   Mail,
-  MessageCircle,
-  Newspaper,
+  ShieldCheck,
   Sparkles,
-  UserRound,
-  Users,
 } from "lucide-react";
-import { useSession } from "next-auth/react";
 
-import { useI18n } from "@/components/providers";
+export default function AdminLoginPage() {
+  const router = useRouter();
+  const { status } = useSession();
 
-type Lang = "en" | "mm";
+  const [checkingAdmin, setCheckingAdmin] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-const text = {
-  en: {
-    badge: "Alumni Network",
-    line1: "Hinthada Computer",
-    line2: "Alumni",
-    line3: "Network",
-    subtitle: "Connecting Alumni • Sharing Knowledge • Inspiring Innovation",
-    slogan: "Together Building Myanmar's Digital Future",
-    join: "Join Now",
-    feeds: "Open Feeds",
-    login: "Login",
-    directory: "View Directory",
-    explore: "Explore Platform",
-    sectionTitle: "What can you do in Alumni Network?",
-    whatIs: "What is",
-    cards: [
-      {
-        title: "Feeds",
-        href: "/feeds",
-        icon: Newspaper,
-        description:
-          "Read alumni posts, announcements, news, events, and shared community updates.",
-        button: "Open Feeds",
-      },
-      {
-        title: "Directory",
-        href: "/directory",
-        icon: Users,
-        description:
-          "Find alumni by name, department, graduation year, skills, and career information.",
-        button: "Explore Directory",
-      },
-      {
-        title: "Jobs",
-        href: "/jobs",
-        icon: Briefcase,
-        description:
-          "Discover job opportunities and professional experiences shared by alumni.",
-        button: "View Jobs",
-      },
-      {
-        title: "Messages",
-        href: "/messages",
-        icon: MessageCircle,
-        description:
-          "Connect and chat with alumni, classmates, and professional contacts.",
-        button: "Start Chat",
-      },
-      {
-        title: "Contact",
-        href: "/contact",
-        icon: Mail,
-        description:
-          "Contact the university or alumni network office for support and information.",
-        button: "Contact Us",
-      },
-      {
-        title: "Profile",
-        href: "/profile",
-        icon: UserRound,
-        description:
-          "Manage your profile, personal details, education, skills, and experience.",
-        button: "My Profile",
-      },
-    ],
-  },
-  mm: {
-    badge: "ကျောင်းသားဟောင်း ကွန်ရက်",
-    line1: "Hinthada Computer",
-    line2: "Alumni",
-    line3: "Network",
-    subtitle:
-      "ကျောင်းသားဟောင်းများချိတ်ဆက်ခြင်း • အသိပညာမျှဝေခြင်း • နည်းပညာတိုးတက်မှုအားပေးခြင်း",
-    slogan: "မြန်မာ့ဒစ်ဂျစ်တယ်အနာဂတ်ကို အတူတကွတည်ဆောက်ကြမယ်",
-    join: "စာရင်းသွင်းမယ်",
-    feeds: "Feeds ကြည့်မယ်",
-    login: "Login ဝင်မယ်",
-    directory: "Directory ကြည့်မယ်",
-    explore: "Platform ကို လေ့လာမယ်",
-    sectionTitle: "Alumni Network မှာ ဘာတွေ အသုံးပြုနိုင်လဲ?",
-    whatIs: "ဆိုတာဘာလဲ?",
-    cards: [
-      {
-        title: "Feeds",
-        href: "/feeds",
-        icon: Newspaper,
-        description:
-          "ကျောင်းသားဟောင်းများ၏ ပို့စ်၊ ကြေညာချက်၊ သတင်းနှင့် event များကို ဖတ်နိုင်သည်။",
-        button: "Feeds ဖွင့်မယ်",
-      },
-      {
-        title: "Directory",
-        href: "/directory",
-        icon: Users,
-        description:
-          "အမည်၊ ဌာန၊ ကျောင်းပြီးနှစ်နှင့် အလုပ်အကိုင်အချက်အလက်များဖြင့် alumni များကို ရှာနိုင်သည်။",
-        button: "Directory ကြည့်မယ်",
-      },
-      {
-        title: "Jobs",
-        href: "/jobs",
-        icon: Briefcase,
-        description:
-          "Alumni များမျှဝေထားသော အလုပ်အကိုင်အခွင့်အလမ်းများကို ကြည့်နိုင်သည်။",
-        button: "Jobs ကြည့်မယ်",
-      },
-      {
-        title: "Messages",
-        href: "/messages",
-        icon: MessageCircle,
-        description:
-          "Alumni များနှင့် တိုက်ရိုက် message ပို့ပြီး ဆက်သွယ်နိုင်သည်။",
-        button: "Message ပို့မယ်",
-      },
-      {
-        title: "Contact",
-        href: "/contact",
-        icon: Mail,
-        description:
-          "တက္ကသိုလ် သို့မဟုတ် alumni network office ကို ဆက်သွယ်နိုင်သည်။",
-        button: "ဆက်သွယ်မယ်",
-      },
-      {
-        title: "Profile",
-        href: "/profile",
-        icon: UserRound,
-        description:
-          "ကိုယ်ရေးအချက်အလက်၊ ပညာရေး၊ skill နှင့် experience များကို ပြင်ဆင်နိုင်သည်။",
-        button: "Profile ကြည့်မယ်",
-      },
-    ],
-  },
-};
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-export default function HomePage() {
-  const { data: session } = useSession();
-  const { lang } = useI18n();
+  useEffect(() => {
+    let active = true;
 
-  const currentLang: Lang = lang === "mm" ? "mm" : "en";
-  const content = text[currentLang];
-  const isLoggedIn = !!session?.user;
+    async function checkAlreadyLoggedIn() {
+      if (status === "loading") return;
+
+      if (status === "unauthenticated") {
+        if (active) setCheckingAdmin(false);
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/admin/me", { cache: "no-store" });
+
+        if (!active) return;
+
+        if (res.ok) {
+          router.replace("/admin/dashboard");
+          router.refresh();
+          return;
+        }
+
+        await signOut({ redirect: false });
+        setCheckingAdmin(false);
+      } catch {
+        if (active) setCheckingAdmin(false);
+      }
+    }
+
+    checkAlreadyLoggedIn();
+
+    return () => {
+      active = false;
+    };
+  }, [status, router]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (loading) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        setError("Invalid admin email or password.");
+        return;
+      }
+
+      const res = await fetch("/api/admin/me", { cache: "no-store" });
+
+      if (!res.ok) {
+        await signOut({ redirect: false });
+        setError("Admin access only.");
+        return;
+      }
+
+      router.replace("/admin/dashboard");
+      router.refresh();
+    } catch (error) {
+      console.error("Admin login failed:", error);
+      setError("Something went wrong.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (status === "loading" || checkingAdmin) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
+        <div className="animate-card-in flex items-center gap-3 rounded-3xl border border-white/20 bg-white/10 px-6 py-5 text-sm font-black shadow-xl backdrop-blur-xl">
+          <Loader2 className="h-5 w-5 animate-spin text-[#77edec]" />
+          Checking admin session...
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <main className="min-h-[calc(100vh-70px)] px-2 pb-6 pt-6 sm:px-3">
-      <section className="hero-shell relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-white/20 bg-gradient-to-br from-[#3a6968] via-white to-[#eaffff] shadow-md">
-        <div
-          className="absolute inset-0 scale-[1.04] bg-cover bg-center bg-no-repeat hero-bg-motion"
-          style={{
-            backgroundImage: "url('/imgaes/background/background-1.jpg')",
-          }}
-        />
+    <main className="relative min-h-screen overflow-hidden bg-slate-950 text-white">
+      <Image
+        src="/imgaes/background/background-0.jpg"
+        alt="University of Computer Studies, Hinthada"
+        fill
+        priority
+        sizes="100vw"
+        className="hero-bg-motion object-cover"
+      />
 
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/84 via-slate-950/58 to-slate-950/24" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(241,205,114,0.28),transparent_32%),radial-gradient(circle_at_82%_15%,rgba(0,191,196,0.24),transparent_35%)]" />
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-950/58 to-cyan-950/60" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(37,201,200,0.35),transparent_32%),radial-gradient(circle_at_86%_78%,rgba(0,191,196,0.28),transparent_30%)]" />
 
-        <div className="pointer-events-none absolute -left-24 top-16 h-72 w-72 rounded-full bg-[#00BFC4]/25 blur-3xl float-one" />
-        <div className="pointer-events-none absolute -right-24 bottom-12 h-80 w-80 rounded-full bg-[#f1cd72]/20 blur-3xl float-two" />
+      <div className="pointer-events-none absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#00BFC4]/25 blur-3xl float-one" />
+      <div className="pointer-events-none absolute -right-24 bottom-14 h-80 w-80 rounded-full bg-[#f1cd72]/20 blur-3xl float-two" />
 
-        <div className="relative z-10 flex min-h-[520px] items-center px-5 py-12 sm:min-h-[570px] sm:px-8 lg:px-12">
-          <div className="max-w-4xl">
-            <div className="animate-hero-1 mb-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] text-white shadow-lg backdrop-blur hero-stroke-small">
-              <Sparkles size={15} className="sparkle text-[#f1cd72]" />
-              {content.badge}
+      <section className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_440px] lg:px-8">
+        <div className="admin-hero-in max-w-4xl">
+          <div className="admin-fade-up inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-4 py-2 text-sm font-black text-white shadow-xl backdrop-blur-xl">
+            <Sparkles className="sparkle h-4 w-4 text-[#f1cd72]" />
+            Admin Secure Access
+          </div>
+
+          <h1 className="admin-title mt-6 text-5xl font-black leading-tight tracking-tight drop-shadow-2xl sm:text-6xl lg:text-7xl">
+            <span className="block text-[#f1cd72] hero-stroke-gold">
+              Alumni Network
+            </span>
+            <span className="block text-white hero-stroke-white">
+              Admin Login
+            </span>
+          </h1>
+
+          <p className="admin-fade-up-delay mt-5 max-w-2xl text-base font-semibold leading-8 text-white/80 sm:text-lg">
+            Manage users, analytics, posts, jobs, register data and contact
+            information from one secure dashboard.
+          </p>
+
+          <p className="admin-fade-up-delay-2 mt-4 max-w-2xl text-xl font-black leading-tight text-[#77edec] sm:text-2xl">
+            Secure Control • Fast Management • Mobile Ready
+          </p>
+
+          <div className="admin-fade-up-delay-3 mt-8 grid gap-3 sm:grid-cols-3">
+            <InfoCard title="Secure" text="Admin only" />
+            <InfoCard title="Fast" text="Clean control" />
+            <InfoCard title="Responsive" text="Mobile ready" />
+          </div>
+        </div>
+
+        <div className="animate-card-in w-full">
+          <div className="rounded-[34px] border border-white/25 bg-white/90 p-5 text-slate-950 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-6">
+            <Link
+              href="/admin"
+              className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-slate-100 px-4 py-2 text-sm font-black text-slate-600 transition hover:bg-slate-200"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </Link>
+
+            <div className="text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-xl shadow-cyan-500/25">
+                <ShieldCheck className="h-8 w-8" />
+              </div>
+
+              <h2 className="mt-4 text-3xl font-black">Admin Login</h2>
+              <p className="mt-2 text-sm font-bold text-slate-500">
+                Secure access to admin dashboard
+              </p>
             </div>
 
-            <h1 className="space-y-1 text-[32px] font-black leading-[1.08] tracking-tight sm:text-[43px] md:text-[55px] lg:text-[64px]">
-              <span className="animate-hero-2 block text-[#f1cd72] hero-stroke-gold">
-                {content.line1}
-              </span>
-              <span className="animate-hero-3 block text-white hero-stroke-white">
-                {content.line2}
-              </span>
-              <span className="animate-hero-4 block text-white hero-stroke-white">
-                {content.line3}
-              </span>
-            </h1>
+            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              <InputField
+                label="Admin Email"
+                type="email"
+                value={email}
+                onChange={setEmail}
+                placeholder="Enter admin email"
+                icon={<Mail className="h-5 w-5" />}
+              />
 
-            <p className="animate-hero-5 mt-5 max-w-[680px] text-[16px] font-bold leading-snug text-white sm:text-[19px] md:text-[22px] hero-stroke-subtitle">
-              {content.subtitle}
-            </p>
+              <PasswordField
+                value={password}
+                onChange={setPassword}
+                show={showPassword}
+                setShow={setShowPassword}
+              />
 
-            <p className="animate-hero-6 mt-4 max-w-[700px] text-[20px] font-black leading-tight text-[#f1cd72] sm:text-[24px] md:text-[28px] hero-stroke-slogan">
-              {content.slogan}
-            </p>
+              {error && (
+                <div className="animate-error rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600">
+                  {error}
+                </div>
+              )}
 
-            <div className="animate-hero-7 mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href={isLoggedIn ? "/feeds" : "/register"}
-                className="group inline-flex items-center justify-center gap-2 rounded-xl bg-[#f1cd72] px-6 py-3 text-sm font-black text-slate-950 shadow-lg transition duration-300 hover:-translate-y-1 hover:bg-yellow-200 hover:shadow-xl"
+              <button
+                type="submit"
+                disabled={loading || !email.trim() || !password}
+                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-xl shadow-cyan-500/20 transition hover:-translate-y-1 hover:shadow-2xl disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isLoggedIn ? content.feeds : content.join}
-                <ArrowRight
-                  size={17}
-                  className="transition group-hover:translate-x-1"
-                />
-              </Link>
+                {loading ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Checking admin...
+                  </>
+                ) : (
+                  <>
+                    Login as Admin
+                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                  </>
+                )}
+              </button>
+            </form>
 
-              <Link
-                href={isLoggedIn ? "/directory" : "/login"}
-                className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-6 py-3 text-sm font-black text-white shadow-lg backdrop-blur transition duration-300 hover:-translate-y-1 hover:bg-white/20"
-              >
-                {isLoggedIn ? content.directory : content.login}
-              </Link>
-            </div>
+            <p className="mt-6 text-center text-xs font-bold text-slate-400">
+              © {new Date().getFullYear()} Alumni Network
+            </p>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto mt-5 max-w-7xl rounded-2xl border border-white/70 bg-gradient-to-br from-[#94EFEE] via-white to-[#eaffff] px-5 py-8 shadow-md sm:px-8 lg:px-10">
-        <div className="mb-7 text-center">
-          <p className="animate-section-label text-xs font-black uppercase tracking-[0.2em] text-[#008B8B]">
-            {content.explore}
-          </p>
-
-          <h2 className="animate-section-title mt-2 text-2xl font-black text-slate-900 sm:text-3xl">
-            {content.sectionTitle}
-          </h2>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {content.cards.map((card, index) => {
-            const Icon = card.icon;
-
-            return (
-              <Link
-                key={card.title}
-                href={card.href}
-                className="group animate-card rounded-2xl border border-white/80 bg-white/80 p-5 shadow-sm backdrop-blur-xl transition duration-300 hover:-translate-y-2 hover:border-[#25C9C8]/60 hover:bg-white hover:shadow-xl"
-                style={{ animationDelay: `${index * 100 + 160}ms` }}
-              >
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-sm transition duration-300 group-hover:rotate-6 group-hover:scale-110">
-                  <Icon size={22} />
-                </div>
-
-                <h3 className="text-base font-black text-slate-900">
-                  {currentLang === "mm"
-                    ? `${card.title} ${content.whatIs}`
-                    : `${content.whatIs} ${card.title}?`}
-                </h3>
-
-                <p className="mt-2 min-h-[78px] text-sm font-semibold leading-6 text-slate-600">
-                  {card.description}
-                </p>
-
-                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-black text-[#008B8B]">
-                  {card.button}
-                  <ArrowRight
-                    size={15}
-                    className="transition group-hover:translate-x-1"
-                  />
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
       <style>{`
-        .hero-shell {
-          animation: pageIn .8s ease-out both;
-        }
-
         .hero-bg-motion {
           animation: bgZoom 12s ease-in-out infinite alternate;
         }
@@ -305,11 +260,6 @@ export default function HomePage() {
             0 18px 55px rgba(0,0,0,.45);
         }
 
-        .hero-stroke-subtitle,
-        .hero-stroke-slogan {
-          text-shadow: 0 4px 20px rgba(0,0,0,.5);
-        }
-
         .sparkle {
           animation: sparklePulse 1.8s ease-in-out infinite;
         }
@@ -322,15 +272,36 @@ export default function HomePage() {
           animation: floatTwo 9s ease-in-out infinite;
         }
 
-        @keyframes pageIn {
-          from {
-            opacity: 0;
-            transform: translateY(18px) scale(.985);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
+        .admin-hero-in {
+          animation: adminSlideIn .85s ease-out both;
+        }
+
+        .animate-card-in {
+          animation: adminCardIn .9s ease-out .15s both;
+        }
+
+        .admin-title {
+          animation: adminFadeUp .85s ease-out .18s both, adminTitleGlow 3.2s ease-in-out infinite;
+        }
+
+        .admin-fade-up {
+          animation: adminFadeUp .75s ease-out .1s both;
+        }
+
+        .admin-fade-up-delay {
+          animation: adminFadeUp .75s ease-out .28s both;
+        }
+
+        .admin-fade-up-delay-2 {
+          animation: adminFadeUp .75s ease-out .42s both;
+        }
+
+        .admin-fade-up-delay-3 {
+          animation: adminFadeUp .75s ease-out .56s both;
+        }
+
+        .animate-error {
+          animation: errorShake .35s ease-out both;
         }
 
         @keyframes bgZoom {
@@ -342,42 +313,49 @@ export default function HomePage() {
           }
         }
 
-        @keyframes arriveText {
-          from {
+        @keyframes adminFadeUp {
+          0% {
             opacity: 0;
-            transform: translateY(28px);
-            filter: blur(10px);
+            transform: translateY(34px);
+            filter: blur(8px);
           }
-          to {
+          100% {
             opacity: 1;
             transform: translateY(0);
             filter: blur(0);
           }
         }
 
-        @keyframes arriveLeft {
-          from {
+        @keyframes adminSlideIn {
+          0% {
             opacity: 0;
-            transform: translateX(-34px);
-            filter: blur(10px);
+            transform: translateX(-46px) scale(.98);
           }
-          to {
+          100% {
             opacity: 1;
-            transform: translateX(0);
+            transform: translateX(0) scale(1);
+          }
+        }
+
+        @keyframes adminCardIn {
+          0% {
+            opacity: 0;
+            transform: translateX(46px) scale(.96);
+            filter: blur(8px);
+          }
+          100% {
+            opacity: 1;
+            transform: translateX(0) scale(1);
             filter: blur(0);
           }
         }
 
-        @keyframes cardIn {
-          from {
-            opacity: 0;
-            transform: translateY(24px) scale(0.96);
-            filter: blur(8px);
+        @keyframes adminTitleGlow {
+          0%, 100% {
+            text-shadow: 0 18px 50px rgba(0,0,0,.35);
           }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-            filter: blur(0);
+          50% {
+            text-shadow: 0 18px 70px rgba(119,237,236,.45);
           }
         }
 
@@ -410,59 +388,16 @@ export default function HomePage() {
           }
         }
 
-        .animate-hero-1,
-        .animate-hero-2,
-        .animate-hero-3,
-        .animate-hero-4,
-        .animate-hero-5,
-        .animate-hero-6,
-        .animate-hero-7 {
-          opacity: 0;
-          animation: arriveText 0.78s ease-out both;
-        }
-
-        .animate-hero-1 {
-          animation-name: arriveLeft;
-          animation-delay: 0.08s;
-        }
-
-        .animate-hero-2 {
-          animation-delay: 0.18s;
-        }
-
-        .animate-hero-3 {
-          animation-delay: 0.31s;
-        }
-
-        .animate-hero-4 {
-          animation-delay: 0.44s;
-        }
-
-        .animate-hero-5 {
-          animation-delay: 0.58s;
-        }
-
-        .animate-hero-6 {
-          animation-delay: 0.72s;
-        }
-
-        .animate-hero-7 {
-          animation-delay: 0.88s;
-        }
-
-        .animate-section-label {
-          opacity: 0;
-          animation: arriveText .65s ease-out .12s both;
-        }
-
-        .animate-section-title {
-          opacity: 0;
-          animation: arriveText .65s ease-out .22s both;
-        }
-
-        .animate-card {
-          opacity: 0;
-          animation: cardIn 0.65s ease-out both;
+        @keyframes errorShake {
+          0%, 100% {
+            transform: translateX(0);
+          }
+          25% {
+            transform: translateX(-5px);
+          }
+          75% {
+            transform: translateX(5px);
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -476,5 +411,92 @@ export default function HomePage() {
         }
       `}</style>
     </main>
+  );
+}
+
+function InputField({
+  label,
+  type,
+  value,
+  onChange,
+  placeholder,
+  icon,
+}: {
+  label: string;
+  type: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  icon: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-black text-slate-700">{label}</label>
+
+      <div className="group relative">
+        <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]">
+          {icon}
+        </div>
+
+        <input
+          type={type}
+          required
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-sm font-bold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-cyan-100"
+        />
+      </div>
+    </div>
+  );
+}
+
+function PasswordField({
+  value,
+  onChange,
+  show,
+  setShow,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  show: boolean;
+  setShow: (value: boolean) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-black text-slate-700">Password</label>
+
+      <div className="group relative">
+        <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]">
+          <LockKeyhole className="h-5 w-5" />
+        </div>
+
+        <input
+          type={show ? "text" : "password"}
+          required
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="Enter password"
+          className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-14 text-sm font-bold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-cyan-100"
+        />
+
+        <button
+          type="button"
+          onClick={() => setShow(!show)}
+          className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-[#008B8B]"
+        >
+          {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function InfoCard({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="rounded-3xl border border-white/20 bg-white/15 p-4 shadow-xl backdrop-blur-xl transition hover:-translate-y-1 hover:bg-white/20">
+      <h3 className="text-lg font-black text-white">{title}</h3>
+      <p className="mt-1 text-sm font-bold text-white/70">{text}</p>
+    </div>
   );
 }
