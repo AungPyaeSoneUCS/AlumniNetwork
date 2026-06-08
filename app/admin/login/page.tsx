@@ -16,6 +16,7 @@ import {
   Loader2,
   LockKeyhole,
   Mail,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function AdminLoginPage() {
@@ -106,8 +107,8 @@ export default function AdminLoginPage() {
 
   if (status === "loading" || checkingAdmin) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#eef2f7] text-slate-950 dark:bg-slate-950 dark:text-white">
-        <div className="flex items-center gap-3 rounded-3xl border border-slate-200 bg-white px-6 py-5 text-sm font-black shadow-xl dark:border-slate-800 dark:bg-slate-900">
+      <main className="flex min-h-screen items-center justify-center bg-[#eef2f7] text-slate-950">
+        <div className="flex items-center gap-3 rounded-3xl border border-white/50 bg-white/90 px-6 py-5 text-sm font-black shadow-xl backdrop-blur-xl">
           <Loader2 className="h-5 w-5 animate-spin text-[#008B8B]" />
           Checking admin session...
         </div>
@@ -116,35 +117,41 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#eef2f7] px-4 py-6 text-slate-950 dark:bg-slate-950 dark:text-white sm:px-6 lg:px-8">
-      <div className="pointer-events-none absolute left-[-140px] top-[-140px] h-[360px] w-[360px] rounded-full bg-[#25C9C8]/30 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-[-160px] right-[-160px] h-[400px] w-[400px] rounded-full bg-[#42D3E2]/30 blur-3xl" />
+    <main className="relative min-h-screen overflow-hidden bg-slate-950 text-white">
+      <Image
+        src="/imgaes/background/background-0.jpg"
+        alt="University of Computer Studies, Hinthada"
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover"
+      />
 
-      <section className="relative mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl items-center gap-8 lg:grid-cols-[1fr_440px]">
-        <div className="hidden space-y-6 lg:block">
-          <div className="inline-flex items-center gap-3 rounded-full border border-cyan-200 bg-white px-4 py-2 text-sm font-black text-[#008B8B] shadow-lg shadow-slate-300/50 dark:border-cyan-500/20 dark:bg-slate-900 dark:text-cyan-300 dark:shadow-black/20">
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-slate-950/45 to-cyan-950/50" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(37,201,200,0.35),transparent_35%),radial-gradient(circle_at_85%_80%,rgba(0,191,196,0.28),transparent_30%)]" />
+
+      <section className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[1fr_440px] lg:px-8">
+        <div className="hidden max-w-3xl space-y-6 lg:block">
+          <div className="inline-flex items-center gap-3 rounded-full border border-white/20 bg-white/15 px-4 py-2 text-sm font-black text-white shadow-xl backdrop-blur-xl">
             <Image
               src="/logo/logo-250.png"
               alt="Alumni Network"
-              width={28}
-              height={28}
+              width={30}
+              height={30}
               priority
               className="object-contain"
             />
             Admin Secure Access
           </div>
 
-          <h1 className="max-w-3xl text-6xl font-black leading-tight tracking-tight">
-            Welcome back to{" "}
-            <span className="text-[#008B8B] dark:text-cyan-300">
-              Alumni Network
-            </span>
-            .
+          <h1 className="text-6xl font-black leading-tight tracking-tight drop-shadow-2xl">
+            University Alumni
+            <span className="block text-[#77edec]">Admin Portal</span>
           </h1>
 
-          <p className="max-w-2xl text-lg font-semibold leading-8 text-slate-500 dark:text-slate-400">
-            Sign in to manage users, analytics, posts, jobs, and register data
-            from one clean admin dashboard.
+          <p className="max-w-2xl text-lg font-semibold leading-8 text-white/80">
+            Manage users, analytics, posts, jobs, and register data from one
+            secure dashboard.
           </p>
 
           <div className="grid max-w-2xl gap-3 sm:grid-cols-3">
@@ -155,31 +162,20 @@ export default function AdminLoginPage() {
         </div>
 
         <div className="w-full">
-          <div className="rounded-[36px] border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-300/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30 sm:p-6">
+          <div className="rounded-[34px] border border-white/25 bg-white/90 p-5 text-slate-950 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-6">
             <Link
               href="/admin"
-              className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-2 text-sm font-black text-slate-600 transition hover:bg-slate-100 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-slate-100 px-4 py-2 text-sm font-black text-slate-600 transition hover:bg-slate-200"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
             </Link>
 
             <div className="text-center">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] border border-slate-200 bg-white shadow-xl shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
-                <div className="relative h-14 w-14 overflow-hidden rounded-2xl">
-                  <Image
-                    src="/logo/logo-250.png"
-                    alt="Alumni Network"
-                    fill
-                    priority
-                    sizes="56px"
-                    className="object-contain"
-                  />
-                </div>
-              </div>
-
-              <h1 className="mt-5 text-3xl font-black">Admin Login</h1>
-              <p className="mt-2 text-sm font-bold text-slate-400">
+              
+              
+              <h1 className="mt-4 text-3xl font-black">Admin Login</h1>
+              <p className="mt-2 text-sm font-bold text-slate-500">
                 Secure access to admin dashboard
               </p>
             </div>
@@ -202,7 +198,7 @@ export default function AdminLoginPage() {
               />
 
               {error && (
-                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600">
                   {error}
                 </div>
               )}
@@ -246,9 +242,7 @@ function InputField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
-        {label}
-      </label>
+      <label className="block text-sm font-black text-slate-700">{label}</label>
 
       <div className="group relative">
         <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]">
@@ -261,7 +255,7 @@ function InputField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-4 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+          className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-sm font-bold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-cyan-100"
         />
       </div>
     </div>
@@ -281,28 +275,30 @@ function PasswordField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-black text-slate-700 dark:text-slate-200">
+      <label className="block text-sm font-black text-slate-700">
         Password
       </label>
 
       <div className="group relative">
-        <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]" />
+        <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition group-focus-within:text-[#008B8B]">
+          <LockKeyhole className="h-5 w-5" />
+        </div>
 
         <input
           type={show ? "text" : "password"}
           required
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Enter admin password"
-          className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-12 pr-14 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-[#00BFC4]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white dark:focus:bg-slate-950"
+          placeholder="Enter password"
+          className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-14 text-sm font-bold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#00BFC4] focus:bg-white focus:ring-4 focus:ring-cyan-100"
         />
 
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#008B8B] dark:hover:bg-slate-800"
+          className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-[#008B8B]"
         >
-          {show ? <EyeOff size={18} /> : <Eye size={18} />}
+          {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
         </button>
       </div>
     </div>
@@ -311,9 +307,9 @@ function PasswordField({
 
 function InfoCard({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-lg shadow-slate-300/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
-      <p className="font-black">{title}</p>
-      <p className="mt-1 text-sm font-bold text-slate-400">{text}</p>
+    <div className="rounded-3xl border border-white/20 bg-white/15 p-4 shadow-xl backdrop-blur-xl">
+      <h3 className="text-lg font-black text-white">{title}</h3>
+      <p className="mt-1 text-sm font-bold text-white/70">{text}</p>
     </div>
   );
 }
