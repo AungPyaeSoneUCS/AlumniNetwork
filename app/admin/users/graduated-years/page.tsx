@@ -18,6 +18,26 @@ type GraphItem = {
   value: number;
 };
 
+/*
+  GRAPH DESIGN SETTINGS
+  Change these values to update graph design easily.
+
+  BAR_COLOR       = bar color
+  BAR_WIDTH       = bar width
+  BAR_MAX_HEIGHT  = max desktop bar height
+  BAR_MIN_HEIGHT  = minimum bar height
+  BAR_GAP_CLASS   = spacing between bars
+  BAR_FONT_CLASS  = value font size
+  LABEL_FONT_CLASS = label font size
+*/
+const BAR_COLOR = "#af00f5";
+const BAR_WIDTH = 42;
+const BAR_MAX_HEIGHT = 220;
+const BAR_MIN_HEIGHT = 22;
+const BAR_GAP_CLASS = "gap-2 sm:gap-3";
+const BAR_FONT_CLASS = "text-[10px] sm:text-[11px]";
+const LABEL_FONT_CLASS = "text-[10px] sm:text-[11px]";
+
 const text = {
   en: {
     title: "Graduated Year Count",
@@ -96,21 +116,24 @@ function buildHtml(items: GraphItem[], title: string, t: typeof text.en) {
   <title>${escapeHtml(title)}</title>
   <style>
     *{box-sizing:border-box}
-    body{font-family:Arial,sans-serif;background:#eef2f7;margin:0;padding:24px;color:#0f172a}
-    .sheet{max-width:1100px;margin:0 auto;background:#fff;border:1px solid #dbe4ef;border-radius:22px;padding:22px}
-    h1{font-size:26px;margin:0 0 6px;font-weight:900}
-    p{margin:0 0 20px;color:#64748b;font-weight:700}
-    .chart-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:20px;background:#f8fafc;padding:20px;margin-bottom:20px}
-    .chart{height:350px;min-width:620px;display:flex;align-items:flex-end;gap:18px;border-left:4px solid #0f172a;border-bottom:4px solid #0f172a;padding:20px 20px 36px}
-    .bar-group{flex:1;min-width:62px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
-    .value{font-size:11px;font-weight:900;margin-bottom:6px}
-    .bar{width:48px;background:#af00f5;box-shadow:0 10px 20px rgba(15,23,42,.2)}
-    .label{font-size:11px;font-weight:900;margin-top:10px;color:#475569}
-    table{width:100%;border-collapse:collapse;margin-top:16px}
+    body{font-family:Arial,sans-serif;background:#eef2f7;margin:0;padding:18px;color:#0f172a}
+    .sheet{max-width:1200px;margin:0 auto;background:#fff;border:1px solid #dbe4ef;border-radius:22px;padding:18px}
+    h1{font-size:24px;margin:0 0 6px;font-weight:900}
+    p{margin:0 0 16px;color:#64748b;font-weight:700}
+    .grid{display:grid;grid-template-columns:1.4fr .8fr;gap:16px;align-items:start}
+    .box{overflow:hidden;border:1px solid #e2e8f0;border-radius:18px;background:#f8fafc;padding:14px}
+    .chart-scroll{overflow-x:auto;overflow-y:hidden}
+    .chart{height:300px;min-width:520px;display:flex;align-items:flex-end;gap:10px;border-left:4px solid #0f172a;border-bottom:4px solid #0f172a;padding:16px 14px 34px}
+    .bar-group{flex:1;min-width:44px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+    .value{font-size:11px;font-weight:900;margin-bottom:5px}
+    .bar{width:${BAR_WIDTH}px;background:${BAR_COLOR};box-shadow:0 8px 16px rgba(15,23,42,.2)}
+    .label{font-size:11px;font-weight:900;margin-top:8px;color:#475569}
+    table{width:100%;border-collapse:collapse;background:white}
     th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;font-size:13px}
     th{background:#f1f5f9;font-weight:900}
-    @media(max-width:640px){body{padding:10px}.sheet{padding:14px;border-radius:16px}h1{font-size:20px}.chart{min-width:520px}}
-    @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{background:#fff;padding:0}.sheet{border:0;border-radius:0}}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}.chart{height:260px;min-width:480px}}
+    @media(max-width:640px){body{padding:8px}.sheet{padding:10px;border-radius:16px}h1{font-size:19px}.chart{height:240px;min-width:440px;padding-bottom:30px}.bar{width:34px}.value,.label{font-size:10px}}
+    @media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{background:#fff;padding:0}.sheet{border:0;border-radius:0}.chart-scroll{overflow:visible}.grid{grid-template-columns:1.4fr .8fr}}
   </style>
 </head>
 <body>
@@ -118,39 +141,43 @@ function buildHtml(items: GraphItem[], title: string, t: typeof text.en) {
     <h1>${escapeHtml(title)}</h1>
     <p>${escapeHtml(t.subtitle)}</p>
 
-    <div class="chart-wrap">
-      <div class="chart">
-        ${items
-          .map((item) => {
-            const height = Math.max((item.value / max) * 240, 24);
-            return `<div class="bar-group">
-              <div class="value">${escapeHtml(item.value.toLocaleString())}</div>
-              <div class="bar" style="height:${height}px"></div>
-              <div class="label">${escapeHtml(item.label)}</div>
-            </div>`;
-          })
-          .join("")}
+    <div class="grid">
+      <div class="box chart-scroll">
+        <div class="chart">
+          ${items
+            .map((item) => {
+              const height = Math.max((item.value / max) * BAR_MAX_HEIGHT, BAR_MIN_HEIGHT);
+              return `<div class="bar-group">
+                <div class="value">${escapeHtml(item.value.toLocaleString())}</div>
+                <div class="bar" style="height:${height}px"></div>
+                <div class="label">${escapeHtml(item.label)}</div>
+              </div>`;
+            })
+            .join("")}
+        </div>
+      </div>
+
+      <div class="box">
+        <table>
+          <thead>
+            <tr>
+              <th>${escapeHtml(t.graduatedYear)}</th>
+              <th>${escapeHtml(t.count)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${items
+              .map(
+                (item) =>
+                  `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(
+                    item.value.toLocaleString(),
+                  )}</td></tr>`,
+              )
+              .join("")}
+          </tbody>
+        </table>
       </div>
     </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th>${escapeHtml(t.graduatedYear)}</th>
-          <th>${escapeHtml(t.count)}</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${items
-          .map(
-            (item) =>
-              `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(
-                item.value.toLocaleString(),
-              )}</td></tr>`,
-          )
-          .join("")}
-      </tbody>
-    </table>
   </div>
 </body>
 </html>`;
@@ -249,32 +276,16 @@ export default async function AdminGraduatedYearsPage({
                     id="graduated-export-menu"
                     className="absolute right-0 top-12 z-50 hidden w-44 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
                   >
-                    <button
-                      type="button"
-                      data-export-action="excel"
-                      className="block w-full px-4 py-2 text-left text-xs font-black text-slate-700 hover:bg-cyan-50"
-                    >
+                    <button type="button" data-export-action="excel" className="block w-full px-4 py-2 text-left text-xs font-black text-slate-700 hover:bg-cyan-50">
                       {t.excel}
                     </button>
-                    <button
-                      type="button"
-                      data-export-action="pdf"
-                      className="block w-full px-4 py-2 text-left text-xs font-black text-slate-700 hover:bg-cyan-50"
-                    >
+                    <button type="button" data-export-action="pdf" className="block w-full px-4 py-2 text-left text-xs font-black text-slate-700 hover:bg-cyan-50">
                       {t.pdf}
                     </button>
-                    <button
-                      type="button"
-                      data-export-action="web"
-                      className="block w-full px-4 py-2 text-left text-xs font-black text-slate-700 hover:bg-cyan-50"
-                    >
+                    <button type="button" data-export-action="web" className="block w-full px-4 py-2 text-left text-xs font-black text-slate-700 hover:bg-cyan-50">
                       {t.web}
                     </button>
-                    <button
-                      type="button"
-                      data-export-action="print"
-                      className="block w-full px-4 py-2 text-left text-xs font-black text-slate-700 hover:bg-cyan-50"
-                    >
+                    <button type="button" data-export-action="print" className="block w-full px-4 py-2 text-left text-xs font-black text-slate-700 hover:bg-cyan-50">
                       {t.print}
                     </button>
                   </div>
@@ -312,86 +323,100 @@ export default async function AdminGraduatedYearsPage({
               <AutoScripts csv={csv} html={html} title={t.exportTitle} />
             </div>
 
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="border-b border-slate-100 px-3 py-2 sm:px-4">
-                <p className="text-xs font-black uppercase tracking-widest text-slate-400">
-                  {graphItems.length} {t.graduatedYear}
-                </p>
-              </div>
-
-              {graphItems.length === 0 ? (
-                <EmptyGraph t={t} />
-              ) : (
-                <div className="overflow-x-auto p-3 sm:p-4">
-                  <div className="relative min-w-[560px] rounded-2xl bg-slate-50 p-3 sm:min-w-[720px] sm:p-4">
-                    <p className="absolute left-0 top-28 -rotate-90 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                      {t.count}
-                    </p>
-
-                    <div className="ml-8 flex h-[300px] items-end gap-3 border-b-4 border-l-4 border-slate-900 pb-8 pl-4 sm:h-[360px] sm:gap-5">
-                      {graphItems.map((item) => {
-                        const height = Math.max((item.value / maxValue) * 250, 24);
-
-                        return (
-                          <div
-                            key={item.label}
-                            className="flex min-w-[56px] flex-1 flex-col items-center text-center"
-                          >
-                            <p className="mb-2 rounded-full bg-white px-2 py-1 text-[10px] font-black text-slate-900 shadow-sm">
-                              {item.value.toLocaleString()}
-                            </p>
-
-                            <div
-                              className="w-full max-w-[58px] bg-[#af00f5] shadow-xl transition-all duration-300 hover:scale-105"
-                              style={{ height: `${height}px` }}
-                            />
-
-                            <p
-                              title={item.label}
-                              className="mt-3 line-clamp-2 max-w-[80px] text-[10px] font-black leading-3 text-slate-600"
-                            >
-                              {item.label}
-                            </p>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <p className="mt-3 text-center text-[10px] font-black uppercase tracking-widest text-slate-400">
-                      {t.graduatedYear}
-                    </p>
-                  </div>
+            <div className="grid gap-3 xl:grid-cols-[1.35fr_0.65fr]">
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="border-b border-slate-100 px-3 py-2 sm:px-4">
+                  <p className="text-xs font-black uppercase tracking-widest text-slate-400">
+                    {graphItems.length} {t.graduatedYear}
+                  </p>
                 </div>
-              )}
-            </section>
 
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="w-full overflow-x-auto">
-                <table className="min-w-[520px] text-left">
-                  <thead className="bg-slate-50">
-                    <tr>
-                      <TableHead>{t.graduatedYear}</TableHead>
-                      <TableHead>{t.count}</TableHead>
-                    </tr>
-                  </thead>
+                {graphItems.length === 0 ? (
+                  <EmptyGraph t={t} />
+                ) : (
+                  <div className="overflow-x-auto overflow-y-hidden p-2 sm:p-3">
+                    <div className="relative min-w-[460px] rounded-2xl bg-slate-50 p-2 sm:min-w-[560px] sm:p-3">
+                      <p className="absolute left-0 top-24 -rotate-90 text-[9px] font-black uppercase tracking-widest text-slate-400 sm:top-28 sm:text-[10px]">
+                        {t.count}
+                      </p>
 
-                  <tbody className="divide-y divide-slate-100">
-                    {graphItems.map((item) => (
-                      <tr key={item.label} className="transition hover:bg-cyan-50/40">
-                        <td className="px-4 py-3 text-sm font-black text-slate-800">
-                          {item.label}
-                        </td>
-                        <td className="px-4 py-3 text-sm font-black text-slate-800">
-                          {item.value.toLocaleString()}
-                        </td>
+                      <div
+                        className={`ml-7 flex h-[250px] items-end border-b-4 border-l-4 border-slate-900 pb-7 pl-3 sm:h-[300px] ${BAR_GAP_CLASS}`}
+                      >
+                        {graphItems.map((item) => {
+                          const height = Math.max(
+                            (item.value / maxValue) * BAR_MAX_HEIGHT,
+                            BAR_MIN_HEIGHT,
+                          );
+
+                          return (
+                            <div
+                              key={item.label}
+                              className="flex min-w-[42px] flex-1 flex-col items-center text-center"
+                            >
+                              <p
+                                className={`mb-1 rounded-full bg-white px-1.5 py-0.5 font-black text-slate-900 shadow-sm ${BAR_FONT_CLASS}`}
+                              >
+                                {item.value.toLocaleString()}
+                              </p>
+
+                              <div
+                                className="shadow-xl transition-all duration-300 hover:scale-105"
+                                style={{
+                                  width: `${BAR_WIDTH}px`,
+                                  maxWidth: `${BAR_WIDTH}px`,
+                                  height: `${height}px`,
+                                  backgroundColor: BAR_COLOR,
+                                }}
+                              />
+
+                              <p
+                                title={item.label}
+                                className={`mt-2 line-clamp-2 max-w-[68px] font-black leading-3 text-slate-600 ${LABEL_FONT_CLASS}`}
+                              >
+                                {item.label}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <p className="mt-2 text-center text-[9px] font-black uppercase tracking-widest text-slate-400 sm:text-[10px]">
+                        {t.graduatedYear}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="w-full overflow-x-auto">
+                  <table className="min-w-[360px] w-full text-left">
+                    <thead className="bg-slate-50">
+                      <tr>
+                        <TableHead>{t.graduatedYear}</TableHead>
+                        <TableHead>{t.count}</TableHead>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
 
-              {graphItems.length === 0 && <EmptyGraph t={t} />}
-            </section>
+                    <tbody className="divide-y divide-slate-100">
+                      {graphItems.map((item) => (
+                        <tr key={item.label} className="transition hover:bg-cyan-50/40">
+                          <td className="px-4 py-3 text-sm font-black text-slate-800">
+                            {item.label}
+                          </td>
+                          <td className="px-4 py-3 text-sm font-black text-slate-800">
+                            {item.value.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {graphItems.length === 0 && <EmptyGraph t={t} />}
+              </section>
+            </div>
           </div>
         </section>
       </div>
@@ -437,26 +462,33 @@ function AutoScripts({
             URL.revokeObjectURL(url);
           };
 
-          const openPrintWindow = () => {
+          const openPrintWindow = (autoPrint = true) => {
             const win = window.open("", "_blank");
             if (!win) return;
+
             win.document.open();
             win.document.write(htmlData);
             win.document.close();
             win.focus();
-            setTimeout(() => win.print(), 400);
+
+            if (autoPrint) {
+              setTimeout(() => win.print(), 500);
+            }
           };
 
           if (form && form.dataset.ready !== "1") {
             form.dataset.ready = "1";
+
             form.querySelectorAll("select").forEach((el) => {
               el.addEventListener("change", () => {
                 const params = new URLSearchParams(new FormData(form));
                 for (const key of Array.from(params.keys())) {
                   if (!params.get(key)) params.delete(key);
                 }
+
                 const query = params.toString();
-                window.location.href = "/admin/users/graduated-years" + (query ? "?" + query : "");
+                window.location.href =
+                  "/admin/users/graduated-years" + (query ? "?" + query : "");
               });
             });
           }
@@ -488,8 +520,12 @@ function AutoScripts({
                   downloadFile(htmlData, "text/html;charset=utf-8", safeName + ".html");
                 }
 
-                if (action === "pdf" || action === "print") {
-                  openPrintWindow();
+                if (action === "pdf") {
+                  openPrintWindow(true);
+                }
+
+                if (action === "print") {
+                  openPrintWindow(true);
                 }
               });
             });
