@@ -3,18 +3,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   Briefcase,
+  ChevronDown,
   Contact,
   FileSpreadsheet,
+  GraduationCap,
   LayoutDashboard,
+  LineChart,
   LogOut,
   Menu,
   Newspaper,
   PanelLeftClose,
   PanelLeftOpen,
+  TrendingUp,
   Users,
   X,
 } from "lucide-react";
@@ -26,6 +30,9 @@ type Lang = "en" | "mm";
 type ActivePage =
   | "dashboard"
   | "users"
+  | "users-graduated-years"
+  | "users-salary-ranges"
+  | "users-job-status"
   | "manage-users"
   | "jobs"
   | "posts"
@@ -46,12 +53,17 @@ export default function AdminSidebar({
   active: ActivePage;
   lang?: Lang;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(
+    active === "users" ||
+      active === "users-graduated-years" ||
+      active === "users-salary-ranges" ||
+      active === "users-job-status",
+  );
 
   const currentLang: Lang = lang === "mm" ? "mm" : "en";
   const year = new Date().getFullYear();
@@ -61,6 +73,9 @@ export default function AdminSidebar({
       en: {
         dashboard: "Dashboard",
         users: "Users Analytics",
+        graduatedYears: "Graduated Year Count",
+        salaryRanges: "Salary Range",
+        jobStatus: "Graduate Job Status",
         manageUsers: "Manage Users",
         jobs: "Jobs",
         posts: "Posts",
@@ -78,6 +93,9 @@ export default function AdminSidebar({
       mm: {
         dashboard: "Dashboard",
         users: "အသုံးပြုသူ စာရင်းဇယား",
+        graduatedYears: "ဘွဲ့ရခုနှစ် စာရင်း",
+        salaryRanges: "လစာအပိုင်းအခြား",
+        jobStatus: "အလုပ်အကိုင် အခြေအနေ",
         manageUsers: "အသုံးပြုသူ စီမံရန်",
         jobs: "အလုပ်အကိုင်များ",
         posts: "ပို့စ်များ",
@@ -101,6 +119,9 @@ export default function AdminSidebar({
   const basePaths: Record<ActivePage, string> = {
     dashboard: "/admin/dashboard",
     users: "/admin/users",
+    "users-graduated-years": "/admin/users/graduated-years",
+    "users-salary-ranges": "/admin/users/salary-ranges",
+    "users-job-status": "/admin/users/job-status",
     "manage-users": "/admin/manage-users",
     jobs: "/admin/jobs",
     posts: "/admin/posts",
@@ -122,12 +143,6 @@ export default function AdminSidebar({
       label: t.dashboard,
       href: makeHref("/admin/dashboard"),
       icon: LayoutDashboard,
-    },
-    {
-      key: "users",
-      label: t.users,
-      href: makeHref("/admin/users"),
-      icon: BarChart3,
     },
     {
       key: "manage-users",
@@ -160,6 +175,33 @@ export default function AdminSidebar({
       icon: Contact,
     },
   ];
+
+  const analyticsItems: NavItem[] = [
+    {
+      key: "users-graduated-years",
+      label: t.graduatedYears,
+      href: makeHref("/admin/users/graduated-years"),
+      icon: GraduationCap,
+    },
+    {
+      key: "users-salary-ranges",
+      label: t.salaryRanges,
+      href: makeHref("/admin/users/salary-ranges"),
+      icon: TrendingUp,
+    },
+    {
+      key: "users-job-status",
+      label: t.jobStatus,
+      href: makeHref("/admin/users/job-status"),
+      icon: LineChart,
+    },
+  ];
+
+  const isAnalyticsActive =
+    active === "users" ||
+    active === "users-graduated-years" ||
+    active === "users-salary-ranges" ||
+    active === "users-job-status";
 
   async function handleLogout() {
     await signOut({
@@ -226,37 +268,74 @@ export default function AdminSidebar({
           </div>
 
           <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-            {navs.map((item) => {
-              const Icon = item.icon;
-              const isActive = active === item.key;
+            <NavLinkItem
+              item={{
+                key: "dashboard",
+                label: t.dashboard,
+                href: makeHref("/admin/dashboard"),
+                icon: LayoutDashboard,
+              }}
+              active={active}
+              collapsed={collapsed}
+              closeMobile={() => setMobileOpen(false)}
+            />
 
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  title={collapsed ? item.label : undefined}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`group relative flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition-all ${
-                    isActive
-                      ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/25"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
-                  } ${collapsed ? "justify-center px-0" : ""}`}
-                >
-                  {isActive && !collapsed && (
-                    <span className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-white" />
-                  )}
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (collapsed) return;
+                  setAnalyticsOpen((prev) => !prev);
+                }}
+                title={collapsed ? t.users : undefined}
+                className={`group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition-all ${
+                  isAnalyticsActive
+                    ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/25"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
+                } ${collapsed ? "justify-center px-0" : ""}`}
+              >
+                {isAnalyticsActive && !collapsed && (
+                  <span className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-white" />
+                )}
 
-                  <Icon className="h-5 w-5 shrink-0" />
+                <BarChart3 className="h-5 w-5 shrink-0" />
 
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && <span className="truncate">{t.users}</span>}
 
-                  {!collapsed && isActive && (
-                    <span className="ml-auto h-2 w-2 rounded-full bg-white" />
-                  )}
-                </Link>
-              );
-            })}
+                {!collapsed && (
+                  <ChevronDown
+                    className={`ml-auto h-4 w-4 transition ${
+                      analyticsOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                )}
+              </button>
+
+              {!collapsed && analyticsOpen && (
+                <div className="mt-2 space-y-1 rounded-[22px] bg-slate-50 p-2 dark:bg-slate-900">
+                  {analyticsItems.map((item) => (
+                    <NavLinkItem
+                      key={item.key}
+                      item={item}
+                      active={active}
+                      collapsed={false}
+                      child
+                      closeMobile={() => setMobileOpen(false)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {navs.slice(1).map((item) => (
+              <NavLinkItem
+                key={item.key}
+                item={item}
+                active={active}
+                collapsed={collapsed}
+                closeMobile={() => setMobileOpen(false)}
+              />
+            ))}
           </nav>
 
           <div className="mt-5 rounded-[26px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900">
@@ -319,5 +398,54 @@ export default function AdminSidebar({
         }`}
       />
     </>
+  );
+}
+
+function NavLinkItem({
+  item,
+  active,
+  collapsed,
+  child = false,
+  closeMobile,
+}: {
+  item: NavItem;
+  active: ActivePage;
+  collapsed: boolean;
+  child?: boolean;
+  closeMobile: () => void;
+}) {
+  const Icon = item.icon;
+  const isActive = active === item.key;
+
+  return (
+    <Link
+      href={item.href}
+      onClick={closeMobile}
+      title={collapsed ? item.label : undefined}
+      aria-current={isActive ? "page" : undefined}
+      className={`group relative flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition-all ${
+        isActive
+          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/25"
+          : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
+      } ${collapsed ? "justify-center px-0" : ""} ${
+        child && !isActive ? "bg-white/70 dark:bg-slate-950/70" : ""
+      }`}
+    >
+      {isActive && !collapsed && !child && (
+        <span className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-white" />
+      )}
+
+      <Icon className={`${child ? "h-4 w-4" : "h-5 w-5"} shrink-0`} />
+
+      {!collapsed && (
+        <span className={`${child ? "text-xs" : "text-sm"} truncate`}>
+          {item.label}
+        </span>
+      )}
+
+      {!collapsed && isActive && !child && (
+        <span className="ml-auto h-2 w-2 rounded-full bg-white" />
+      )}
+    </Link>
   );
 }
