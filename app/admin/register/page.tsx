@@ -150,23 +150,13 @@ export default function AdminRegisterPage() {
 
         <div className="animate-card-in w-full">
           <div className="rounded-[34px] border border-white/25 bg-white/90 p-5 text-slate-950 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-6">
-            <Link
-              href="/admin/login"
-              className="mb-6 inline-flex items-center gap-2 rounded-2xl bg-slate-100 px-4 py-2 text-sm font-black text-slate-600 transition hover:bg-slate-200"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back Login
-            </Link>
+            
 
             <div className="text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-xl shadow-cyan-500/25">
-                <ShieldCheck className="h-8 w-8" />
-              </div>
+          
 
-              <h2 className="mt-4 text-3xl font-black">Admin Register</h2>
-              <p className="mt-2 text-sm font-bold text-slate-500">
-                Temporary admin account creation
-              </p>
+              <h2 className="mt-2 text-2xl font-black">Admin Register</h2>
+              
             </div>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
