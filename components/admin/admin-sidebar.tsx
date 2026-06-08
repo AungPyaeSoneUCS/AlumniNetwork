@@ -65,7 +65,8 @@ export default function AdminSidebar({
       active === "users-job-status",
   );
 
-  const currentLang: Lang = lang === "mm" ? "mm" : "en";
+  const urlLang = searchParams.get("lang");
+  const currentLang: Lang = urlLang === "mm" ? "mm" : lang === "mm" ? "mm" : "en";
   const year = new Date().getFullYear();
 
   const labels = useMemo(
@@ -116,26 +117,21 @@ export default function AdminSidebar({
 
   const t = labels[currentLang];
 
-  const basePaths: Record<ActivePage, string> = {
-    dashboard: "/admin/dashboard",
-    users: "/admin/users",
-    "users-graduated-years": "/admin/users/graduated-years",
-    "users-salary-ranges": "/admin/users/salary-ranges",
-    "users-job-status": "/admin/users/job-status",
-    "manage-users": "/admin/manage-users",
-    jobs: "/admin/jobs",
-    posts: "/admin/posts",
-    "register-users": "/admin/register-users",
-    contact: "/admin/contact",
-  };
+  const makeHref = (
+    path: string,
+    nextLang: Lang = currentLang,
+    keepCurrentParams = false,
+  ) => {
+    const params = keepCurrentParams
+      ? new URLSearchParams(searchParams.toString())
+      : new URLSearchParams();
 
-  const currentPath = basePaths[active] || pathname || "/admin/dashboard";
-
-  const makeHref = (path: string, nextLang = currentLang) => {
-    const params = new URLSearchParams(searchParams.toString());
     params.set("lang", nextLang);
+
     return `${path}?${params.toString()}`;
   };
+
+  const currentPath = pathname || "/admin/dashboard";
 
   const navs: NavItem[] = [
     {
@@ -210,6 +206,24 @@ export default function AdminSidebar({
     });
   }
 
+  function handleAnalyticsClick() {
+    if (collapsed) {
+      setCollapsed(false);
+      setAnalyticsOpen(false);
+      return;
+    }
+
+    setAnalyticsOpen((prev) => !prev);
+  }
+
+  function handleCollapseToggle() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      if (next) setAnalyticsOpen(false);
+      return next;
+    });
+  }
+
   return (
     <>
       <button
@@ -243,7 +257,7 @@ export default function AdminSidebar({
           >
             <button
               type="button"
-              onClick={() => setCollapsed((prev) => !prev)}
+              onClick={handleCollapseToggle}
               title={collapsed ? t.expand : t.collapse}
               aria-label={collapsed ? t.expand : t.collapse}
               className="hidden h-11 w-11 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-lg shadow-slate-900/20 transition hover:scale-105 active:scale-95 dark:bg-white dark:text-slate-950 lg:flex"
@@ -269,12 +283,7 @@ export default function AdminSidebar({
 
           <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
             <NavLinkItem
-              item={{
-                key: "dashboard",
-                label: t.dashboard,
-                href: makeHref("/admin/dashboard"),
-                icon: LayoutDashboard,
-              }}
+              item={navs[0]}
               active={active}
               collapsed={collapsed}
               closeMobile={() => setMobileOpen(false)}
@@ -283,10 +292,7 @@ export default function AdminSidebar({
             <div>
               <button
                 type="button"
-                onClick={() => {
-                  if (collapsed) return;
-                  setAnalyticsOpen((prev) => !prev);
-                }}
+                onClick={handleAnalyticsClick}
                 title={collapsed ? t.users : undefined}
                 className={`group relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-black transition-all ${
                   isAnalyticsActive
@@ -339,13 +345,9 @@ export default function AdminSidebar({
           </nav>
 
           <div className="mt-5 rounded-[26px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900">
-            <div
-              className={`grid gap-2 ${
-                collapsed ? "grid-cols-1" : "grid-cols-2"
-              }`}
-            >
+            <div className={`grid gap-2 ${collapsed ? "grid-cols-1" : "grid-cols-2"}`}>
               <Link
-                href={makeHref(currentPath, "en")}
+                href={makeHref(currentPath, "en", true)}
                 className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
                   currentLang === "en"
                     ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950"
@@ -356,7 +358,7 @@ export default function AdminSidebar({
               </Link>
 
               <Link
-                href={makeHref(currentPath, "mm")}
+                href={makeHref(currentPath, "mm", true)}
                 className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
                   currentLang === "mm"
                     ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950"
