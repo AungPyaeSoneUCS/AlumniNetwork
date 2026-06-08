@@ -1,4 +1,4 @@
-// file: app/admin/users/graduated-years/page.tsx
+// file: app/admin/users/salary-ranges/page.tsx
 
 import type React from "react";
 import Link from "next/link";
