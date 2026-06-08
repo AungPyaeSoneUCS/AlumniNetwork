@@ -29,13 +29,14 @@ const text = {
     title2: "Admin Portal",
     subtitle:
       "Manage users, analytics, posts, jobs, register data and contact information from one secure dashboard.",
+    slogan: "Secure Control • Fast Management • Mobile Ready",
     login: "Admin Login",
     secure: "Secure",
-    secureText: "Admin only access",
+    secureText: "Admin only",
     responsive: "Responsive",
-    responsiveText: "Mobile ready design",
-    fast: "Fast Control",
-    fastText: "Clean admin workflow",
+    responsiveText: "Mobile ready",
+    fast: "Fast",
+    fastText: "Clean control",
     features: "Admin Features",
     users: "Users",
     usersText: "Manage alumni accounts and profile data.",
@@ -54,13 +55,14 @@ const text = {
     title2: "Admin Portal",
     subtitle:
       "Users, analytics, posts, jobs, register data နှင့် contact information များကို secure dashboard တစ်ခုထဲကနေ စီမံနိုင်သည်။",
+    slogan: "Secure Control • Fast Management • Mobile Ready",
     login: "Admin Login",
     secure: "လုံခြုံမှု",
-    secureText: "Admin သီးသန့်ဝင်ခွင့်",
+    secureText: "Admin only",
     responsive: "Responsive",
-    responsiveText: "Mobile အတွက်အသင့်တော်ဆုံး design",
-    fast: "မြန်ဆန်သော စီမံမှု",
-    fastText: "ရှင်းလင်းသော admin workflow",
+    responsiveText: "Mobile ready",
+    fast: "Fast",
+    fastText: "Clean control",
     features: "Admin Features",
     users: "Users",
     usersText: "Alumni account နှင့် profile data များကို စီမံနိုင်သည်။",
@@ -109,22 +111,24 @@ export default async function AdminHomePage({
         className="hero-bg-motion object-cover"
       />
 
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-950/55 to-cyan-950/60" />
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-950/58 to-cyan-950/60" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(37,201,200,0.35),transparent_32%),radial-gradient(circle_at_86%_78%,rgba(0,191,196,0.28),transparent_30%)]" />
 
       <div className="pointer-events-none absolute -left-24 top-20 h-72 w-72 rounded-full bg-[#00BFC4]/25 blur-3xl float-one" />
       <div className="pointer-events-none absolute -right-24 bottom-14 h-80 w-80 rounded-full bg-[#f1cd72]/20 blur-3xl float-two" />
 
-      <section className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_430px] lg:px-8">
+      <section className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_440px] lg:px-8">
         <div className="admin-hero-in max-w-4xl">
           <div className="admin-fade-up inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-4 py-2 text-sm font-black text-white shadow-xl backdrop-blur-xl">
-            <ShieldCheck className="sparkle h-4 w-4 text-[#77edec]" />
+            <Sparkles className="sparkle h-4 w-4 text-[#f1cd72]" />
             {t.badge}
           </div>
 
-          <h1 className="admin-title mt-6 text-5xl font-black leading-tight tracking-tight sm:text-6xl lg:text-7xl">
-            <span className="block hero-stroke-gold">{t.title1}</span>
-            <span className="block text-[#77edec] hero-stroke-white">
+          <h1 className="admin-title mt-6 text-5xl font-black leading-tight tracking-tight drop-shadow-2xl sm:text-6xl lg:text-7xl">
+            <span className="block text-[#f1cd72] hero-stroke-gold">
+              {t.title1}
+            </span>
+            <span className="block text-white hero-stroke-white">
               {t.title2}
             </span>
           </h1>
@@ -133,31 +137,40 @@ export default async function AdminHomePage({
             {t.subtitle}
           </p>
 
-          <div className="admin-fade-up-delay-2 mt-8 flex flex-col gap-3 sm:flex-row">
+          <p className="admin-fade-up-delay-2 mt-4 max-w-2xl text-xl font-black leading-tight text-[#77edec] sm:text-2xl">
+            {t.slogan}
+          </p>
+
+          <div className="admin-fade-up-delay-3 mt-8 grid gap-3 sm:grid-cols-3">
+            <InfoCard title={t.secure} text={t.secureText} />
+            <InfoCard title={t.fast} text={t.fastText} />
+            <InfoCard title={t.responsive} text={t.responsiveText} />
+          </div>
+
+          <div className="admin-fade-up-delay-4 mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href={`/admin/login?lang=${lang}`}
-              className="group inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-6 text-sm font-black text-white shadow-2xl shadow-cyan-500/25 transition hover:-translate-y-1"
+              className="group inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] px-6 text-sm font-black text-white shadow-2xl shadow-cyan-500/25 transition hover:-translate-y-1 hover:shadow-cyan-500/40"
             >
               <LockKeyhole className="h-5 w-5" />
               {t.login}
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
             </Link>
           </div>
-
-          <div className="admin-fade-up-delay-3 mt-8 grid gap-3 sm:grid-cols-3">
-            <InfoCard title={t.secure} text={t.secureText} />
-            <InfoCard title={t.responsive} text={t.responsiveText} />
-            <InfoCard title={t.fast} text={t.fastText} />
-          </div>
         </div>
 
         <section className="admin-card-in rounded-[34px] border border-white/25 bg-white/90 p-5 text-slate-950 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg">
-              <Sparkles className="sparkle h-6 w-6" />
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00BFC4] to-[#008B8B] text-white shadow-lg shadow-cyan-500/25">
+              <ShieldCheck className="h-7 w-7" />
             </div>
 
-            <h2 className="text-2xl font-black">{t.features}</h2>
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-[#008B8B]">
+                Secure
+              </p>
+              <h2 className="text-2xl font-black">{t.features}</h2>
+            </div>
           </div>
 
           <div className="mt-5 space-y-3">
@@ -245,6 +258,10 @@ export default async function AdminHomePage({
 
         .admin-fade-up-delay-3 {
           animation: adminFadeUp .75s ease-out .56s both;
+        }
+
+        .admin-fade-up-delay-4 {
+          animation: adminFadeUp .75s ease-out .7s both;
         }
 
         @keyframes bgZoom {
