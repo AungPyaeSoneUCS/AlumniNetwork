@@ -50,6 +50,7 @@ const LABEL_FONT_CLASS = "text-[11px] sm:text-xs";
 const text = {
   en: {
     title: "Salary Range by Position",
+    title2: "Salary Range ",
     //subtitle: "Salary range is split into min and max vertical bars.",
     subtitle: "",
     
@@ -73,6 +74,7 @@ const text = {
   },
   mm: {
     title: "အလုပ်အမျိုးအစား အလိုက် လစာ",
+    title2: " လစာ ",
     //subtitle: "အနိမ့်ဆုံးလစာနှင့် အမြင့်ဆုံးလစာကို vertical graph ဖြင့် ပြထားသည်။",
     subtitle: "",
     anyExperience: "အလုပ်အမျိုးအစားအားလုံး",
@@ -333,7 +335,7 @@ export default async function AdminSalaryRangesPage({
   );
 
   const title = selectedExperience
-    ? `${selectedExperience} ${t.title}`
+    ? `${selectedExperience} ${t.title2}`
     : t.title;
 
   const csv = buildCsv(salaryItems, t);
