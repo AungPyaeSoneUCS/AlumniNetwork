@@ -26,7 +26,7 @@ type EmploymentItem = {
 /*
   AdminGraph DESIGN SETTINGS
 
-  Change here only:
+  Change Color
   TOTAL_BAR_COLOR = total graduate bar color
   EMPLOYED_BAR_COLOR = employed bar color
   UNEMPLOYED_BAR_COLOR = unemployed bar color
@@ -56,7 +56,8 @@ const LABEL_FONT_CLASS = "text-[12px] sm:text-sm";
 const text = {
   en: {
     title: "Graduate Students Job Status",
-    subtitle: "Shows graduates who have jobs or do not have jobs within selected years.",
+    //subtitle: "Shows graduates who have jobs or do not have jobs within selected years.",
+    subtitle: "",
     startYear: "Start Year",
     endYear: "End Year",
     reset: "Reset",
@@ -80,7 +81,8 @@ const text = {
   },
   mm: {
     title: "ဘွဲ့ရကျောင်းသားများ အလုပ်အကိုင် အခြေအနေ",
-    subtitle: "ရွေးချယ်ထားသော ခုနှစ်အတွင်း အလုပ်ရှိ / အလုပ်မရှိ အခြေအနေကို ပြသည်။",
+    //subtitle: "ရွေးချယ်ထားသော ခုနှစ်အတွင်း အလုပ်ရှိ / အလုပ်မရှိ အခြေအနေကို ပြသည်။",
+    subtitle: "",
     startYear: "စတင်ခုနှစ်",
     endYear: "ဆုံးခုနှစ်",
     reset: "ပြန်ရှင်းမည်",

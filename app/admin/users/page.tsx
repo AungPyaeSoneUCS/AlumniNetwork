@@ -48,9 +48,10 @@ const text = {
     salaryRangeByPosition: "Salary Range by Position",
     graduateJobStatus: "Graduate Students Job Status",
     subtitleYear: "Only normal users are counted. Admin accounts are excluded.",
-    subtitleSalary: "Salary range is split into min and max vertical bars.",
-    subtitleJob:
-      "Shows graduates who have jobs or do not have jobs within selected years.",
+    //subtitleSalary: "Salary range is split into min and max vertical bars.",
+    subtitleSalary: "",
+   // subtitleJob:      "Shows graduates who have jobs or do not have jobs within selected years.",
+   subtitleJob: "",
 
     anyDegree: "Any Degree",
     anyExperience: "Any Experience",
@@ -87,10 +88,10 @@ const text = {
     salaryRangeByPosition: "ရာထူးအလိုက် လစာအပိုင်းအခြား",
     graduateJobStatus: "ဘွဲ့ရကျောင်းသားများ အလုပ်အကိုင် အခြေအနေ",
     subtitleYear: "Admin မဟုတ်သော user များကိုသာ ထည့်တွက်ထားသည်။",
-    subtitleSalary:
-      "အနိမ့်ဆုံးလစာနှင့် အမြင့်ဆုံးလစာကို vertical graph ဖြင့် ပြထားသည်။",
-    subtitleJob:
-      "ရွေးချယ်ထားသော ခုနှစ်အတွင်း အလုပ်ရှိ / အလုပ်မရှိ အခြေအနေကို ပြသည်။",
+    //subtitleSalary: "အနိမ့်ဆုံးလစာနှင့် အမြင့်ဆုံးလစာကို vertical graph ဖြင့် ပြထားသည်။",
+    subtitleSalary: "",
+    //subtitleJob:       "ရွေးချယ်ထားသော ခုနှစ်အတွင်း အလုပ်ရှိ / အလုပ်မရှိ အခြေအနေကို ပြသည်။",
+     subtitleJob: "",
 
     anyDegree: "Degree အားလုံး",
     anyExperience: "Experience အားလုံး",
