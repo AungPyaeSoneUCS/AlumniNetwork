@@ -221,10 +221,32 @@ export default function FeedsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const [search, setSearch] = useState("");
-  const [filterCategory, setFilterCategory] = useState("");
-  const [filterAuthor, setFilterAuthor] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
+  // States initialized from sessionStorage if available to persist filters across back navigation
+  const [search, setSearch] = useState(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem("feed_filter_search") || "";
+    }
+    return "";
+  });
+  const [filterCategory, setFilterCategory] = useState(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem("feed_filter_category") || "";
+    }
+    return "";
+  });
+  const [filterAuthor, setFilterAuthor] = useState(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem("feed_filter_author") || "";
+    }
+    return "";
+  });
+  const [selectedDate, setSelectedDate] = useState(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem("feed_filter_date") || "";
+    }
+    return "";
+  });
+
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [activeRecentId, setActiveRecentId] = useState("");
 
@@ -235,6 +257,23 @@ export default function FeedsPage() {
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editContent, setEditContent] = useState("");
   const [editCategory, setEditCategory] = useState<Category>("General");
+
+  // Synchronize dynamic updates back into the storage session
+  useEffect(() => {
+    sessionStorage.setItem("feed_filter_search", search);
+  }, [search]);
+
+  useEffect(() => {
+    sessionStorage.setItem("feed_filter_category", filterCategory);
+  }, [filterCategory]);
+
+  useEffect(() => {
+    sessionStorage.setItem("feed_filter_author", filterAuthor);
+  }, [filterAuthor]);
+
+  useEffect(() => {
+    sessionStorage.setItem("feed_filter_date", selectedDate);
+  }, [selectedDate]);
 
   useEffect(() => {
     function handleSearchToggle() {
@@ -515,6 +554,12 @@ export default function FeedsPage() {
     setSelectedDate("");
     setCalendarMonth(new Date());
     setActiveRecentId("");
+    if (typeof window !== "undefined") {
+      sessionStorage.removeItem("feed_filter_search");
+      sessionStorage.removeItem("feed_filter_category");
+      sessionStorage.removeItem("feed_filter_author");
+      sessionStorage.removeItem("feed_filter_date");
+    }
   }
 
   function jumpToPost(post: Post) {
