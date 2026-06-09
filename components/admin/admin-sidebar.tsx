@@ -2,7 +2,6 @@
 
 "use client";
 
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   BarChart3,
@@ -235,7 +234,8 @@ export default function AdminSidebar({
 
             <div>
               {collapsed ? (
-                <Link
+                /* COMMENT: Changed from Link to a tag to force full browser reload */
+                <a
                   href={makeHref("/admin/users/graduated-years")}
                   title={t.users}
                   onClick={() => setMobileOpen(false)}
@@ -246,7 +246,7 @@ export default function AdminSidebar({
                   }`}
                 >
                   <BarChart3 className="h-5 w-5 shrink-0" />
-                </Link>
+                </a>
               ) : (
                 <>
                   <button
@@ -299,7 +299,8 @@ export default function AdminSidebar({
 
           <div className="mt-5 rounded-[26px] border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900">
             <div className={`grid gap-2 ${collapsed ? "grid-cols-1" : "grid-cols-2"}`}>
-              <Link
+              {/* COMMENT: Changed translation links to standard a tags to guarantee a deep page state flush */}
+              <a
                 href={makeHref(currentPath, "en", true)}
                 className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
                   currentLang === "en"
@@ -308,9 +309,9 @@ export default function AdminSidebar({
                 }`}
               >
                 {collapsed ? "EN" : t.english}
-              </Link>
+              </a>
 
-              <Link
+              <a
                 href={makeHref(currentPath, "mm", true)}
                 className={`rounded-2xl px-3 py-2 text-center text-xs font-black transition ${
                   currentLang === "mm"
@@ -319,7 +320,7 @@ export default function AdminSidebar({
                 }`}
               >
                 {collapsed ? "MM" : t.myanmar}
-              </Link>
+              </a>
             </div>
           </div>
 
@@ -365,7 +366,8 @@ function NavLinkItem({
   const isActive = active === item.key;
 
   return (
-    <Link
+    /* COMMENT: Replaced <Link> with standard HTML <a> tag to invoke natural browser refresh on destination route entry */
+    <a
       href={item.href}
       onClick={closeMobile}
       title={collapsed ? item.label : undefined}
@@ -393,6 +395,6 @@ function NavLinkItem({
       {!collapsed && isActive && !child && (
         <span className="ml-auto h-2 w-2 rounded-full bg-white" />
       )}
-    </Link>
+    </a>
   );
 }

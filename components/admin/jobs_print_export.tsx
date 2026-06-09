@@ -73,7 +73,7 @@ function getDuration(job: JobPrintExportItem, labels: JobPrintExportLabels) {
   const end = job.isCurrent
     ? labels.current
     : cleanText(job.endDate) || labels.notAvailable;
-  return `${start} - ${end}`;
+  return `${start} to ${end}`;
 }
 
 function getContact(job: JobPrintExportItem, labels: JobPrintExportLabels) {

@@ -28,7 +28,8 @@ type Lang = "en" | "mm";
 const text = {
   en: {
     pageTitle: "Manage Users",
-    pageSubtitle: "Filter, export, and delete user accounts.",
+    //pageSubtitle: "Filter, export, and delete user accounts.",
+    pageSubtitle: " ",
     searchPlaceholder: "Search name, email, phone, degree...",
     allDegree: "All Degree",
     allYear: "All Year",
@@ -56,13 +57,13 @@ const text = {
   },
   mm: {
     pageTitle: "အသုံးပြုသူ စီမံရန်",
-    pageSubtitle:
-      "အသုံးပြုသူများကို ရှာဖွေ၊ export ထုတ် နှင့် delete ပြုလုပ်နိုင်သည်။",
-    searchPlaceholder: "နာမည်၊ email၊ phone၊ degree ဖြင့် ရှာရန်...",
-    allDegree: "Degree အားလုံး",
+    //pageSubtitle: "အသုံးပြုသူများကို ရှာဖွေ၊ export ထုတ် နှင့် delete ပြုလုပ်နိုင်သည်။",
+    pageSubtitle: " ",
+    searchPlaceholder: "အမည်၊ အီးမေးလ်၊ ဖုန်းနံပါတ်၊ ဘွဲ့အမည် ဖြင့် ရှာရန်...",
+    allDegree: "ဘွဲ့ အားလုံး",
     allYear: "ခုနှစ် အားလုံး",
     user: "အသုံးပြုသူ",
-    degree: "Degree",
+    degree: "ဘွဲ့",
     year: "ခုနှစ်",
     phone: "ဖုန်းနံပါတ်",
     actions: "လုပ်ဆောင်ချက်များ",
@@ -495,10 +496,12 @@ export default async function AdminManageUsersPage({
             <div className="relative z-40 overflow-visible rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
               <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
                 <div className="min-w-0">
+                  {/*
                   <div className="inline-flex items-center gap-2 rounded-full bg-[#00BFC4]/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#008B8B]">
                     <Users size={13} />
                     {filteredUsers.length} / {users.length} {t.totalUsers}
                   </div>
+                  */}
 
                   <h1 className="mt-2 text-xl font-black leading-tight sm:text-2xl">
                     {t.pageTitle}

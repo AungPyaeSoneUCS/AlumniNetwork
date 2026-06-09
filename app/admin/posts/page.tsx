@@ -24,7 +24,8 @@ const PAGE_SIZE = 10;
 const text = {
   en: {
     title: "Posts Management",
-    subtitle: "Review alumni posts and remove unwanted content.",
+    //subtitle: "Review alumni posts and remove unwanted content.",
+    subtitle: " ",
     searchPlaceholder: "Search content, author, email, category...",
     allCategories: "All Categories",
     allAuthors: "All Authors",
@@ -59,8 +60,8 @@ const text = {
 
   mm: {
     title: "ပို့စ်များ စီမံရန်",
-    subtitle:
-      "Alumni posts များကို စစ်ဆေးပြီး မလိုအပ်သော content များကို ဖျက်နိုင်သည်။",
+   // subtitle:      "Alumni posts များကို စစ်ဆေးပြီး မလိုအပ်သော content များကို ဖျက်နိုင်သည်။",
+    subtitle: " ",
     searchPlaceholder: "Content၊ author၊ email၊ category ဖြင့် ရှာရန်...",
     allCategories: "Category အားလုံး",
     allAuthors: "Author အားလုံး",

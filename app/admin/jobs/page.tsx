@@ -42,7 +42,8 @@ type JobItem = Experience & {
 const text = {
   en: {
     title: "Jobs Management",
-    subtitle: "Jobs are collected from alumni profile experience data.",
+    //subtitle: "Jobs are collected from alumni profile experience data.",
+    subtitle: " ",
     searchPlaceholder: "Search position, company, location, alumni...",
     allCompanies: "All Companies",
     allLocations: "All Locations",
@@ -76,9 +77,9 @@ const text = {
   },
   mm: {
     title: "အလုပ်အကိုင်များ စီမံရန်",
-    subtitle:
-      "Alumni profile experience data မှ အလုပ်အကိုင်အချက်အလက်များကို ပြထားသည်။",
-    searchPlaceholder: "ရာထူး၊ ကုမ္ပဏီ၊ နေရာ၊ alumni နာမည် ဖြင့် ရှာရန်...",
+    //subtitle:      "Alumni profile experience data မှ အလုပ်အကိုင်အချက်အလက်များကို ပြထားသည်။",
+    subtitle: " ",
+    searchPlaceholder: "ရာထူး၊ ကုမ္ပဏီ၊ နေရာ၊ ကျောင်းသားအမည်ဖြင့် ရှာရန်...",
     allCompanies: "ကုမ္ပဏီ အားလုံး",
     allLocations: "နေရာ အားလုံး",
     allTypes: "အမျိုးအစား အားလုံး",
@@ -118,7 +119,7 @@ function cleanText(value: unknown) {
 function getDuration(job: Experience, t: typeof text.en) {
   const start = cleanText(job.startDate) || t.notAvailable;
   const end = job.isCurrent ? t.current : cleanText(job.endDate) || t.notAvailable;
-  return `${start} - ${end}`;
+  return `${start} to  ${end}`;
 }
 
 function getContact(job: Experience, t: typeof text.en) {
