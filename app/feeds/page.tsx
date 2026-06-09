@@ -112,7 +112,7 @@ const text = {
     viewProfile: "View profile",
     clearSelectedDate: "Clear selected date",
     calendar: "Calendar",
-    recentPosts: "Recent Posts",
+    recentPosts: "Recent News",
     recentPostsText: "Top News posts this month",
     noRecentPosts: "No News posts this month.",
     all: "All",
@@ -159,7 +159,7 @@ const text = {
     viewProfile: "Profile ကြည့်မည်",
     clearSelectedDate: "ရွေးထားသောနေ့စွဲ ရှင်းမည်",
     calendar: "ပြက္ခဒိန်",
-    recentPosts: "လတ်တလော Posts",
+    recentPosts: "လတ်တလော သတင်းများ",
     recentPostsText: "ဒီလအတွင်း News posts များ",
     noRecentPosts: "ဒီလအတွင်း News post မရှိသေးပါ။",
     all: "အားလုံး",
@@ -1082,12 +1082,17 @@ function RecentPosts({
         <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--ucsh-muted)]">
           {t.recentPosts}
         </p>
+        {/* 
         <h3 className="mt-1 text-sm font-black text-[var(--ucsh-text)]">
           {t.recentPostsText}
         </h3>
+        */}
+
+
       </div>
 
       {posts.length === 0 ? (
+
         <p className="rounded-2xl bg-white/70 p-4 text-sm font-bold text-[var(--ucsh-muted)] dark:bg-slate-950/70">
           {t.noRecentPosts}
         </p>
@@ -1101,6 +1106,8 @@ function RecentPosts({
               className="w-full rounded-2xl bg-white/75 p-3 text-left shadow-sm ring-1 ring-cyan-100 transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:ring-slate-800"
             >
               <div className="flex gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element 
+
                 <Image
                   src={post.author?.image || "/avatar.png"}
                   alt={post.author?.name || t.alumni}
@@ -1108,6 +1115,8 @@ function RecentPosts({
                   height={42}
                   className="h-10 w-10 rounded-xl object-cover shadow-sm"
                 />
+
+                */}
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
