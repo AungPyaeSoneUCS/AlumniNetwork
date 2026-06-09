@@ -137,6 +137,8 @@ export default async function AdminHomePage({
             {t.subtitle}
           </p>
 
+          {/* }
+
           <p className="admin-fade-up-delay-2 mt-4 max-w-2xl text-xl font-black leading-tight text-[#77edec] sm:text-2xl">
             {t.slogan}
           </p>
@@ -146,6 +148,8 @@ export default async function AdminHomePage({
             <InfoCard title={t.fast} text={t.fastText} />
             <InfoCard title={t.responsive} text={t.responsiveText} />
           </div>
+
+          */}
 
           <div className="admin-fade-up-delay-4 mt-8 flex flex-col gap-3 sm:flex-row">
             <Link

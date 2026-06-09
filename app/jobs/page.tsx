@@ -421,7 +421,7 @@ export default function JobsPage() {
                 min="0"
                 value={minSalary}
                 onChange={(event) => setMinSalary(event.target.value)}
-                placeholder="1000"
+                placeholder=""
                 className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
               />
             </FilterField>
@@ -432,7 +432,7 @@ export default function JobsPage() {
                 min="0"
                 value={maxSalary}
                 onChange={(event) => setMaxSalary(event.target.value)}
-                placeholder="50000000000"
+                placeholder=""
                 className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
               />
             </FilterField>

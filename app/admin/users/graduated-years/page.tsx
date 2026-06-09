@@ -32,7 +32,8 @@ const LABEL_FONT_CLASS = "text-[12px] sm:text-sm";
 
 const text = {
   en: {
-    title: "Graduated Year Count",
+    numberof: "Number of",
+    title: " Graduates by Year",
     subtitle: "Only normal users are counted. Admin accounts are excluded.",
     anyDegree: "Any Degree",
     reset: "Reset",
@@ -49,7 +50,8 @@ const text = {
     pdfError: "PDF export failed. Please try again.",
   },
   mm: {
-    title: "ဘွဲ့ရခုနှစ်အလိုက် အရေအတွက်",
+    numberof: " ခုနှစ်အလိုက် ",
+    title: " ဘွဲ့ရ အရေအတွက်",
     subtitle: "Admin မဟုတ်သော user များကိုသာ ထည့်တွက်ထားသည်။",
     anyDegree: "Degree အားလုံး",
     reset: "Reset",
@@ -244,14 +246,17 @@ export default async function AdminGraduatedYearsPage({
               <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-w-0">
                   <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-                    {title}
+                    {t.numberof} {title}
                   </h1>
+                  {/*}
                   <p className="mt-0.5 text-xs font-semibold text-slate-500 sm:text-sm">
                     {t.subtitle}
                   </p>
+
+                  */}
                 </div>
 
-                <div className="relative">
+                <div className="relative mt-0.5 text-xs font-semibold text-slate-500 sm:text-sm">
                   <button
                     type="button"
                     id="graduated-export-toggle"

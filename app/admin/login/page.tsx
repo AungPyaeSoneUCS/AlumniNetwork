@@ -154,16 +154,24 @@ export default function AdminLoginPage() {
             information from one secure dashboard.
           </p>
 
+          {/*
+
           <p className="admin-fade-up-delay-2 mt-4 max-w-2xl text-xl font-black leading-tight text-[#77edec] sm:text-2xl">
-            Secure Control • Fast Management • Mobile Ready
+            Secure Control • Fast Management
           </p>
+
+          
 
           <div className="admin-fade-up-delay-3 mt-8 grid gap-3 sm:grid-cols-3">
             <InfoCard title="Secure" text="Admin only" />
             <InfoCard title="Fast" text="Clean control" />
             <InfoCard title="Responsive" text="Mobile ready" />
           </div>
-        </div>
+     
+
+        */}
+
+           </div>
 
         <div className="animate-card-in w-full">
           <div className="rounded-[34px] border border-white/25 bg-white/90 p-5 text-slate-950 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-6">
