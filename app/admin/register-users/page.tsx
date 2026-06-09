@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import AdminSidebar from "@/components/admin/admin-sidebar";
+import { sub } from "framer-motion/client";
 
 type Student = {
   _id: string;
@@ -48,14 +49,16 @@ const mmDigits = ["၀", "၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈",
 
 const text = {
   en: {
-    title: "Register Data",
-    subtitle: "Add approved student register data. Excel import/export supported.",
+    title: "Registration Students",
+    //subtitle: "Add approved student register data. Excel import/export supported.",
+    subtitle: " ",
     exportExample: "Export Example",
     exportData: "Export Data",
     printData: "Print",
-    importExcel: "Import Excel",
+    importExcel: "Import Excel File",
     addStudent: "Add Student",
-    manualAdd: "Manual register data add.",
+    //manualAdd: "Manual register data add.",
+    manualAdd: " ",  
     name: "Name",
     fatherName: "Father Name",
     rollNumber: "Roll Number",
@@ -64,7 +67,7 @@ const text = {
     cityHint: "Township",
     adding: "Adding...",
     addRegisterData: "Add Register Data",
-    approvedData: "Register Data",
+    approvedData: "Registered Student Data",
     searchPlaceholder:
       "Search name, father name, roll number, NRC or graduated year...",
     noData: "No data found",
@@ -92,25 +95,31 @@ const text = {
       "Please fill Name, Father Name, Roll Number, Graduated Year and NRC.",
     nrcJsonNotFound: "nrc.json not found. Put nrc.json inside public folder.",
     cannotLoadNrc: "Cannot load nrc.json.",
+
+    namePlaceholder: "Enter student name",
+    fatherNamePlaceholder: "Enter father name",
+    rollNumberPlaceholder: "Enter roll number",
   },
   mm: {
-    title: "မှတ်ပုံတင်ဒေတာ",
-    subtitle: "Approved student register data ထည့်နိုင်သည်။ Excel import/export လုပ်နိုင်သည်။",
-    exportExample: "နမူနာ Export",
-    exportData: "ဒေတာ Export",
+    title: "ကျောင်းသားအချက်အလက် မှတ်ပုံတင်ခြင်း",
+    // subtitle: "Approved student register data ထည့်နိုင်သည်။ Excel import/export လုပ်နိုင်သည်။",
+    subtitle: " ",
+    exportExample: "Export Example",
+    exportData: "Export Data",
     printData: "Print",
-    importExcel: "Excel Import",
-    addStudent: "ကျောင်းသား ထည့်ရန်",
-    manualAdd: "Register data ကို manually ထည့်နိုင်သည်။",
+    importExcel: "Import Excel File",
+    addStudent: "ကျောင်းသားအချက်အလက် ထည့်ရန်",
+    //manualAdd: "Register data ကို manually ထည့်နိုင်သည်။",
+    manualAdd: " ",  
     name: "အမည်",
     fatherName: "အဖအမည်",
-    rollNumber: "Roll Number",
+    rollNumber: "ခုံအမှတ်",
     graduatedYear: "ဘွဲ့ရနှစ်",
-    nrc: "NRC",
+    nrc: "မှတ်ပုံတင်အမှတ်",
     cityHint: "Township",
     adding: "ထည့်နေသည်...",
     addRegisterData: "Register Data ထည့်မည်",
-    approvedData: "Register Data",
+    approvedData: "မှတ်ပုံတင်ထားသော ကျောင်းသားအချက်အလက်များ",
     searchPlaceholder:
       "အမည်၊ အဖအမည်၊ Roll Number၊ NRC သို့မဟုတ် ဘွဲ့ရနှစ် ဖြင့် ရှာရန်...",
     noData: "ဒေတာ မတွေ့ပါ",
@@ -138,6 +147,9 @@ const text = {
       "Name, Father Name, Roll Number, Graduated Year နှင့် NRC အားလုံး ဖြည့်ပါ။",
     nrcJsonNotFound: "nrc.json မတွေ့ပါ။ public folder ထဲထည့်ပါ။",
     cannotLoadNrc: "nrc.json load မရပါ။",
+    namePlaceholder: "ကျောင်းသားအမည် ရိုက်ထည့်ပါ",
+    fatherNamePlaceholder: "အဖအမည် ရိုက်ထည့်ပါ",
+    rollNumberPlaceholder: "ခုံအမှတ် ရိုက်ထည့်ပါ",
   },
 };
 
@@ -264,16 +276,19 @@ export default function RegisterUserDataAddPage() {
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const [name, setName] = useState("MgMg");
-  const [fatherName, setFatherName] = useState("U Mya Hlaing");
-  const [rollNumber, setRollNumber] = useState("5CS-1");
-  const [graduatedYear, setGraduatedYear] = useState("2026");
+  /* CHANGE: Changed default initial states from default strings to empty string "" 
+     so that input placeholders can dynamically display on page load. */
+  const [name, setName] = useState("");
+  const [fatherName, setFatherName] = useState("");
+  const [rollNumber, setRollNumber] = useState("");
+  const [graduatedYear, setGraduatedYear] = useState("");
 
+  /* CHANGE: Reset defaults for NRC states according to requested format requirements */
   const [nrcData, setNrcData] = useState<NrcItem[]>([]);
-  const [nrcRegion, setNrcRegion] = useState("14");
-  const [nrcCode, setNrcCode] = useState("ဟသတ");
+  const [nrcRegion, setNrcRegion] = useState("-/");
+  const [nrcCode, setNrcCode] = useState("---");
   const [nrcType, setNrcType] = useState("(နိုင်)");
-  const [nrcNumber, setNrcNumber] = useState("၁၂၃၄၅၆");
+  const [nrcNumber, setNrcNumber] = useState("");
 
   const [students, setStudents] = useState<Student[]>([]);
   const [query, setQuery] = useState("");
@@ -322,7 +337,7 @@ export default function RegisterUserDataAddPage() {
       setNrcData(validRows);
 
       const defaultTownship = validRows.find(
-        (item) => item.nrc_code === "14" && item.name_mm === "ဟသတ",
+        (item) => item.nrc_code === "../" && item.name_mm === "...",
       );
 
       if (defaultTownship) {
@@ -406,15 +421,17 @@ export default function RegisterUserDataAddPage() {
   const showingStart = filteredStudents.length === 0 ? 0 : startIndex + 1;
   const showingEnd = Math.min(startIndex + PAGE_SIZE, filteredStudents.length);
 
+  /* CHANGE: Form fields are reset to empty strings to keep placeholders visible. 
+     NRC elements are configured with standard fallback values. */
   function resetForm() {
-    setName("MgMg");
-    setFatherName("U Mya Hlaing");
-    setRollNumber("5CS-1");
-    setGraduatedYear("2026");
-    setNrcRegion("14");
-    setNrcCode("ဟသတ");
+    setName("");
+    setFatherName("");
+    setRollNumber("");
+    setGraduatedYear("");
+    setNrcRegion("-/");
+    setNrcCode("---");
     setNrcType("(နိုင်)");
-    setNrcNumber("၁၂၃၄၅၆");
+    setNrcNumber("");
   }
 
   function validateForm() {
@@ -553,13 +570,13 @@ export default function RegisterUserDataAddPage() {
 
   function exportCurrentData() {
     const rows = filteredStudents.map((student) => ({
-  name: student.name,
-  fatherName: student.fatherName,
-  rollNumber: student.rollNumber,
-  graduatedYear: student.graduatedYear,
-  nrc: student.nrc,
-  createdAt: student.createdAt,
-}));
+      name: student.name,
+      fatherName: student.fatherName,
+      rollNumber: student.rollNumber,
+      graduatedYear: student.graduatedYear,
+      nrc: student.nrc,
+      createdAt: student.createdAt,
+    }));
 
     const sheet = XLSX.utils.json_to_sheet(rows);
     const book = XLSX.utils.book_new();
@@ -722,23 +739,27 @@ export default function RegisterUserDataAddPage() {
                   </div>
                 </div>
 
+                {/* CHANGE: Added translation layout placeholders to components */}
                 <div className="space-y-3">
-                  <Input label={t.name} value={name} onChange={setName} />
+                  <Input label={t.name} value={name} onChange={setName} placeholder={t.namePlaceholder} />
                   <Input
                     label={t.fatherName}
                     value={fatherName}
                     onChange={setFatherName}
+                    placeholder={t.fatherNamePlaceholder}
                   />
                   <Input
                     label={t.rollNumber}
                     value={rollNumber}
                     onChange={setRollNumber}
+                    placeholder={t.rollNumberPlaceholder}
                   />
                   <Input
                     label={t.graduatedYear}
                     type="number"
                     value={graduatedYear}
                     onChange={setGraduatedYear}
+                    placeholder="2026"
                   />
 
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
@@ -746,6 +767,7 @@ export default function RegisterUserDataAddPage() {
 
                     <div className="grid grid-cols-2 gap-2">
                       <Select value={nrcRegion} onChange={setNrcRegion}>
+                        <option value="-/">-/</option>
                         {Array.from({ length: 14 }, (_, index) =>
                           String(index + 1),
                         ).map((region) => (
@@ -756,15 +778,12 @@ export default function RegisterUserDataAddPage() {
                       </Select>
 
                       <Select value={nrcCode} onChange={setNrcCode}>
-                        {filteredTownships.length === 0 ? (
-                          <option value="">--</option>
-                        ) : (
-                          filteredTownships.map((item) => (
-                            <option key={item.id} value={item.name_mm}>
-                              ({item.name_mm})
-                            </option>
-                          ))
-                        )}
+                        <option value="---">---</option>
+                        {filteredTownships.map((item) => (
+                          <option key={item.id} value={item.name_mm}>
+                            {item.name_mm}
+                          </option>
+                        ))}
                       </Select>
 
                       <Select value={nrcType} onChange={setNrcType}>
@@ -773,11 +792,12 @@ export default function RegisterUserDataAddPage() {
                         <option value="(ပြု)">(ပြု)</option>
                       </Select>
 
+                      {/* CHANGE: Placed "------" as a structural visual placeholder attribute */}
                       <input
                         type="text"
                         maxLength={6}
                         value={nrcNumber}
-                        placeholder="၁၂၃၄၅၆"
+                        placeholder="------"
                         onChange={(event) => {
                           const value = enToMmDigit(event.target.value).replace(
                             /[^၀-၉]/g,
@@ -1019,14 +1039,17 @@ function inputClass(extra = "") {
   return `w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#25C9C8] focus:ring-4 focus:ring-[#25C9C8]/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white ${extra}`;
 }
 
+/* CHANGE: Updated Input component parameters to safely capture and assign the explicit placeholder prop */
 function Input({
   label,
   value,
+  placeholder,
   onChange,
   type = "text",
 }: {
   label: string;
   value: string;
+  placeholder?: string;
   onChange: (value: string) => void;
   type?: string;
 }) {
@@ -1036,6 +1059,7 @@ function Input({
       <input
         type={type}
         value={value}
+        placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         className={inputClass()}
       />
@@ -1141,6 +1165,7 @@ function Pagination({
   );
 }
 
+// ... rest of the file remaining unchanged ...
 function PageButton({
   active,
   disabled,

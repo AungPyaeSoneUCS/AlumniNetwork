@@ -707,7 +707,7 @@ export default function RegisterPage() {
                     >
                       {nrcRegions.map((region) => (
                         <option key={region} value={region}>
-                          {enToMmDigit(region)} /
+                          {enToMmDigit(region)} 
                         </option>
                       ))}
                     </Select>
