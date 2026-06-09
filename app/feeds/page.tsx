@@ -77,7 +77,6 @@ const text = {
     filters: "Filters",
     showing: "Showing",
     posts: "Posts",
-
     postSingular: "post",
     postPlural: "posts",
     on: "on",
@@ -360,8 +359,7 @@ export default function FeedsPage() {
         (a, b) =>
           new Date(b.createdAt || 0).getTime() -
           new Date(a.createdAt || 0).getTime(),
-      )
-      .slice(0, 2);
+      );
   }, [posts]);
 
   async function createPost() {
@@ -619,23 +617,27 @@ export default function FeedsPage() {
             )}
           </div>
 
-          <aside className="space-y-5 lg:h-full lg:overflow-hidden">
-            <PostCalendar
-              month={calendarMonth}
-              selectedDate={selectedDate}
-              postedDateKeys={postedDateKeys}
-              onMonthChange={setCalendarMonth}
-              onSelectDate={setSelectedDate}
-              t={t}
-              currentLang={currentLang}
-            />
+          <aside className="flex flex-col gap-5 lg:h-full lg:overflow-hidden">
+            <div className="shrink-0">
+              <PostCalendar
+                month={calendarMonth}
+                selectedDate={selectedDate}
+                postedDateKeys={postedDateKeys}
+                onMonthChange={setCalendarMonth}
+                onSelectDate={setSelectedDate}
+                t={t}
+                currentLang={currentLang}
+              />
+            </div>
 
-            <RecentPosts
-              posts={recentPosts}
-              onOpenPost={jumpToPost}
-              t={t}
-              currentLang={currentLang}
-            />
+            <div className="min-h-0 flex-1">
+              <RecentPosts
+                posts={recentPosts}
+                onOpenPost={jumpToPost}
+                t={t}
+                currentLang={currentLang}
+              />
+            </div>
           </aside>
         </div>
       </section>
@@ -739,7 +741,6 @@ function FeedFilters({
     <div className="ucsh-card ucsh-animate p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-
           <h4 className="text-lg font-black text-[var(--ucsh-text)]">
              {filteredCount} {t.posts} {t.showing}
           </h4>
@@ -757,7 +758,6 @@ function FeedFilters({
       </div>
 
       <div className="relative">
-        
         <input
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
@@ -1077,27 +1077,19 @@ function RecentPosts({
   currentLang: Lang;
 }) {
   return (
-    <div className="ucsh-card ucsh-animate p-4">
-      <div className="mb-4">
+    <div className="ucsh-card ucsh-animate flex h-full flex-col p-4">
+      <div className="mb-4 shrink-0">
         <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--ucsh-muted)]">
           {t.recentPosts}
         </p>
-        {/* 
-        <h3 className="mt-1 text-sm font-black text-[var(--ucsh-text)]">
-          {t.recentPostsText}
-        </h3>
-        */}
-
-
       </div>
 
       {posts.length === 0 ? (
-
         <p className="rounded-2xl bg-white/70 p-4 text-sm font-bold text-[var(--ucsh-muted)] dark:bg-slate-950/70">
           {t.noRecentPosts}
         </p>
       ) : (
-        <div className="space-y-3">
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1 space-y-3 max-h-[380px]">
           {posts.map((post) => (
             <button
               key={post._id}
@@ -1106,18 +1098,6 @@ function RecentPosts({
               className="w-full rounded-2xl bg-white/75 p-3 text-left shadow-sm ring-1 ring-cyan-100 transition hover:-translate-y-0.5 hover:bg-white hover:shadow-md dark:bg-slate-950/70 dark:ring-slate-800"
             >
               <div className="flex gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element 
-
-                <Image
-                  src={post.author?.image || "/avatar.png"}
-                  alt={post.author?.name || t.alumni}
-                  width={42}
-                  height={42}
-                  className="h-10 w-10 rounded-xl object-cover shadow-sm"
-                />
-
-                */}
-
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-sm font-black text-[var(--ucsh-text)]">
