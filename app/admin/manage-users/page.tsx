@@ -2,6 +2,7 @@
 
 import type React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -11,7 +12,6 @@ import {
   FileText,
   Globe2,
   Mail,
-  Printer,
   Trash2,
   Users,
 } from "lucide-react";
@@ -25,10 +25,11 @@ import PrintUsersButton from "@/components/admin/print-users-button";
 
 type Lang = "en" | "mm";
 
+const PAGE_SIZE = 10;
+
 const text = {
   en: {
     pageTitle: "Manage Users",
-    //pageSubtitle: "Filter, export, and delete user accounts.",
     pageSubtitle: " ",
     searchPlaceholder: "Search name, email, phone, degree...",
     allDegree: "All Degree",
@@ -54,10 +55,14 @@ const text = {
     email: "Email",
     graduatedYear: "Graduated Year",
     totalUsers: "Users",
+    showing: "Showing",
+    of: "of",
+    page: "Page",
+    previous: "Previous",
+    next: "Next",
   },
   mm: {
     pageTitle: "အသုံးပြုသူ စီမံရန်",
-    //pageSubtitle: "အသုံးပြုသူများကို ရှာဖွေ၊ export ထုတ် နှင့် delete ပြုလုပ်နိုင်သည်။",
     pageSubtitle: " ",
     searchPlaceholder: "အမည်၊ အီးမေးလ်၊ ဖုန်းနံပါတ်၊ ဘွဲ့အမည် ဖြင့် ရှာရန်...",
     allDegree: "ဘွဲ့ အားလုံး",
@@ -83,6 +88,11 @@ const text = {
     email: "Email",
     graduatedYear: "Graduated Year",
     totalUsers: "Users",
+    showing: "ပြနေသည်",
+    of: "ထဲမှ",
+    page: "စာမျက်နှာ",
+    previous: "ရှေ့သို့",
+    next: "နောက်သို့",
   },
 };
 
@@ -134,6 +144,29 @@ function exportRows(users: any[], t: typeof text.en) {
 
 function csvCell(value: any) {
   return `"${String(value ?? "").replace(/"/g, '""')}"`;
+}
+
+// Generates correct arrays for pagination layout sequence blocks
+function getPagination(currentPage: number, totalPages: number) {
+  const pages: Array<number | "dots"> = [];
+
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i += 1) pages.push(i);
+    return pages;
+  }
+
+  pages.push(1);
+  if (currentPage > 4) pages.push("dots");
+
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  for (let i = start; i <= end; i += 1) pages.push(i);
+
+  if (currentPage < totalPages - 3) pages.push("dots");
+  pages.push(totalPages);
+
+  return pages;
 }
 
 function csvDataUrl(users: any[], t: typeof text.en) {
@@ -408,12 +441,14 @@ export default async function AdminManageUsersPage({
         q?: string;
         degree?: string;
         year?: string;
+        page?: string;
         lang?: Lang;
       }>
     | {
         q?: string;
         degree?: string;
         year?: string;
+        page?: string;
         lang?: Lang;
       };
 }) {
@@ -480,6 +515,30 @@ export default async function AdminManageUsersPage({
     );
   });
 
+  // Pagination Configuration & Slice Operations
+  const totalPages = Math.max(Math.ceil(filteredUsers.length / PAGE_SIZE), 1);
+  const requestedPage = Number(resolvedSearchParams.page || "1");
+  const currentPage = Math.min(
+    Math.max(Number.isFinite(requestedPage) ? requestedPage : 1, 1),
+    totalPages,
+  );
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const paginatedUsers = filteredUsers.slice(startIndex, startIndex + PAGE_SIZE);
+
+  const pageNumbers = getPagination(currentPage, totalPages);
+  const showingStart = filteredUsers.length === 0 ? 0 : startIndex + 1;
+  const showingEnd = Math.min(startIndex + PAGE_SIZE, filteredUsers.length);
+
+  const makePageHref = (pageNumber: number) => {
+    const params = new URLSearchParams();
+    if (rawQ) params.set("q", rawQ);
+    if (selectedDegree) params.set("degree", selectedDegree);
+    if (selectedYear) params.set("year", selectedYear);
+    if (lang) params.set("lang", lang);
+    params.set("page", String(pageNumber));
+    return `/admin/manage-users?${params.toString()}`;
+  };
+
   const exportTitle = t.exportTitle;
   const excelHref = csvDataUrl(filteredUsers, t);
   const pdfHref = pdfDataUrl(filteredUsers, exportTitle, t);
@@ -496,13 +555,6 @@ export default async function AdminManageUsersPage({
             <div className="relative z-40 overflow-visible rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-4">
               <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
                 <div className="min-w-0">
-                  {/*
-                  <div className="inline-flex items-center gap-2 rounded-full bg-[#00BFC4]/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-[#008B8B]">
-                    <Users size={13} />
-                    {filteredUsers.length} / {users.length} {t.totalUsers}
-                  </div>
-                  */}
-
                   <h1 className="mt-2 text-xl font-black leading-tight sm:text-2xl">
                     {t.pageTitle}
                   </h1>
@@ -605,7 +657,7 @@ export default async function AdminManageUsersPage({
                   </thead>
 
                   <tbody>
-                    {filteredUsers.map((user) => (
+                    {paginatedUsers.map((user) => (
                       <tr
                         key={String(user._id)}
                         className="transition hover:bg-[#00BFC4]/5 dark:hover:bg-slate-950"
@@ -651,7 +703,7 @@ export default async function AdminManageUsersPage({
             </div>
 
             <div className="grid gap-2 lg:hidden">
-              {filteredUsers.map((user) => (
+              {paginatedUsers.map((user) => (
                 <article
                   key={String(user._id)}
                   className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900"
@@ -681,6 +733,20 @@ export default async function AdminManageUsersPage({
 
               {filteredUsers.length === 0 && <EmptyUsers t={t} />}
             </div>
+
+            {/* Pagination Segment Rendered Dynamically */}
+            {filteredUsers.length > 0 && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageNumbers={pageNumbers}
+                makePageHref={makePageHref}
+                showingStart={showingStart}
+                showingEnd={showingEnd}
+                totalItems={filteredUsers.length}
+                t={t}
+              />
+            )}
           </div>
         </section>
       </div>
@@ -764,7 +830,7 @@ function UserCell({ user, t }: { user: any; t: typeof text.en }) {
       />
 
       <div className="min-w-0">
-        <h3 className="line-clamp-1 text-sm font-black">
+        <h3 className="line-clamp-1 text-sm font-black text-slate-950 dark:text-white">
           {user.name || t.unknownUser}
         </h3>
 
@@ -791,7 +857,7 @@ function MiniInfo({ label, value }: { label: string; value: string | number }) {
       <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">
         {label}
       </p>
-      <p className="mt-0.5 break-words text-xs font-black">{value}</p>
+      <p className="mt-0.5 break-words text-xs font-black text-slate-800 dark:text-white">{value}</p>
     </div>
   );
 }
@@ -803,5 +869,104 @@ function EmptyUsers({ t }: { t: typeof text.en }) {
       <h2 className="mt-4 text-xl font-black">{t.noUsersFound}</h2>
       <p className="mt-1 text-sm font-bold text-slate-400">{t.noUsersText}</p>
     </div>
+  );
+}
+
+function Pagination({
+  currentPage,
+  totalPages,
+  pageNumbers,
+  makePageHref,
+  showingStart,
+  showingEnd,
+  totalItems,
+  t,
+}: {
+  currentPage: number;
+  totalPages: number;
+  pageNumbers: Array<number | "dots">;
+  makePageHref: (page: number) => string;
+  showingStart: number;
+  showingEnd: number;
+  totalItems: number;
+  t: typeof text.en;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+          {t.showing} {showingStart}-{showingEnd} {t.of} {totalItems} • {t.page}{" "}
+          {currentPage}/{totalPages}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <PageLink
+            href={makePageHref(Math.max(currentPage - 1, 1))}
+            disabled={currentPage === 1}
+          >
+            {t.previous}
+          </PageLink>
+
+          {pageNumbers.map((pageNumber, index) =>
+            pageNumber === "dots" ? (
+              <span
+                key={`dots-${index}`}
+                className="flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-black text-slate-400"
+              >
+                ...
+              </span>
+            ) : (
+              <PageLink
+                key={pageNumber}
+                href={makePageHref(pageNumber)}
+                active={pageNumber === currentPage}
+              >
+                {pageNumber}
+              </PageLink>
+            ),
+          )}
+
+          <PageLink
+            href={makePageHref(Math.min(currentPage + 1, totalPages))}
+            disabled={currentPage === totalPages}
+          >
+            {t.next}
+          </PageLink>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PageLink({
+  href,
+  active,
+  disabled,
+  children,
+}: {
+  href: string;
+  active?: boolean;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  if (disabled) {
+    return (
+      <span className="flex h-9 min-w-9 cursor-not-allowed items-center justify-center rounded-xl bg-slate-100 px-2 text-xs font-black text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+        {children}
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      className={`flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-black transition ${
+        active
+          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-sm"
+          : "bg-slate-100 text-slate-600 hover:bg-[#E0FAFA] hover:text-[#008B8B] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-950 dark:hover:text-cyan-400"
+      }`}
+    >
+      {children}
+    </Link>
   );
 }

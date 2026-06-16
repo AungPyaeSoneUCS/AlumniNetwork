@@ -15,6 +15,8 @@ import JobsPrintExport from "@/components/admin/jobs_print_export";
 
 type Lang = "en" | "mm";
 
+const PAGE_SIZE = 10;
+
 type Experience = {
   company?: string;
   position?: string;
@@ -42,7 +44,6 @@ type JobItem = Experience & {
 const text = {
   en: {
     title: "Jobs Management",
-    //subtitle: "Jobs are collected from alumni profile experience data.",
     subtitle: " ",
     searchPlaceholder: "Search position, company, location, alumni...",
     allCompanies: "All Companies",
@@ -74,10 +75,14 @@ const text = {
     print: "Print",
     export: "Export",
     exportTitle: "Jobs Export",
+    showing: "Showing",
+    of: "of",
+    page: "Page",
+    previous: "Previous",
+    next: "Next",
   },
   mm: {
     title: "အလုပ်အကိုင်များ စီမံရန်",
-    //subtitle:      "Alumni profile experience data မှ အလုပ်အကိုင်အချက်အလက်များကို ပြထားသည်။",
     subtitle: " ",
     searchPlaceholder: "ရာထူး၊ ကုမ္ပဏီ၊ နေရာ၊ ကျောင်းသားအမည်ဖြင့် ရှာရန်...",
     allCompanies: "ကုမ္ပဏီ အားလုံး",
@@ -109,6 +114,11 @@ const text = {
     print: "Print",
     export: "Export",
     exportTitle: "အလုပ်အကိုင် စာရင်း Export",
+    showing: "ပြနေသည်",
+    of: "ထဲမှ",
+    page: "စာမျက်နှာ",
+    previous: "ရှေ့သို့",
+    next: "နောက်သို့",
   },
 };
 
@@ -126,6 +136,29 @@ function getContact(job: Experience, t: typeof text.en) {
   return cleanText(job.email) || cleanText(job.phone) || t.notAvailable;
 }
 
+// Generates dynamic array slots for structural page layout indicators
+function getPagination(currentPage: number, totalPages: number) {
+  const pages: Array<number | "dots"> = [];
+
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i += 1) pages.push(i);
+    return pages;
+  }
+
+  pages.push(1);
+  if (currentPage > 4) pages.push("dots");
+
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  for (let i = start; i <= end; i += 1) pages.push(i);
+
+  if (currentPage < totalPages - 3) pages.push("dots");
+  pages.push(totalPages);
+
+  return pages;
+}
+
 export default async function AdminJobsPage({
   searchParams,
 }: {
@@ -136,6 +169,7 @@ export default async function AdminJobsPage({
         location?: string;
         type?: string;
         status?: string;
+        page?: string;
         lang?: Lang;
       }>
     | {
@@ -144,6 +178,7 @@ export default async function AdminJobsPage({
         location?: string;
         type?: string;
         status?: string;
+        page?: string;
         lang?: Lang;
       };
 }) {
@@ -242,6 +277,32 @@ export default async function AdminJobsPage({
       (!selectedStatus || status === selectedStatus)
     );
   });
+
+  // Calculate Pagination Slices & Ranges
+  const totalPages = Math.max(Math.ceil(filteredJobs.length / PAGE_SIZE), 1);
+  const requestedPage = Number(resolvedSearchParams.page || "1");
+  const currentPage = Math.min(
+    Math.max(Number.isFinite(requestedPage) ? requestedPage : 1, 1),
+    totalPages,
+  );
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
+  const paginatedJobs = filteredJobs.slice(startIndex, startIndex + PAGE_SIZE);
+
+  const pageNumbers = getPagination(currentPage, totalPages);
+  const showingStart = filteredJobs.length === 0 ? 0 : startIndex + 1;
+  const showingEnd = Math.min(startIndex + PAGE_SIZE, filteredJobs.length);
+
+  const makePageHref = (pageNumber: number) => {
+    const params = new URLSearchParams();
+    if (rawQ) params.set("q", rawQ);
+    if (selectedCompany) params.set("company", selectedCompany);
+    if (selectedLocation) params.set("location", selectedLocation);
+    if (selectedType) params.set("type", selectedType);
+    if (selectedStatus) params.set("status", selectedStatus);
+    if (lang) params.set("lang", lang);
+    params.set("page", String(pageNumber));
+    return `/admin/jobs?${params.toString()}`;
+  };
 
   return (
     <main className="min-h-screen bg-[#eef2f7] text-slate-950">
@@ -375,7 +436,7 @@ export default async function AdminJobsPage({
                   </thead>
 
                   <tbody className="divide-y divide-slate-100">
-                    {filteredJobs.map((job, index) => (
+                    {paginatedJobs.map((job, index) => (
                       <tr key={`${job.userId}-${index}`} className="transition hover:bg-cyan-50/40">
                         <td className="px-4 py-3">
                           <h3 className="line-clamp-1 text-sm font-black text-slate-900">
@@ -430,7 +491,7 @@ export default async function AdminJobsPage({
             </div>
 
             <div className="grid gap-2 lg:hidden">
-              {filteredJobs.map((job, index) => (
+              {paginatedJobs.map((job, index) => (
                 <article
                   key={`${job.userId}-mobile-${index}`}
                   className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
@@ -465,6 +526,20 @@ export default async function AdminJobsPage({
 
               {filteredJobs.length === 0 && <EmptyJobs t={t} />}
             </div>
+
+            {/* Pagination Segment Embedded Legibly */}
+            {filteredJobs.length > 0 && (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                pageNumbers={pageNumbers}
+                makePageHref={makePageHref}
+                showingStart={showingStart}
+                showingEnd={showingEnd}
+                totalItems={filteredJobs.length}
+                t={t}
+              />
+            )}
           </div>
         </section>
       </div>
@@ -511,6 +586,7 @@ function AutoFilterScript() {
   );
 }
 
+// Subcomponents definitions below 
 function SelectBox({
   name,
   defaultValue,
@@ -618,5 +694,104 @@ function EmptyJobs({ t }: { t: typeof text.en }) {
       <h2 className="mt-3 text-lg font-black text-slate-900">{t.noJobs}</h2>
       <p className="mt-1 text-sm font-bold text-slate-400">{t.noJobsText}</p>
     </div>
+  );
+}
+
+function Pagination({
+  currentPage,
+  totalPages,
+  pageNumbers,
+  makePageHref,
+  showingStart,
+  showingEnd,
+  totalItems,
+  t,
+}: {
+  currentPage: number;
+  totalPages: number;
+  pageNumbers: Array<number | "dots">;
+  makePageHref: (page: number) => string;
+  showingStart: number;
+  showingEnd: number;
+  totalItems: number;
+  t: typeof text.en;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs font-bold text-slate-500">
+          {t.showing} {showingStart}-{showingEnd} {t.of} {totalItems} • {t.page}{" "}
+          {currentPage}/{totalPages}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <PageLink
+            href={makePageHref(Math.max(currentPage - 1, 1))}
+            disabled={currentPage === 1}
+          >
+            {t.previous}
+          </PageLink>
+
+          {pageNumbers.map((pageNumber, index) =>
+            pageNumber === "dots" ? (
+              <span
+                key={`dots-${index}`}
+                className="flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-black text-slate-400"
+              >
+                ...
+              </span>
+            ) : (
+              <PageLink
+                key={pageNumber}
+                href={makePageHref(pageNumber)}
+                active={pageNumber === currentPage}
+              >
+                {pageNumber}
+              </PageLink>
+            ),
+          )}
+
+          <PageLink
+            href={makePageHref(Math.min(currentPage + 1, totalPages))}
+            disabled={currentPage === totalPages}
+          >
+            {t.next}
+          </PageLink>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PageLink({
+  href,
+  active,
+  disabled,
+  children,
+}: {
+  href: string;
+  active?: boolean;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  if (disabled) {
+    return (
+      <span className="flex h-9 min-w-9 cursor-not-allowed items-center justify-center rounded-xl bg-slate-100 px-2 text-xs font-black text-slate-400/70">
+        {children}
+      </span>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      className={`flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-xs font-black transition ${
+        active
+          ? "bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-white shadow-sm"
+          : "bg-slate-100 text-slate-600 hover:bg-[#E0FAFA] hover:text-[#008B8B]"
+      }`}
+    >
+      {children}
+    </Link>
   );
 }
