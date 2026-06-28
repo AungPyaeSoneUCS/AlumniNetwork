@@ -153,25 +153,7 @@ export default function AdminLoginPage() {
             Manage users, analytics, posts, jobs, register data and contact
             information from one secure dashboard.
           </p>
-
-          {/*
-
-          <p className="admin-fade-up-delay-2 mt-4 max-w-2xl text-xl font-black leading-tight text-[#77edec] sm:text-2xl">
-            Secure Control • Fast Management
-          </p>
-
-          
-
-          <div className="admin-fade-up-delay-3 mt-8 grid gap-3 sm:grid-cols-3">
-            <InfoCard title="Secure" text="Admin only" />
-            <InfoCard title="Fast" text="Clean control" />
-            <InfoCard title="Responsive" text="Mobile ready" />
-          </div>
-     
-
-        */}
-
-           </div>
+        </div>
 
         <div className="animate-card-in w-full">
           <div className="rounded-[34px] border border-white/25 bg-white/90 p-5 text-slate-950 shadow-2xl shadow-black/40 backdrop-blur-2xl sm:p-6">
@@ -194,7 +176,7 @@ export default function AdminLoginPage() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            <form onSubmit={handleSubmit} className="mt-8 space-y-4">
               <InputField
                 label="Admin Email"
                 type="email"
@@ -204,12 +186,24 @@ export default function AdminLoginPage() {
                 icon={<Mail className="h-5 w-5" />}
               />
 
-              <PasswordField
-                value={password}
-                onChange={setPassword}
-                show={showPassword}
-                setShow={setShowPassword}
-              />
+              <div className="space-y-1">
+                <PasswordField
+                  value={password}
+                  onChange={setPassword}
+                  show={showPassword}
+                  setShow={setShowPassword}
+                />
+                
+                {/* UPGRADE: Injected Forgot Password Link */}
+                <div className="flex justify-end pr-1 pt-1">
+                  <Link
+                    href="/admin/forgot-password"
+                    className="text-xs font-bold text-slate-500 transition hover:text-[#00BFC4] hover:underline"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
+              </div>
 
               {error && (
                 <div className="animate-error rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600">
@@ -220,7 +214,7 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={loading || !email.trim() || !password}
-                className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-xl shadow-cyan-500/20 transition hover:-translate-y-1 hover:shadow-2xl disabled:cursor-not-allowed disabled:opacity-60"
+                className="group mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#00BFC4] to-[#008B8B] text-sm font-black text-white shadow-xl shadow-cyan-500/20 transition hover:-translate-y-1 hover:shadow-2xl disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <>
@@ -298,14 +292,6 @@ export default function AdminLoginPage() {
 
         .admin-fade-up-delay {
           animation: adminFadeUp .75s ease-out .28s both;
-        }
-
-        .admin-fade-up-delay-2 {
-          animation: adminFadeUp .75s ease-out .42s both;
-        }
-
-        .admin-fade-up-delay-3 {
-          animation: adminFadeUp .75s ease-out .56s both;
         }
 
         .animate-error {
@@ -438,7 +424,7 @@ function InputField({
   icon: React.ReactNode;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 text-left">
       <label className="block text-sm font-black text-slate-700">{label}</label>
 
       <div className="group relative">
@@ -471,7 +457,7 @@ function PasswordField({
   setShow: (value: boolean) => void;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 text-left">
       <label className="block text-sm font-black text-slate-700">Password</label>
 
       <div className="group relative">
