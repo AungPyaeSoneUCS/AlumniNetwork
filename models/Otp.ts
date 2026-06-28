@@ -56,7 +56,8 @@ const OtpSchema = new Schema(
 
     purpose: {
       type: String,
-      enum: ["register", "forgot-password"],
+      // UPGRADED: Added "admin-forgot-password" to allow administrative recovery
+      enum: ["register", "forgot-password", "admin-forgot-password"],
       required: true,
     },
 
