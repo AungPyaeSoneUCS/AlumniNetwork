@@ -1,5 +1,4 @@
 // file: app/directory/page.tsx
-
 "use client";
 
 import type React from "react";
@@ -22,6 +21,7 @@ type User = {
   _id: string;
   name: string;
   email: string;
+  role?: string; // <-- Added role to handle admin checks
   image?: string;
   profileImage?: string;
   googleImage?: string;
@@ -108,7 +108,6 @@ function getInitialFilters(searchParams: URLSearchParams): SavedFilters {
     if (!saved) return queryFilters;
 
     const parsed = JSON.parse(saved) as Partial<SavedFilters>;
-
     return {
       search: parsed.search || "",
       degree: parsed.degree || "",
@@ -117,6 +116,12 @@ function getInitialFilters(searchParams: URLSearchParams): SavedFilters {
   } catch {
     return queryFilters;
   }
+}
+
+// Helper to reliably strip admins from any user array
+function filterNonAdmins(userList: any[]): User[] {
+  if (!Array.isArray(userList)) return [];
+  return userList.filter((u: User) => u?.role?.toLowerCase() !== "admin");
 }
 
 export default function DirectoryPage() {
@@ -165,10 +170,8 @@ export default function DirectoryPage() {
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
-
     try {
       const params = new URLSearchParams();
-
       if (search.trim()) params.set("q", search.trim());
       if (degree) params.set("degree", degree);
       if (year) params.set("year", year);
@@ -183,7 +186,7 @@ export default function DirectoryPage() {
       }
 
       const data = await res.json();
-      setUsers(Array.isArray(data) ? data : []);
+      setUsers(filterNonAdmins(data)); // <-- Filtered out admins
     } catch (error) {
       console.error("Load users failed:", error);
       setUsers([]);
@@ -199,7 +202,7 @@ export default function DirectoryPage() {
         if (!res.ok) return;
 
         const data = await res.json();
-        setAllUsers(Array.isArray(data) ? data : []);
+        setAllUsers(filterNonAdmins(data)); // <-- Filtered out admins
       } catch (error) {
         console.error("Load all users failed:", error);
         setAllUsers([]);
@@ -211,14 +214,12 @@ export default function DirectoryPage() {
 
   useEffect(() => {
     const filters: SavedFilters = { search, degree, year };
-
     sessionStorage.setItem(
       DIRECTORY_FILTER_STORAGE_KEY,
       JSON.stringify(filters),
     );
 
     const params = new URLSearchParams();
-
     if (search.trim()) params.set("q", search.trim());
     if (degree) params.set("degree", degree);
     if (year) params.set("year", year);
@@ -235,7 +236,6 @@ export default function DirectoryPage() {
 
   useEffect(() => {
     window.addEventListener("beforeunload", saveScrollPosition);
-
     return () => {
       saveScrollPosition();
       window.removeEventListener("beforeunload", saveScrollPosition);
@@ -244,12 +244,10 @@ export default function DirectoryPage() {
 
   useEffect(() => {
     if (loading || restoredScroll.current) return;
-
     const savedScrollY = sessionStorage.getItem(DIRECTORY_SCROLL_STORAGE_KEY);
     if (!savedScrollY) return;
 
     restoredScroll.current = true;
-
     window.requestAnimationFrame(() => {
       window.scrollTo({
         top: Number(savedScrollY) || 0,
@@ -262,17 +260,14 @@ export default function DirectoryPage() {
     setSearch("");
     setDegree("");
     setYear("");
-
     sessionStorage.removeItem(DIRECTORY_FILTER_STORAGE_KEY);
     sessionStorage.removeItem(DIRECTORY_SCROLL_STORAGE_KEY);
-
     router.replace(pathname, { scroll: false });
   }
 
   return (
     <main className="mm page-wrapper relative overflow-hidden text-[var(--ucsh-text)]">
       <BackgroundDecor />
-
       <section className="ucsh-container relative z-10">
         <div className="ucsh-card ucsh-animate mb-4 rounded-2xl p-3 sm:mb-5 sm:p-4">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_auto]">
@@ -283,35 +278,30 @@ export default function DirectoryPage() {
               onChange={(event) => setSearch(event.target.value)}
               className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
             />
-
             <select
               value={degree}
               onChange={(event) => setDegree(event.target.value)}
               className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
             >
               <option value="">{t.allDegrees}</option>
-
               {registeredDegrees.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
               ))}
             </select>
-
             <select
               value={year}
               onChange={(event) => setYear(event.target.value)}
               className="ucsh-input w-full rounded-xl px-3 py-2 text-xs font-bold sm:text-sm"
             >
               <option value="">{t.allYears}</option>
-
               {registeredYears.map((item) => (
                 <option key={item} value={item}>
                   {item}
                 </option>
               ))}
             </select>
-
             <button
               type="button"
               onClick={clearFilters}
@@ -321,7 +311,6 @@ export default function DirectoryPage() {
             </button>
           </div>
         </div>
-
         {loading ? (
           <EmptyState title={t.loading} />
         ) : users.length === 0 ? (
@@ -373,18 +362,14 @@ function DirectoryCard({
           height={78}
           className="h-[78px] w-[78px] rounded-full object-cover shadow-md ring-4 ring-white dark:ring-slate-900"
         />
-
         <h2 className="mt-3 line-clamp-1 text-base font-black text-[var(--ucsh-text)]">
           {user.name || "Alumni"}
         </h2>
-
         <p className="mt-1 line-clamp-1 max-w-full text-[11px] font-bold text-[var(--ucsh-muted)]">
           {user.email}
         </p>
-
         <div className="mt-2 flex flex-wrap justify-center gap-1.5">
           {userDegree && <Tag>{userDegree}</Tag>}
-
           {user.graduatedYear && (
             <Tag>
               {t.classOf} {user.graduatedYear}
@@ -392,9 +377,7 @@ function DirectoryCard({
           )}
         </div>
       </div>
-
       <SocialIcons links={user.socialLinks} />
-
       <div className="mt-3 grid grid-cols-2 gap-2">
         <IconAction
           href={phone ? `tel:${phone}` : ""}
@@ -402,7 +385,6 @@ function DirectoryCard({
           label={t.call}
           text={t.call}
         />
-
         <IconAction
           href={email ? `mailto:${email}` : ""}
           icon={<FaEnvelope />}
@@ -410,7 +392,6 @@ function DirectoryCard({
           text={t.email}
         />
       </div>
-
       <Link
         href={`/profile/${user._id}`}
         onClick={onViewProfile}
@@ -557,7 +538,6 @@ function EmptyState({
       <h2 className="text-lg font-black text-[var(--ucsh-text)] sm:text-xl">
         {title}
       </h2>
-
       {description && (
         <p className="mt-1 text-xs font-bold text-[var(--ucsh-muted)] sm:text-sm">
           {description}
@@ -592,9 +572,7 @@ function cleanUsername(value: string) {
 
 function socialUrl(type: SocialType, value: string) {
   const username = cleanUsername(value);
-
   if (!username) return "#";
-
   return `https://${socialPrefixes[type]}${username}`;
 }
 

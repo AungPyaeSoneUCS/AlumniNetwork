@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Send, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, Send, Trash2, Edit2, Check, X, UserRound, Ban } from "lucide-react";
 
 import { getPusherClient } from "@/lib/pusher-client";
 
@@ -14,6 +14,7 @@ type UserInfo = {
   _id: string;
   name?: string;
   email?: string;
+  role?: string;
   image?: string;
   profileImage?: string;
   googleImage?: string;
@@ -25,6 +26,9 @@ type UserInfo = {
 type Message = {
   _id: string;
   text: string;
+  isDeleted?: boolean;
+  isEdited?: boolean;
+  deletedBy?: string;
   seen?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -97,7 +101,11 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  
+  // Action Loading states
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
 
   const chatBodyRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -194,6 +202,7 @@ export default function ChatPage() {
     };
   }, [saveScrollPosition]);
 
+  // Pusher Subscription handles new messages, inline edits, and ghost deletions
   useEffect(() => {
     if (!me?._id || !userId) return;
 
@@ -204,10 +213,15 @@ export default function ChatPage() {
     const channelName = `chat-${conversationId}`;
     const channel = pusherClient.subscribe(channelName);
 
-    channel.bind("new-message", (newMessage: Message) => {
+    channel.bind("new-message", (incoming: Message) => {
       setMessages((prev) => {
-        const exists = prev.some((item) => item._id === newMessage._id);
-        return exists ? prev : [...prev, newMessage];
+        const index = prev.findIndex((item) => item._id === incoming._id);
+        if (index > -1) {
+          const updated = [...prev];
+          updated[index] = incoming;
+          return updated;
+        }
+        return [...prev, incoming];
       });
     });
 
@@ -265,6 +279,32 @@ export default function ChatPage() {
     }
   }
 
+  function startEditing(msg: Message) {
+    setEditingId(msg._id);
+    setEditText(msg.text);
+  }
+
+  async function commitEdit(messageId: string) {
+    if (!editText.trim() || editingId !== messageId) return;
+
+    try {
+      const res = await fetch(`/api/messages/${userId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageId, newText: editText.trim() }),
+      });
+
+      if (res.ok) {
+        setMessages((prev) =>
+          prev.map((m) => (m._id === messageId ? { ...m, text: editText.trim(), isEdited: true } : m))
+        );
+        setEditingId(null);
+      }
+    } catch (error) {
+      console.error("Edit message failed:", error);
+    }
+  }
+
   async function deleteMessage(messageId: string) {
     if (!messageId || deletingId) return;
 
@@ -272,30 +312,39 @@ export default function ChatPage() {
     if (!ok) return;
 
     setDeletingId(messageId);
-
-    const oldMessages = messages;
-    setMessages((prev) => prev.filter((message) => message._id !== messageId));
+    const deleterName = me?.name || "User";
 
     try {
       const res = await fetch(`/api/messages/${userId}?messageId=${messageId}`, {
         method: "DELETE",
       });
 
-      if (!res.ok) {
-        setMessages(oldMessages);
+      if (res.ok) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m._id === messageId
+              ? { ...m, isDeleted: true, deletedBy: deleterName, text: `${deleterName} deleted this message.` }
+              : m
+          )
+        );
       }
     } catch (error) {
       console.error("Delete message failed:", error);
-      setMessages(oldMessages);
     } finally {
       setDeletingId(null);
     }
   }
 
+  const isRestrictedAdminChat = useMemo(() => {
+    return me?.role?.toLowerCase() !== "admin" && receiver?.role?.toLowerCase() === "admin";
+  }, [me, receiver]);
+
   return (
     <main className="mm fixed inset-x-0 bottom-0 top-[72px] overflow-hidden bg-white text-[var(--ucsh-text)] sm:top-[80px]">
       <div className="flex h-full w-full flex-col overflow-hidden bg-white">
-        <header className="flex h-[56px] shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 sm:h-[60px] sm:px-3">
+        
+        {/* Header */}
+        <header className="flex h-[56px] shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 sm:h-[60px] sm:px-3 z-10">
           <Link
             href="/messages"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100"
@@ -331,14 +380,15 @@ export default function ChatPage() {
           </Link>
         </header>
 
+        {/* Chat Timeline */}
         <section
           ref={chatBodyRef}
-          className="flex-1 overflow-y-auto bg-white px-2 py-3 sm:px-4"
+          className="flex-1 overflow-y-auto bg-slate-50 px-2 py-3 sm:px-4"
         >
           {messages.length === 0 ? (
             <div className="flex h-full items-center justify-center text-center">
               <div>
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-200 text-slate-500">
                   <Send size={22} />
                 </div>
 
@@ -352,20 +402,23 @@ export default function ChatPage() {
               </div>
             </div>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-2">
               {groupedMessages.map(({ message, showDate }) => {
                 const mine = String(message.sender?._id) === String(me?._id);
+                const isEditingThis = editingId === message._id;
 
                 return (
                   <div key={message._id}>
+                    {/* CENTER STICKY Viber-style Day Divider */}
                     {showDate && (
                       <div className="my-4 flex justify-center">
-                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">
+                        <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-500 shadow-xs">
                           {formatDateLabel(message.createdAt)}
                         </span>
                       </div>
                     )}
 
+                    {/* Message Row */}
                     <div
                       className={`group flex items-end gap-2 ${
                         mine ? "justify-end" : "justify-start"
@@ -377,40 +430,75 @@ export default function ChatPage() {
                           alt={message.sender?.name || "User"}
                           width={34}
                           height={34}
-                          className="mb-4 h-[34px] w-[34px] rounded-full object-cover"
+                          className="mb-4 h-[34px] w-[34px] shrink-0 rounded-full object-cover select-none"
                         />
                       )}
 
                       <div
-                        className={`flex max-w-[82%] items-end gap-1.5 sm:max-w-[62%] ${
+                        className={`flex max-w-[85%] items-end gap-1.5 sm:max-w-[65%] ${
                           mine ? "flex-row" : "flex-row-reverse"
                         }`}
                       >
-                        <span className="mb-1 shrink-0 text-[11px] font-semibold text-slate-400">
+                        {/* TIMESTAMP placed strictly outside bubble */}
+                        <span className="mb-1 shrink-0 text-[10px] font-semibold text-slate-400 select-none">
                           {formatTime(message.createdAt)}
                         </span>
 
-                        <div
-                          className={`relative rounded-2xl px-3.5 py-2 text-sm leading-6 shadow-sm ${
-                            mine
-                              ? "rounded-br-sm bg-[#baf59f] text-slate-900"
-                              : "rounded-bl-sm bg-slate-100 text-slate-900"
-                          }`}
-                        >
-                          <p className="whitespace-pre-wrap break-words">
-                            {message.text}
-                          </p>
-
-                          {mine && (
-                            <button
-                              type="button"
-                              onClick={() => deleteMessage(message._id)}
-                              disabled={deletingId === message._id}
-                              title="Delete message"
-                              className="absolute -left-9 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg bg-white text-red-500 shadow transition hover:bg-red-50 disabled:opacity-50 group-hover:flex"
+                        {/* Bubble Core */}
+                        <div className="relative flex items-center">
+                          {isEditingThis ? (
+                            <div className="flex min-w-[200px] items-center gap-1 rounded-2xl border border-[#00bfc4] bg-white p-1 shadow-md">
+                              <input
+                                autoFocus
+                                value={editText}
+                                onChange={(e) => setEditText(e.target.value)}
+                                onKeyDown={(e) => e.key === "Enter" && commitEdit(message._id)}
+                                className="w-full bg-transparent px-2 py-1 text-xs font-bold text-slate-800 outline-none"
+                              />
+                              <button type="button" onClick={() => commitEdit(message._id)} className="rounded-xl bg-emerald-500 p-1.5 text-white hover:bg-emerald-600"><Check size={14} /></button>
+                              <button type="button" onClick={() => setEditingId(null)} className="rounded-xl bg-slate-200 p-1.5 text-slate-600 hover:bg-slate-300"><X size={14} /></button>
+                            </div>
+                          ) : (
+                            <div
+                              className={`rounded-2xl px-3.5 py-2 text-sm leading-6 shadow-xs ${
+                                message.isDeleted
+                                  ? "border border-slate-200 bg-slate-100 italic text-slate-400 select-none"
+                                  : mine
+                                    ? "rounded-br-xs bg-[#baf59f] text-slate-900"
+                                    : "rounded-bl-xs bg-slate-100 text-slate-900"
+                              }`}
                             >
-                              <Trash2 size={14} />
-                            </button>
+                              <div className="flex items-baseline gap-1.5">
+                                {message.isDeleted && <Ban size={13} className="mr-0.5 inline shrink-0 opacity-60" />}
+                                <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                                {message.isEdited && !message.isDeleted && (
+                                  <span className="ml-1 text-[9px] italic text-slate-500">(edited)</span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Hover Floating Action Menu (Edit / Delete) */}
+                          {mine && !message.isDeleted && !isEditingThis && (
+                            <div className="absolute -left-16 top-1/2 z-10 hidden -translate-y-1/2 items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-md group-hover:flex">
+                              <button
+                                type="button"
+                                onClick={() => startEditing(message)}
+                                title="Edit"
+                                className="rounded-lg p-1 text-slate-500 transition hover:bg-amber-50 hover:text-amber-600"
+                              >
+                                <Edit2 size={13} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteMessage(message._id)}
+                                disabled={deletingId === message._id}
+                                title="Delete"
+                                className="rounded-lg p-1 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -421,7 +509,7 @@ export default function ChatPage() {
 
               {sending && (
                 <div className="flex justify-end">
-                  <div className="rounded-2xl rounded-br-sm bg-[#baf59f] px-4 py-3 shadow-sm">
+                  <div className="rounded-2xl rounded-br-xs bg-[#baf59f] px-4 py-3 shadow-sm">
                     <div className="flex items-center gap-1">
                       <span className="h-2 w-2 animate-bounce rounded-full bg-slate-500/70" />
                       <span className="h-2 w-2 animate-bounce rounded-full bg-slate-500/70 [animation-delay:120ms]" />
@@ -436,35 +524,42 @@ export default function ChatPage() {
           )}
         </section>
 
+        {/* Footer */}
         <footer className="shrink-0 border-t border-slate-200 bg-white p-2">
-          <div className="flex items-end gap-2">
-            <textarea
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
-                  event.preventDefault();
-                  sendMessage();
-                }
-              }}
-              placeholder="Enter a message"
-              rows={1}
-              className="max-h-28 min-h-[40px] flex-1 resize-none border-0 bg-transparent px-2 py-2.5 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
-            />
+          {isRestrictedAdminChat ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 py-2.5 text-center text-xs font-black text-amber-700">
+              Only Administrators can send messages in this channel.
+            </div>
+          ) : (
+            <div className="flex items-end gap-2">
+              <textarea
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    sendMessage();
+                  }
+                }}
+                placeholder="Enter a message"
+                rows={1}
+                className="max-h-28 min-h-[40px] flex-1 resize-none border-0 bg-transparent px-2 py-2.5 text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
+              />
 
-            <button
-              type="button"
-              onClick={sendMessage}
-              disabled={!text.trim() || sending}
-              className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#00bfc4] text-white transition hover:bg-[#0b9fa4] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {sending ? (
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              ) : (
-                <Send size={18} />
-              )}
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={sendMessage}
+                disabled={!text.trim() || sending}
+                className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#00bfc4] text-white transition hover:bg-[#0b9fa4] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {sending ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                ) : (
+                  <Send size={18} />
+                )}
+              </button>
+            </div>
+          )}
         </footer>
       </div>
     </main>

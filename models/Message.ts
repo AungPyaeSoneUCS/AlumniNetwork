@@ -26,13 +26,29 @@ const MessageSchema = new Schema(
       type: Boolean,
       default: false,
     },
+
+    // NEW: Viber/Telegram style feature flags
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
+
+    isEdited: {
+      type: Boolean,
+      default: false,
+    },
+
+    deletedBy: {
+      type: String,
+      default: "",
+      trim: true,
+    },
   },
   {
     timestamps: true,
   }
 );
 
-const Message =
-  models.Message || model("Message", MessageSchema);
+const Message = models.Message || model("Message", MessageSchema);
 
 export default Message;
