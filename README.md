@@ -1,3 +1,5 @@
+---
+
 # UCSH Alumni Network
 
 The UCSH Alumni Network is a comprehensive full-stack platform designed to connect graduates of the University of Computer Studies, Hinthada. It provides a centralized space for alumni to network, share job opportunities, and maintain lifelong connections with the university community.
@@ -77,8 +79,31 @@ npm install
 ```bash
 npm run dev
 
+```
+
+
+
 ---
 
-## 📬 Contact
+## 📬 Contact Information
 
-For technical issues or feature requests, please reach out via the alumni portal contact form or the project GitHub issues page.
+We welcome your feedback, technical inquiries, and collaboration proposals. Please feel free to reach out through any of the channels below:
+
+### 📧 Email Support
+
+For specific inquiries, please direct your correspondence to the appropriate department:
+
+* **General Information:** [info.alumninetwork@gmail.com](https://www.google.com/search?q=mailto%3Ainfo.alumninetwork%40gmail.com)
+* **Technical Support:** [aungpyaesone.ucsh@gmail.com](https://www.google.com/search?q=mailto%3Aaungpyaesone.ucsh%40gmail.com)
+* **Administrative/Academic:** [aungpyaesone@ucsh.edu.mm](https://www.google.com/search?q=mailto%3Aaungpyaesone%40ucsh.edu.mm)
+* **Developer Contact:** [aungpyaesone.ucsm@gmail.com](https://www.google.com/search?q=mailto%3Aaungpyaesone.ucsm%40gmail.com)
+
+### 📞 Phone Support
+
+For urgent matters or direct assistance, you may contact our team during business hours:
+
+* **Support Line 1:** [+95 9 674000113](https://www.google.com/search?q=tel:%2B959674000113)
+* **Support Line 2:** [+95 9 979737123](https://www.google.com/search?q=tel:%2B95979737123)
+* **Administrative Line:** [+95 9 423876886](https://www.google.com/search?q=tel:%2B959423876886)
+
+---
